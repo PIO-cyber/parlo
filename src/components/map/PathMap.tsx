@@ -1,0 +1,115 @@
+import { BookOpen } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { allLessons, COURSES, LEVEL_LABEL } from '../../data/course'
+import { useProgress } from '../../store/useProgress'
+import type { Lesson, LevelId, Unit } from '../../types'
+import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
+import { LessonNode, type NodeState } from './LessonNode'
+
+// Desplazamientos horizontales que dibujan el zigzag
+const ZIGZAG = [0, 48, 80, 48, 0, -48, -80, -48]
+
+interface Props {
+  scrollRequest: { level: LevelId; n: number } | null
+  onVisibleLevel: (l: LevelId) => void
+  onStart: (lesson: Lesson, unit: Unit) => void
+}
+
+export function PathMap({ scrollRequest, onVisibleLevel, onStart }: Props) {
+  const { progress } = useProgress()
+  const course = COURSES[progress.course]
+  const unitRefs = useRef<Partial<Record<LevelId, HTMLElement | null>>>({})
+  const activeId = allLessons(course.id).find((l) => !progress.completed[l.id])?.id
+
+  useEffect(() => {
+    if (!scrollRequest) return
+    const el = unitRefs.current[scrollRequest.level]
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 80
+      window.scrollTo({ top, behavior: 'smooth' })
+    }
+  }, [scrollRequest])
+
+  // Actualiza el selector de nivel según la unidad visible
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        // la última unidad cuya cabecera ya pasó el 40 % superior de la pantalla
+        const line = window.innerHeight * 0.4
+        let current: LevelId = course.units[0].level
+        for (const u of course.units) {
+          const el = unitRefs.current[u.level]
+          if (el && el.getBoundingClientRect().top <= line) current = u.level
+        }
+        onVisibleLevel(current)
+      })
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [course, onVisibleLevel])
+
+  return (
+    <div className="space-y-10">
+      {course.units.map((unit, ui) => {
+        const done = unit.lessons.filter((l) => progress.completed[l.id]).length
+        return (
+          <section
+            key={unit.level}
+            data-level={unit.level}
+            ref={(el) => {
+              unitRefs.current[unit.level] = el
+            }}
+          >
+            <div
+              className="flex items-center justify-between rounded-2xl border-b-4 p-4 text-white"
+              style={{ backgroundColor: unit.color, borderColor: unit.shadow }}
+            >
+              <div>
+                <p className="text-sm font-extrabold uppercase opacity-90">
+                  Unidad {ui + 1} · {LEVEL_LABEL[unit.level]}
+                </p>
+                <h2 className="text-xl font-extrabold">{unit.title}</h2>
+                <p className="text-sm font-bold opacity-90">{unit.subtitle}</p>
+              </div>
+              <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-white/40 px-3 py-2">
+                <BookOpen size={20} strokeWidth={3} />
+                <span className="text-xs font-extrabold">
+                  {done}/{unit.lessons.length}
+                </span>
+              </div>
+            </div>
+
+            <div className="relative mt-14 flex flex-col items-center gap-10">
+              {unit.lessons.map((lesson, i) => {
+                const state: NodeState = progress.completed[lesson.id] ? 'completed' : lesson.id === activeId ? 'active' : 'locked'
+                return (
+                  <LessonNode
+                    key={lesson.id}
+                    state={state}
+                    color={unit.color}
+                    shadow={unit.shadow}
+                    emoji={lesson.emoji}
+                    title={lesson.title}
+                    offset={ZIGZAG[(i + ui * 2) % ZIGZAG.length]}
+                    onClick={() => onStart(lesson, unit)}
+                  />
+                )
+              })}
+              <div className={`pointer-events-none absolute top-1/3 hidden sm:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
+                <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
+              </div>
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}

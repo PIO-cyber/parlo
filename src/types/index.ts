@@ -1,0 +1,103 @@
+export type CourseId = 'de' | 'code'
+export type LevelId = 'beginner' | 'intermediate' | 'advanced'
+
+export type Exercise =
+  | {
+      kind: 'choice'
+      prompt: string
+      /** Texto o código que acompaña la pregunta */
+      display?: string
+      code?: boolean
+      /** Texto que se puede escuchar con el botón de altavoz */
+      speak?: string
+      options: string[]
+      answer: string
+    }
+  | {
+      kind: 'order'
+      prompt: string
+      display: string
+      code?: boolean
+      answer: string[]
+      distractors: string[]
+    }
+  | {
+      kind: 'voice'
+      prompt: string
+      emoji: string
+      concept: string
+      answers: string[]
+      hint: string
+    }
+
+export interface Lesson {
+  id: string
+  title: string
+  emoji: string
+  exercises: Exercise[]
+}
+
+export interface Unit {
+  level: LevelId
+  title: string
+  subtitle: string
+  color: string
+  shadow: string
+  lessons: Lesson[]
+}
+
+export interface Course {
+  id: CourseId
+  name: string
+  flag: string
+  /** Idioma de las respuestas habladas en las lecciones */
+  speechLang: string
+  /** Texto de la instrucción en tarjetas de voz */
+  voiceInstruction: string
+  units: Unit[]
+}
+
+export type Slot = 'helmet' | 'shirt' | 'accessory' | 'background'
+
+export interface OutfitPiece {
+  id: string
+  slot: Slot
+  name: string
+  emoji: string
+}
+
+export interface Outfit {
+  id: string
+  name: string
+  emoji: string
+  description: string
+  pieces: OutfitPiece[]
+}
+
+export interface Progress {
+  course: CourseId
+  xp: number
+  gems: number
+  hearts: number
+  heartsUpdatedAt: number
+  streak: number
+  lastActiveDay: string | null
+  /** Racha perdida que se puede recuperar con el evento */
+  lostStreak: number
+  repair: { active: boolean; progress: number }
+  completed: Record<string, true>
+  pieces: string[]
+  equippedOutfit: string | null
+}
+
+export interface LessonReward {
+  xp: number
+  gems: number
+  piece: OutfitPiece | null
+  outfit: Outfit | null
+  streak: number
+  streakIncreased: boolean
+  repairProgress: number | null
+  repairCompleted: boolean
+  restoredStreak: number
+}

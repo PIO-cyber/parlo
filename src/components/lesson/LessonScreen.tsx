@@ -1,0 +1,254 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { Heart, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { COURSES } from '../../data/course'
+import { matchesSpoken } from '../../lib/matching'
+import { sounds } from '../../lib/sounds'
+import { HEART_REGEN_MS, REFILL_COST, useProgress } from '../../store/useProgress'
+import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
+import { Button3D } from '../ui/Button3D'
+import { Modal } from '../ui/Modal'
+import { ProgressBar } from '../ui/ProgressBar'
+import { FeedbackPanel } from './FeedbackPanel'
+import { LessonSummary } from './LessonSummary'
+import { MultipleChoice } from './MultipleChoice'
+import { VoiceFlashcard } from './VoiceFlashcard'
+import { WordOrder } from './WordOrder'
+
+function isCorrect(ex: Exercise, pending: string[]): boolean {
+  switch (ex.kind) {
+    case 'choice':
+      return pending[0] === ex.answer
+    case 'order':
+      return pending.join(' ') === ex.answer.join(' ')
+    case 'voice':
+      return matchesSpoken(pending, ex.answers)
+  }
+}
+
+function correctText(ex: Exercise): string {
+  switch (ex.kind) {
+    case 'choice':
+      return ex.answer
+    case 'order':
+      return ex.answer.join(' ')
+    case 'voice':
+      return ex.hint
+  }
+}
+
+interface Props {
+  lesson: Lesson
+  unit: Unit
+  onExit: () => void
+}
+
+export function LessonScreen({ lesson, unit, onExit }: Props) {
+  const { progress, loseHeart, refillHearts, completeLesson, failLesson } = useProgress()
+  const course = COURSES[progress.course]
+  const total = lesson.exercises.length
+
+  const [queue, setQueue] = useState<Exercise[]>(lesson.exercises)
+  const [pos, setPos] = useState(0)
+  const [pending, setPending] = useState<string[] | null>(null)
+  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle')
+  const [done, setDone] = useState(0)
+  const [attempts, setAttempts] = useState(0)
+  const [mistakes, setMistakes] = useState(0)
+  const [reward, setReward] = useState<LessonReward | null>(null)
+  const [outOfHearts, setOutOfHearts] = useState(progress.hearts <= 0)
+  const [confirmExit, setConfirmExit] = useState(false)
+
+  const ex = queue[pos]
+
+  const check = useCallback(() => {
+    if (!pending || pending.length === 0 || status !== 'idle') return
+    const ok = isCorrect(ex, pending)
+    setAttempts((a) => a + 1)
+    if (ok) {
+      sounds.correct()
+      setDone((d) => d + 1)
+      setStatus('correct')
+    } else {
+      sounds.wrong()
+      setMistakes((m) => m + 1)
+      loseHeart()
+      setQueue((q) => [...q, ex]) // se repite al final de la lección
+      setStatus('wrong')
+    }
+  }, [ex, pending, status, loseHeart])
+
+  const goNext = useCallback(() => {
+    const next = pos + 1
+    if (next >= queue.length) {
+      const r = completeLesson(lesson.id, mistakes === 0)
+      setReward(r)
+      return
+    }
+    setPos(next)
+    setPending(null)
+    setStatus('idle')
+  }, [pos, queue.length, completeLesson, lesson.id, mistakes])
+
+  const advance = useCallback(() => {
+    if (status === 'wrong' && progress.hearts <= 0) {
+      setOutOfHearts(true)
+      return
+    }
+    goNext()
+  }, [status, progress.hearts, goNext])
+
+  const skip = () => {
+    setDone((d) => d + 1)
+    goNext()
+  }
+
+  const quit = () => {
+    failLesson()
+    onExit()
+  }
+
+  // Enter = comprobar / continuar
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || reward || outOfHearts || confirmExit) return
+      e.preventDefault()
+      if (status === 'idle') check()
+      else advance()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [status, check, advance, reward, outOfHearts, confirmExit])
+
+  if (reward) {
+    const accuracy = attempts === 0 ? 100 : Math.round(((attempts - mistakes) / attempts) * 100)
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-white">
+        <LessonSummary reward={reward} accuracy={accuracy} onContinue={onExit} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+      {/* Cabecera */}
+      <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-5 pb-2">
+        <button
+          onClick={() => (done > 0 ? setConfirmExit(true) : onExit())}
+          className="text-[#AFAFAF] hover:text-[#777]"
+          aria-label="Salir de la lección"
+        >
+          <X size={28} strokeWidth={3} />
+        </button>
+        <ProgressBar value={done / total} color={unit.color} />
+        <div className="flex items-center gap-1 font-extrabold text-[#FF4B4B]">
+          <motion.span key={progress.hearts} initial={{ scale: 1.6 }} animate={{ scale: 1 }}>
+            <Heart size={26} fill="#FF4B4B" />
+          </motion.span>
+          {progress.hearts}
+        </div>
+      </div>
+
+      {/* Ejercicio */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-2xl px-4 py-6">
+          {pos >= total && (
+            <p className="mb-3 text-sm font-extrabold uppercase text-[#FF9600]">🔁 Repaso de errores</p>
+          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={pos}
+              initial={{ opacity: 0, x: 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -40 }}
+              transition={{ duration: 0.2 }}
+            >
+              {ex.kind === 'choice' && (
+                <MultipleChoice
+                  exercise={ex}
+                  lang={course.speechLang}
+                  selected={pending?.[0] ?? null}
+                  disabled={status !== 'idle'}
+                  onSelect={(o) => setPending([o])}
+                />
+              )}
+              {ex.kind === 'order' && (
+                <WordOrder exercise={ex} disabled={status !== 'idle'} onChange={(t) => setPending(t.length ? t : null)} />
+              )}
+              {ex.kind === 'voice' && (
+                <VoiceFlashcard
+                  exercise={ex}
+                  lang={course.speechLang}
+                  instruction={course.voiceInstruction}
+                  disabled={status !== 'idle'}
+                  onChange={setPending}
+                  onSkip={skip}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* Pie: comprobar o feedback */}
+      <div className="relative">
+        {status === 'idle' ? (
+          <div className="border-t-2 border-[#E5E5E5]">
+            <div className="mx-auto flex max-w-2xl justify-end px-4 py-5">
+              <Button3D disabled={!pending || pending.length === 0} onClick={check} className="w-full sm:w-auto sm:min-w-[160px]">
+                Comprobar
+              </Button3D>
+            </div>
+          </div>
+        ) : (
+          <FeedbackPanel key={pos} status={status} correctText={correctText(ex)} onContinue={advance} />
+        )}
+      </div>
+
+      {/* Sin vidas */}
+      <Modal open={outOfHearts}>
+        <div className="text-center">
+          <p className="text-6xl">💔</p>
+          <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">Te quedaste sin vidas</h2>
+          <p className="mt-2 font-bold text-[#777]">
+            Recuperas una vida cada {HEART_REGEN_MS / 60000} minutos, o puedes recargarlas ahora con gemas.
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Button3D
+              variant="blue"
+              disabled={progress.gems < REFILL_COST}
+              onClick={() => {
+                refillHearts(true)
+                setOutOfHearts(false)
+                if (status === 'wrong') goNext()
+              }}
+            >
+              Recargar por {REFILL_COST} 💎 (tienes {progress.gems})
+            </Button3D>
+            <Button3D variant="secondary" onClick={quit}>
+              Salir de la lección
+            </Button3D>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Confirmar salida */}
+      <Modal open={confirmExit} onClose={() => setConfirmExit(false)}>
+        <div className="text-center">
+          <p className="text-6xl">🦊</p>
+          <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">¡Espera, no te vayas!</h2>
+          <p className="mt-2 font-bold text-[#777]">
+            Si sales ahora perderás el progreso de esta lección
+            {progress.repair.active ? ' y se reiniciará el rescate de racha' : ''}.
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Button3D onClick={() => setConfirmExit(false)}>Seguir aprendiendo</Button3D>
+            <Button3D variant="ghost" onClick={quit} className="text-[#FF4B4B]">
+              Terminar lección
+            </Button3D>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  )
+}
