@@ -42,7 +42,7 @@ export function DevTools({ onJumpAdvanced }: { onJumpAdvanced: () => void }) {
     <footer className="mt-16 border-t-2 border-dashed border-[#E5E5E5] pt-4 pb-4">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="mx-auto flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-extrabold uppercase tracking-wide text-[#CFCFCF] hover:text-[#AFAFAF]"
+        className="mx-auto flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-extrabold uppercase tracking-wide text-[#CFCFCF] hover:text-[#6B6B6B]"
       >
         <Wrench size={12} /> Herramientas de prueba (Dev)
       </button>
@@ -54,7 +54,7 @@ export function DevTools({ onJumpAdvanced }: { onJumpAdvanced: () => void }) {
                 <button
                   key={t.label}
                   onClick={() => run(t.label, t.action)}
-                  className="rounded-xl border-2 border-[#E5E5E5] px-3 py-1.5 text-xs font-extrabold text-[#777] hover:border-[#CFCFCF] hover:bg-[#F7F7F7]"
+                  className="rounded-xl border-2 border-[#E5E5E5] px-3 py-1.5 text-xs font-extrabold text-[#6B6B6B] hover:border-[#CFCFCF] hover:bg-[#F7F7F7]"
                 >
                   {t.label}
                 </button>

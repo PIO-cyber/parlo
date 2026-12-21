@@ -1,7 +1,15 @@
 export type CourseId = 'de' | 'code'
 export type LevelId = 'beginner' | 'intermediate' | 'advanced'
 
-export type Exercise =
+interface ExerciseBase {
+  /** Identificador estable (lo asigna unit() en data/course.ts) */
+  id?: string
+  /** Explicación breve que se muestra al fallar */
+  why?: string
+}
+
+export type Exercise = ExerciseBase &
+  (
   | {
       kind: 'choice'
       prompt: string
@@ -29,6 +37,7 @@ export type Exercise =
       answers: string[]
       hint: string
     }
+  )
 
 export interface Lesson {
   id: string
@@ -88,6 +97,17 @@ export interface Progress {
   completed: Record<string, true>
   pieces: string[]
   equippedOutfit: string | null
+  /** Ya pasó por la bienvenida (curso, nivel y meta) */
+  onboarded: boolean
+  /** Meta diaria en XP */
+  dailyGoal: number
+  /** XP ganada hoy */
+  today: { day: string; xp: number }
+  /** Hora del recordatorio diario ("HH:MM") o null */
+  reminder: string | null
+  reminderSentDay: string | null
+  /** Ids de ejercicios fallados, para el repaso */
+  mistakes: string[]
 }
 
 export interface LessonReward {

@@ -3,6 +3,7 @@ import { Lightbulb, Mic, Square, Volume2, Wand2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSpeak } from '../../hooks/useSpeak'
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition'
+import { DEV_MODE } from '../../lib/devMode'
 import type { Exercise } from '../../types'
 
 type Voice = Extract<Exercise, { kind: 'voice' }>
@@ -34,7 +35,7 @@ export function VoiceFlashcard({ exercise, lang, instruction, disabled, onChange
   return (
     <div className="flex flex-col items-center">
       <h2 className="mb-1 self-start text-2xl font-extrabold text-[#4B4B4B]">{exercise.prompt || instruction}</h2>
-      <p className="mb-5 self-start text-sm font-bold text-[#AFAFAF]">Tarjeta oral · sin opciones · ¡habla!</p>
+      <p className="mb-5 self-start text-sm font-bold text-[#6B6B6B]">Tarjeta oral · sin opciones · ¡habla!</p>
 
       <motion.div
         initial={{ rotateY: 90, opacity: 0 }}
@@ -79,7 +80,7 @@ export function VoiceFlashcard({ exercise, lang, instruction, disabled, onChange
       </p>
       {(rec.error || !rec.supported) && (
         <p className="mb-2 max-w-sm text-center text-sm font-bold text-[#FF4B4B]">
-          {rec.error ?? 'Tu navegador no soporta reconocimiento de voz (prueba Chrome o Edge). Usa la simulación.'}
+          {rec.error ?? 'Tu navegador no reconoce la voz (prueba Chrome o Edge). Pulsa «No puedo hablar ahora» para seguir.'}
         </p>
       )}
 
@@ -87,17 +88,19 @@ export function VoiceFlashcard({ exercise, lang, instruction, disabled, onChange
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => setShowHint(true)}
-            className="flex items-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] px-3 py-2 text-sm font-extrabold text-[#777] hover:bg-[#F7F7F7]"
+            className="flex items-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] px-3 py-2 text-sm font-extrabold text-[#6B6B6B] hover:bg-[#F7F7F7]"
           >
             <Lightbulb size={16} /> Ver pista
           </button>
+          {DEV_MODE && (
           <button
             onClick={simulate}
             className="flex items-center gap-1.5 rounded-xl border-2 border-dashed border-[#CE82FF] px-3 py-2 text-sm font-extrabold text-[#A568CC] hover:bg-[#F8EEFF]"
           >
             <Wand2 size={16} /> Simular voz correcta
           </button>
-          <button onClick={onSkip} className="rounded-xl px-3 py-2 text-sm font-extrabold uppercase text-[#AFAFAF] hover:text-[#777]">
+          )}
+          <button onClick={onSkip} className="rounded-xl px-3 py-2 text-sm font-extrabold uppercase text-[#6B6B6B] hover:text-[#6B6B6B]">
             No puedo hablar ahora
           </button>
         </div>

@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion'
-import { Check, Lock, Star } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
 
-export type NodeState = 'completed' | 'active' | 'locked'
+/** 'pending': aún no hecha, pero abierta (el acceso es libre) */
+export type NodeState = 'completed' | 'active' | 'pending'
 
 interface Props {
   state: NodeState
@@ -19,7 +20,7 @@ export function LessonNode({ state, color, shadow, emoji, title, offset, onClick
       ? { background: '#FFC800', borderColor: '#E5A500', color: 'white' }
       : state === 'active'
         ? { background: color, borderColor: shadow, color: 'white' }
-        : { background: '#E5E5E5', borderColor: '#B7B7B7', color: '#AFAFAF' }
+        : { background: '#E5E5E5', borderColor: '#C4C4C4', color: '#4B4B4B' }
 
   return (
     <div
@@ -53,19 +54,21 @@ export function LessonNode({ state, color, shadow, emoji, title, offset, onClick
           onClick={onClick}
           className="relative flex h-[70px] w-[76px] items-center justify-center rounded-[50%] border-b-[7px] transition-[border] active:border-b-[3px]"
           style={styles}
-          aria-label={`${title} (${state === 'completed' ? 'completada' : state === 'active' ? 'activa' : 'bloqueada, pero accesible'})`}
+          aria-label={`${title}: ${state === 'completed' ? 'completada' : state === 'active' ? 'siguiente lección' : 'pendiente'}`}
         >
           {state === 'completed' ? (
             <Check size={34} strokeWidth={4.5} />
           ) : state === 'active' ? (
             <Star size={32} fill="white" strokeWidth={2} />
           ) : (
-            <Lock size={28} strokeWidth={3} />
+            <span className="text-3xl grayscale-[35%]" aria-hidden>
+              {emoji}
+            </span>
           )}
         </motion.button>
       </div>
-      <p className={`mt-2 max-w-[130px] text-center text-xs font-extrabold ${state === 'locked' ? 'text-[#AFAFAF]' : 'text-[#4B4B4B]'}`}>
-        {emoji} {title}
+      <p className={`mt-2 max-w-[130px] text-center text-xs font-extrabold ${state === 'pending' ? 'text-[#6B6B6B]' : 'text-[#4B4B4B]'}`} aria-hidden>
+        {state === 'pending' ? title : `${emoji} ${title}`}
       </p>
     </div>
   )

@@ -1,16 +1,57 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Flame, FlaskConical, Gem, Heart, Zap } from 'lucide-react'
+import { Bell, BellOff, ChevronDown, Flame, FlaskConical, Gem, Heart, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { COURSES } from '../../data/course'
-import { HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress } from '../../store/useProgress'
+import { DEV_MODE } from '../../lib/devMode'
+import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
+import { GOALS, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress, xpToday } from '../../store/useProgress'
 import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
 
-type Panel = 'course' | 'hearts' | 'streak' | null
+type Panel = 'course' | 'hearts' | 'streak' | 'goal' | null
+
+/** Anillo de progreso de la meta diaria. */
+function GoalRing({ value, size = 30 }: { value: number; size?: number }) {
+  const r = (size - 6) / 2
+  const c = 2 * Math.PI * r
+  const done = value >= 1
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E5E5E5" strokeWidth={5} />
+      <motion.circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={done ? '#58CC02' : '#FFC800'}
+        strokeWidth={5}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        initial={false}
+        animate={{ strokeDashoffset: c * (1 - Math.min(1, value)) }}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+      {done && (
+        <path d={`M${size * 0.32} ${size * 0.52} l${size * 0.12} ${size * 0.12} l${size * 0.24} -${size * 0.26}`} fill="none" stroke="#58CC02" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+      )}
+    </svg>
+  )
+}
 
 export function TopBar() {
-  const { progress, setCourse, refillHearts, simulateStreakLoss } = useProgress()
+  const { progress, setCourse, refillHearts, simulateStreakLoss, setDailyGoal, setReminder } = useProgress()
+  const todayXp = xpToday(progress)
+  const goalDone = todayXp >= progress.dailyGoal
+  const [notifyError, setNotifyError] = useState<string | null>(null)
+  const enableReminder = async (time: string) => {
+    setNotifyError(null)
+    if (!(await askNotificationPermission())) {
+      setNotifyError('El navegador no dio permiso para notificaciones. Actívalo desde el candado junto a la dirección.')
+      return
+    }
+    setReminder(time)
+  }
   const [panel, setPanel] = useState<Panel>(null)
   const course = COURSES[progress.course]
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p))
@@ -26,38 +67,51 @@ export function TopBar() {
         <button
           onClick={() => toggle('course')}
           className="flex items-center gap-1 rounded-xl px-2 py-1.5 hover:bg-[#F7F7F7]"
-          aria-label="Cambiar de curso"
+          aria-label={`Curso: ${course.name}. Cambiar de curso`}
         >
-          <CourseFlag course={course.id} size={30} />
-          <ChevronDown size={16} strokeWidth={3} className="text-[#AFAFAF]" />
+          <CourseFlag course={course.id} size={30} decorative />
+          <ChevronDown size={16} strokeWidth={3} className="text-[#6B6B6B]" />
+        </button>
+
+        <button
+          onClick={() => toggle('goal')}
+          className="flex items-center rounded-xl p-1.5 hover:bg-[#F7F7F7]"
+          aria-label={`Meta diaria: ${Math.min(todayXp, progress.dailyGoal)} de ${progress.dailyGoal} XP${goalDone ? ', cumplida' : ''}`}
+          title="Meta diaria"
+        >
+          <GoalRing value={todayXp / progress.dailyGoal} />
         </button>
 
         <div className="flex items-center">
           <button
             onClick={() => toggle('streak')}
             className={`flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7] ${
-              progress.streak > 0 ? 'text-[#FF9600]' : 'text-[#AFAFAF]'
+              progress.streak > 0 ? 'text-[#FF9600]' : 'text-[#6B6B6B]'
             }`}
             title="Racha"
+            aria-label={`Racha: ${progress.streak} ${progress.streak === 1 ? 'día' : 'días'}`}
           >
             <Flame size={24} fill={progress.streak > 0 ? '#FF9600' : 'none'} strokeWidth={2.5} />
             {progress.streak}
           </button>
-          <button
-            onClick={simulateStreakLoss}
-            title="Prueba: simular racha perdida"
-            className="rounded-lg p-1 text-[#CFCFCF] hover:bg-[#FFF3E0] hover:text-[#FF9600]"
-          >
-            <FlaskConical size={14} strokeWidth={2.5} />
-          </button>
+          {DEV_MODE && (
+            <button
+              onClick={simulateStreakLoss}
+              title="Prueba: simular racha perdida"
+              aria-label="Prueba: simular racha perdida"
+              className="rounded-lg p-1 text-[#9B9B9B] hover:bg-[#FFF3E0] hover:text-[#FF9600]"
+            >
+              <FlaskConical size={14} strokeWidth={2.5} />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#1CB0F6]" title="Gemas">
+        <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#1CB0F6]" title="Gemas" role="img" aria-label={`Gemas: ${progress.gems}`}>
           <Gem size={22} fill="#1CB0F6" fillOpacity={0.25} strokeWidth={2.5} />
           {progress.gems}
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#FFC800]" title="XP total">
+        <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#E5A500]" title="XP total" role="img" aria-label={`XP total: ${progress.xp}`}>
           <Zap size={22} fill="#FFC800" strokeWidth={2.5} />
           {progress.xp}
         </div>
@@ -66,6 +120,7 @@ export function TopBar() {
           onClick={() => toggle('hearts')}
           className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#FF4B4B] hover:bg-[#F7F7F7]"
           title="Vidas"
+          aria-label={`Vidas: ${progress.hearts} de ${MAX_HEARTS}`}
         >
           <Heart size={24} fill="#FF4B4B" strokeWidth={2.5} />
           {progress.hearts}
@@ -83,7 +138,7 @@ export function TopBar() {
             <div className="mx-auto max-w-xl px-4 py-4">
               {panel === 'course' && (
                 <div>
-                  <p className="mb-3 text-sm font-extrabold uppercase text-[#AFAFAF]">Mis cursos</p>
+                  <p className="mb-3 text-sm font-extrabold uppercase text-[#6B6B6B]">Mis cursos</p>
                   <div className="grid grid-cols-2 gap-3">
                     {(Object.keys(COURSES) as CourseId[]).map((id) => {
                       const c = COURSES[id]
@@ -99,12 +154,73 @@ export function TopBar() {
                             active ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]' : 'border-[#E5E5E5] text-[#4B4B4B] hover:bg-[#F7F7F7]'
                           }`}
                         >
-                          <CourseFlag course={id} size={36} />
+                          <CourseFlag course={id} size={36} decorative />
                           {c.name}
                         </button>
                       )
                     })}
                   </div>
+                </div>
+              )}
+
+              {panel === 'goal' && (
+                <div>
+                  <div className="flex items-center gap-4">
+                    <GoalRing value={todayXp / progress.dailyGoal} size={56} />
+                    <div>
+                      <p className="text-xl font-extrabold text-[#4B4B4B]">
+                        {goalDone ? '¡Meta de hoy cumplida! 🎉' : `${todayXp} / ${progress.dailyGoal} XP hoy`}
+                      </p>
+                      <p className="font-bold text-[#6B6B6B]">
+                        {goalDone ? 'Vuelve mañana para mantener tu racha.' : 'Cada lección suma 10 o 15 XP.'}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-4 mb-2 text-sm font-extrabold uppercase text-[#6B6B6B]">Meta diaria</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {GOALS.map((g) => (
+                      <button
+                        key={g.xp}
+                        onClick={() => setDailyGoal(g.xp)}
+                        aria-pressed={progress.dailyGoal === g.xp}
+                        className={`rounded-xl border-2 border-b-4 px-2 py-2 text-sm font-extrabold ${
+                          progress.dailyGoal === g.xp ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]' : 'border-[#E5E5E5] text-[#6B6B6B]'
+                        }`}
+                      >
+                        {g.minutes} min
+                        <span className="block text-xs">{g.xp} XP</span>
+                      </button>
+                    ))}
+                  </div>
+                  {notificationsSupported() && (
+                    <>
+                      <p className="mt-4 mb-2 text-sm font-extrabold uppercase text-[#6B6B6B]">Recordatorio</p>
+                      {progress.reminder ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Bell size={20} className="text-[#58CC02]" />
+                          <span className="font-bold text-[#4B4B4B]">Cada día a las</span>
+                          <input
+                            type="time"
+                            value={progress.reminder}
+                            onChange={(e) => e.target.value && setReminder(e.target.value)}
+                            className="rounded-xl border-2 border-[#E5E5E5] px-2 py-1 font-extrabold text-[#4B4B4B]"
+                            aria-label="Hora del recordatorio"
+                          />
+                          <button onClick={() => setReminder(null)} className="flex items-center gap-1 rounded-xl px-2 py-1 text-sm font-extrabold text-[#6B6B6B] hover:bg-[#F7F7F7]">
+                            <BellOff size={16} /> Quitar
+                          </button>
+                        </div>
+                      ) : (
+                        <Button3D variant="secondary" size="sm" onClick={() => void enableReminder('19:00')} className="inline-flex items-center gap-2">
+                          <Bell size={16} /> Avisarme cada día
+                        </Button3D>
+                      )}
+                      <p className="mt-2 text-xs font-bold text-[#6B6B6B]">
+                        Te avisa si aún no cumpliste la meta. Funciona mientras Parlo esté abierta, aunque sea en otra pestaña o instalada como app.
+                      </p>
+                      {notifyError && <p className="mt-2 text-sm font-bold text-[#EA2B2B]">{notifyError}</p>}
+                    </>
+                  )}
                 </div>
               )}
 
@@ -115,7 +231,7 @@ export function TopBar() {
                     <p className="text-xl font-extrabold text-[#4B4B4B]">
                       {progress.streak} {progress.streak === 1 ? 'día' : 'días'} de racha
                     </p>
-                    <p className="font-bold text-[#777]">
+                    <p className="font-bold text-[#6B6B6B]">
                       {progress.repair.active
                         ? `Perdiste una racha de ${progress.lostStreak} ${progress.lostStreak === 1 ? 'día' : 'días'}. ¡Recupérala con el evento de rescate!`
                         : 'Completa una lección cada día para mantenerla.'}
@@ -136,7 +252,7 @@ export function TopBar() {
                       />
                     ))}
                   </div>
-                  <p className="mb-3 font-bold text-[#777]">
+                  <p className="mb-3 font-bold text-[#6B6B6B]">
                     {progress.hearts >= MAX_HEARTS
                       ? '¡Tienes todas tus vidas!'
                       : `Próxima vida en ${minutesToNext} min. Pierdes una vida por cada error.`}

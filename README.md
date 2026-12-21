@@ -40,17 +40,25 @@ Otros comandos:
 ## Qué incluye
 
 - **Dos cursos**: Alemán 🇩🇪 y Programación 💻, cada uno con 3 unidades (Principiante, Intermedio, Avanzado), 12 lecciones y 60 ejercicios.
-- **HUD**: racha 🔥, gemas 💎, XP ⚡ y 5 vidas ❤️ (se regenera 1 cada 10 minutos, o recarga con 50 gemas).
+- **Bienvenida**: 3 pantallas con Kiko para elegir curso, nivel y meta diaria (5, 10 o 15 minutos).
+- **HUD**: meta diaria (anillo), racha 🔥, gemas 💎, XP ⚡ y 5 vidas ❤️ (se regenera 1 cada 10 minutos, o recarga con 50 gemas).
+- **Meta diaria y recordatorio**: el anillo se llena con cada lección; puedes activar un aviso del navegador a la hora que quieras.
+  Parlo se puede instalar como app (PWA).
 - **Ejercicios**: selección múltiple, ordenar palabras y **tarjetas orales sin opciones**: ves un concepto y lo dices en voz alta.
-  Si no tienes micrófono, hay botones de "Simular voz correcta" y "No puedo hablar ahora".
-- **Feedback** verde/rojo; los ejercicios fallados se repiten al final. `Enter` comprueba y continúa.
+  Si no tienes micrófono, pulsa "No puedo hablar ahora".
+- **Feedback** verde/rojo con la opción elegida en rojo, la correcta en verde y una explicación de **por qué**.
+  Los ejercicios fallados se repiten al final. Teclado: `1`–`4` eligen opción y `Enter` comprueba y continúa.
+- **Sin vidas**: se avisa antes de entrar; puedes ganar 1 vida gratis con un **repaso de tus errores** (en el repaso no se pierden vidas).
 - **Trajes de temporada**: ganas 1 pieza por lección (casco, camiseta, accesorio y fondo). Equípalos en el **Armario**.
 - **Rescate de racha**: si pierdes la racha, recupérala completando 3 lecciones seguidas.
 - **Videollamada con IA**: Kiko te habla con voz sintetizada, te escucha y te contesta. En alemán, con subtítulos en español;
   en programación, como una mini entrevista técnica. También puedes responder escribiendo.
-- **Herramientas de prueba (Dev)** en el pie de página: perder racha, ganar pieza, saltar a Avanzado, vidas, gemas y reiniciar.
+  Ganas 5 XP por cada respuesta correcta y 10 más al terminar la llamada.
+- **Herramientas de prueba (Dev)**: perder racha, ganar pieza, saltar a Avanzado, vidas, gemas, reiniciar y simular voz.
+  Solo aparecen con `npm run dev` o abriendo la web con **`?dev=1`** (y `?dev=0` para ocultarlas).
 
-El progreso se guarda en el navegador (`localStorage`, clave `parlo-progress-v1`).
+El progreso se guarda en el navegador (`localStorage`, clave `parlo-progress-v1`): si borras los datos del navegador
+o cambias de dispositivo, empiezas de cero.
 
 ## Conectar un LLM a la videollamada (opcional)
 

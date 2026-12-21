@@ -11,3 +11,10 @@ createRoot(document.getElementById('root')!).render(
     </ProgressProvider>
   </StrictMode>,
 )
+
+// Service worker: permite instalar Parlo como app y mostrar el recordatorio diario
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
+  })
+}

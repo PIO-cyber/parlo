@@ -58,6 +58,19 @@ export function containsKeyword(text: string, keywords: string[]): boolean {
   return keywords.some((k) => t.includes(` ${normalize(k)}`))
 }
 
+/**
+ * ¿La respuesta se parece a alguna palabra clave aunque no la acierte? Sirve para decir
+ * «casi» solo cuando de verdad está cerca (una errata), y no ante cualquier respuesta.
+ */
+export function nearKeyword(text: string, keywords: string[]): boolean {
+  const words = normalize(text).split(' ').filter((w) => w.length >= 3)
+  return keywords.some((k) => {
+    const key = normalize(k)
+    if (key.length < 3) return false
+    return words.some((w) => similarity(w.slice(0, key.length + 2), key) >= 0.7 || similarity(w, key) >= 0.7)
+  })
+}
+
 export function shuffle<T>(items: T[]): T[] {
   const a = [...items]
   for (let i = a.length - 1; i > 0; i--) {

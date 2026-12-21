@@ -29,7 +29,7 @@ export function Modal({ open, onClose, children, wide }: Props) {
             onClick={(e) => e.stopPropagation()}
           >
             {onClose && (
-              <button onClick={onClose} className="absolute right-4 top-4 text-[#AFAFAF] hover:text-[#777]" aria-label="Cerrar">
+              <button onClick={onClose} className="absolute right-4 top-4 text-[#6B6B6B] hover:text-[#6B6B6B]" aria-label="Cerrar">
                 <X size={24} strokeWidth={3} />
               </button>
             )}

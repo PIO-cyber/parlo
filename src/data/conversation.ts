@@ -15,7 +15,12 @@ export interface CallScript {
   lang: string
   persona: string
   turns: CallTurn[]
+  /** La respuesta se acerca (una errata): «casi» */
   retry: string
+  retryTranslation?: string
+  /** La respuesta no tiene nada que ver */
+  wrong: string
+  wrongTranslation?: string
   moveOn: string
   goodbye: string
   goodbyeTranslation?: string
@@ -24,7 +29,10 @@ export interface CallScript {
 const deBase = {
   lang: 'de-DE',
   persona: 'Kiko, un zorro alemán simpático que vive en Berlín',
-  retry: 'Hmm, versuch es noch einmal!',
+  retry: 'Fast! Versuch es noch einmal.',
+  retryTranslation: '¡Casi! Inténtalo otra vez.',
+  wrong: 'Hmm, das passt leider nicht. Schau dir den Tipp an!',
+  wrongTranslation: 'Mmm, eso no encaja. ¡Mira la pista!',
   moveOn: 'Kein Problem! Man kann zum Beispiel sagen:',
   goodbye: 'Super gemacht! Bis bald, tschüss!',
   goodbyeTranslation: '¡Muy bien hecho! ¡Hasta pronto, adiós!',
@@ -34,6 +42,7 @@ const codeBase = {
   lang: 'es-ES',
   persona: 'Kiko, un zorro ingeniero de software que hace entrevistas técnicas amables',
   retry: 'Casi. Dale otra vuelta.',
+  wrong: 'Eso no es correcto. Mira la pista e inténtalo otra vez.',
   moveOn: 'No pasa nada. Una respuesta posible sería:',
   goodbye: '¡Gran entrevista! Sigue practicando y nos vemos pronto.',
 }

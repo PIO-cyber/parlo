@@ -3,7 +3,13 @@ import type { Outfit, OutfitPiece } from '../types'
 export const SEASON = {
   name: 'Temporada de Invierno 2026: Expediciones',
   short: 'Expediciones ❄️',
+  /** Fin de la temporada (hora local) */
+  endsAt: '2027-01-31T23:59:59',
 }
+
+/** Días que quedan de temporada (0 si ya terminó). */
+export const seasonDaysLeft = (now = new Date()) =>
+  Math.max(0, Math.ceil((new Date(SEASON.endsAt).getTime() - now.getTime()) / 86_400_000))
 
 export const OUTFITS: Outfit[] = [
   {
@@ -12,7 +18,7 @@ export const OUTFITS: Outfit[] = [
     emoji: '🧭',
     description: 'Para aventuras en la selva del vocabulario.',
     pieces: [
-      { id: 'explorer-helmet', slot: 'helmet', name: 'Salacot', emoji: '🪖' },
+      { id: 'explorer-helmet', slot: 'helmet', name: 'Salacot', emoji: '👒' },
       { id: 'explorer-shirt', slot: 'shirt', name: 'Camisa safari', emoji: '👕' },
       { id: 'explorer-accessory', slot: 'accessory', name: 'Prismáticos', emoji: '🔭' },
       { id: 'explorer-background', slot: 'background', name: 'Selva tropical', emoji: '🌴' },

@@ -1,11 +1,12 @@
 import type { Course, CourseId, Exercise, Lesson, LevelId, Unit } from '../types'
+import { EXPLANATIONS } from './explanations'
 
 // ── Helpers para escribir ejercicios de forma compacta ──────────────────────
 const mc = (
   prompt: string,
   options: string[],
   answer: string,
-  extra: { display?: string; code?: boolean; speak?: string } = {},
+  extra: { display?: string; code?: boolean; speak?: string; why?: string } = {},
 ): Exercise => ({ kind: 'choice', prompt, options, answer, ...extra })
 
 const ord = (
@@ -13,14 +14,15 @@ const ord = (
   display: string,
   answer: string | string[],
   distractors: string[],
-  code = false,
+  opts: { code?: boolean; why?: string } = {},
 ): Exercise => ({
   kind: 'order',
   prompt,
   display,
   answer: Array.isArray(answer) ? answer : answer.split(' '),
   distractors,
-  code,
+  code: opts.code ?? false,
+  why: opts.why,
 })
 
 const voz = (emoji: string, concept: string, answers: string[], hint: string, prompt = ''): Exercise => ({
@@ -56,7 +58,13 @@ const unit = (
   subtitle,
   color: UNIT_STYLE[level].color,
   shadow: UNIT_STYLE[level].shadow,
-  lessons: lessons.map((l, i) => ({ ...l, id: `${course}-${level}-${i + 1}` })),
+  lessons: lessons.map((l, i) => {
+    const id = `${course}-${level}-${i + 1}`
+    return { ...l, id, exercises: l.exercises.map((ex, j) => {
+        const exId = `${id}-${j + 1}`
+        return { ...ex, id: exId, why: ex.why ?? EXPLANATIONS[exId] }
+      }) }
+  }),
 })
 
 // ── 🇩🇪 ALEMÁN ──────────────────────────────────────────────────────────────
@@ -260,7 +268,7 @@ const programming: Course = {
         exercises: [
           mc('¿Qué es una variable?', ['Un nombre que guarda un valor', 'Un error del programa', 'Un tipo de bucle', 'Un archivo'], 'Un nombre que guarda un valor'),
           mc('¿Qué valor tiene x al final?', ['7', '5', '2', 'x + 2'], '7', { display: 'let x = 5;\nx = x + 2;', code: true }),
-          ord('Ordena: declara una constante llamada pi', 'JavaScript', 'const pi = 3.14', ['==', 'if', '('], true),
+          ord('Ordena: declara una constante llamada pi', 'JavaScript', 'const pi = 3.14', ['==', 'if', '('], { code: true }),
           voz('📦', 'Una «caja» con nombre que guarda un dato', ['variable', 'a variable'], 'variable'),
           mc('¿Cuál es un nombre de variable válido?', ['userName', '2nombre', 'mi-variable', 'class'], 'userName'),
         ],
@@ -271,7 +279,7 @@ const programming: Course = {
         exercises: [
           mc('¿De qué tipo es "hola"?', ['string', 'number', 'boolean', 'null'], 'string'),
           mc('¿Qué devuelve?', ['"boolean"', '"string"', '"number"', '"true"'], '"boolean"', { display: 'typeof true', code: true }),
-          ord('Ordena: guarda el texto hola en la variable saludo', 'JavaScript', ['let', 'saludo', '=', '"hola"'], ['hola', 'true', '=='], true),
+          ord('Ordena: guarda el texto hola en la variable saludo', 'JavaScript', ['let', 'saludo', '=', '"hola"'], ['hola', 'true', '=='], { code: true }),
           voz('✅', 'Tipo de dato que solo puede ser verdadero o falso', ['boolean', 'bool', 'booleans'], 'boolean'),
           mc('¿Qué resultado da en JavaScript?', ['"22"', '4', 'NaN', 'Error'], '"22"', { display: '"2" + 2', code: true }),
         ],
@@ -285,7 +293,7 @@ const programming: Course = {
             code: true,
           }),
           mc('¿Qué operador significa «Y lógico» en JavaScript?', ['&&', '||', '!', '=='], '&&'),
-          ord('Ordena: «si x es mayor que 10»', 'JavaScript', 'if ( x > 10 ) {', ['else', '<', '}'], true),
+          ord('Ordena: «si x es mayor que 10»', 'JavaScript', 'if ( x > 10 ) {', ['else', '<', '}'], { code: true }),
           voz('🔀', 'Palabra clave para «si no» en una condición', ['else'], 'else'),
           mc('¿Qué es === en JavaScript?', ['Igualdad estricta (valor y tipo)', 'Asignación', 'Igualdad que convierte tipos', 'Desigualdad'], 'Igualdad estricta (valor y tipo)'),
         ],
@@ -299,7 +307,7 @@ const programming: Course = {
             code: true,
           }),
           mc('¿Qué bucle se repite mientras una condición sea verdadera?', ['while', 'if', 'switch', 'return'], 'while'),
-          ord('Ordena: un bucle que se repite 5 veces', 'Python', ['for', 'i', 'in', 'range(5):'], ['while', 'of', 'do'], true),
+          ord('Ordena: un bucle que se repite 5 veces', 'Python', ['for', 'i', 'in', 'range(5):'], ['while', 'of', 'do'], { code: true }),
           voz('🔁', 'Estructura que repite un bloque de código', ['loop', 'a loop', 'loops'], 'loop'),
           mc('¿Qué palabra sale de un bucle inmediatamente?', ['break', 'continue', 'stop', 'exit'], 'break'),
         ],
@@ -315,7 +323,7 @@ const programming: Course = {
             code: true,
           }),
           mc('Los valores que recibe una función se llaman…', ['Parámetros', 'Bucles', 'Objetos', 'Comentarios'], 'Parámetros'),
-          ord('Ordena: función flecha que duplica un número', 'JavaScript', 'const doble = (n) => n * 2', ['function', 'return', '+'], true),
+          ord('Ordena: función flecha que duplica un número', 'JavaScript', 'const doble = (n) => n * 2', ['function', 'return', '+'], { code: true }),
           voz('🧩', 'Bloque de código reutilizable con nombre', ['function', 'a function', 'functions'], 'function'),
           mc('¿Qué devuelve una función de JavaScript sin return?', ['undefined', 'null', '0', 'false'], 'undefined'),
         ],
@@ -329,7 +337,7 @@ const programming: Course = {
             code: true,
           }),
           mc('¿Qué método añade un elemento al final de un array?', ['push()', 'pop()', 'shift()', 'slice()'], 'push()'),
-          ord('Ordena: quédate solo con los números positivos', 'JavaScript', ['nums.filter(', 'n', '=>', 'n', '>', '0', ')'], ['map(', '<', '+'], true),
+          ord('Ordena: quédate solo con los números positivos', 'JavaScript', ['nums.filter(', 'n', '=>', 'n', '>', '0', ')'], ['map(', '<', '+'], { code: true }),
           voz('📚', 'Lista ordenada de elementos', ['array', 'an array', 'arrays'], 'array'),
           mc('¿Qué índice tiene el primer elemento de un array?', ['0', '1', '-1', 'Depende'], '0'),
         ],
@@ -343,7 +351,7 @@ const programming: Course = {
             code: true,
           }),
           mc('Un par «clave: valor» dentro de un objeto se llama…', ['Propiedad', 'Índice', 'Bucle', 'Argumento'], 'Propiedad'),
-          ord('Ordena: un objeto con la propiedad edad', 'JavaScript', 'const p = { edad: 30 }', ['[', ']', '=>'], true),
+          ord('Ordena: un objeto con la propiedad edad', 'JavaScript', 'const p = { edad: 30 }', ['[', ']', '=>'], { code: true }),
           voz('🔑', 'Formato de texto con { } para intercambiar datos (siglas)', ['json', 'jason', 'j son'], 'JSON (se pronuncia «yei-son»)'),
           mc('¿Qué devuelve?', ['["a", "b"]', '[1, 2]', '2', '{a, b}'], '["a", "b"]', { display: 'Object.keys({ a: 1, b: 2 })', code: true }),
         ],
@@ -357,7 +365,7 @@ const programming: Course = {
             code: true,
           }),
           mc('¿Para qué sirve console.log()?', ['Mostrar valores en la consola', 'Borrar errores', 'Guardar archivos', 'Compilar el código'], 'Mostrar valores en la consola'),
-          ord('Ordena: captura un error', 'JavaScript', 'try { ... } catch ( e ) { ... }', ['if', 'throw', 'else'], true),
+          ord('Ordena: captura un error', 'JavaScript', 'try { ... } catch ( e ) { ... }', ['if', 'throw', 'else'], { code: true }),
           voz('🐛', 'Un error en el código', ['bug', 'a bug', 'bugs'], 'bug'),
           mc('Un «breakpoint» sirve para…', ['Pausar la ejecución en una línea', 'Romper el programa', 'Terminar un bucle', 'Borrar código'], 'Pausar la ejecución en una línea'),
         ],
@@ -373,7 +381,7 @@ const programming: Course = {
             code: true,
           }),
           mc('Dentro de una función async, ¿qué palabra espera a una Promise?', ['await', 'async', 'then', 'yield'], 'await'),
-          ord('Ordena: pide datos a una API', 'JavaScript', ['const', 'res', '=', 'await', 'fetch(url)'], ['async', 'then', '=>'], true),
+          ord('Ordena: pide datos a una API', 'JavaScript', ['const', 'res', '=', 'await', 'fetch(url)'], ['async', 'then', '=>'], { code: true }),
           voz('🤝', 'Objeto que representa un valor que llegará en el futuro', ['promise', 'a promise', 'promises'], 'Promise'),
           mc('Promise.all([...]) …', ['Espera a que todas se resuelvan', 'Devuelve la primera que termine', 'Cancela todas', 'Las ejecuta en serie'], 'Espera a que todas se resuelvan'),
         ],
@@ -384,7 +392,7 @@ const programming: Course = {
         exercises: [
           mc('Buscar elemento por elemento en un array desordenado es…', ['O(n)', 'O(1)', 'O(log n)', 'O(n²)'], 'O(n)'),
           mc('¿Qué complejidad tiene la búsqueda binaria?', ['O(log n)', 'O(n)', 'O(1)', 'O(n log n)'], 'O(log n)'),
-          ord('Ordena de más rápida a más lenta', 'Complejidades', ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'], ['O(2ⁿ)'], true),
+          ord('Ordena de más rápida a más lenta', 'Complejidades', ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'], ['O(2ⁿ)'], { code: true }),
           voz('📈', 'Notación para medir la eficiencia de un algoritmo', ['big o', 'big o notation', 'bigo', 'big-o'], 'Big O'),
           mc('Dos bucles anidados sobre n elementos suelen ser…', ['O(n²)', 'O(n)', 'O(2n)', 'O(log n)'], 'O(n²)'),
         ],
@@ -398,7 +406,7 @@ const programming: Course = {
             code: true,
           }),
           mc('La condición que detiene la recursión se llama…', ['Caso base', 'Caso límite', 'Bucle base', 'Return final'], 'Caso base'),
-          ord('Ordena el caso base de Fibonacci', 'JavaScript', 'if ( n <= 1 ) return n', ['while', 'else', '>='], true),
+          ord('Ordena el caso base de Fibonacci', 'JavaScript', 'if ( n <= 1 ) return n', ['while', 'else', '>='], { code: true }),
           voz('🪆', 'Técnica en la que una función se llama a sí misma', ['recursion', 'recursive', 'recursive function'], 'recursion'),
           mc('Sin caso base, una recursión provoca…', ['Stack overflow', 'Un bucle for', 'Un valor null', 'Nada'], 'Stack overflow'),
         ],
@@ -409,7 +417,7 @@ const programming: Course = {
         exercises: [
           mc('¿Qué comando guarda cambios en el historial local?', ['git commit', 'git push', 'git clone', 'git status'], 'git commit'),
           mc('¿Qué es una rama (branch)?', ['Una línea de desarrollo independiente', 'Una copia en la nube', 'Un archivo de configuración', 'Un error de fusión'], 'Una línea de desarrollo independiente'),
-          ord('Ordena: crea una rama nueva y cámbiate a ella', 'Terminal', 'git switch -c feature', ['commit', 'push', 'merge'], true),
+          ord('Ordena: crea una rama nueva y cámbiate a ella', 'Terminal', 'git switch -c feature', ['commit', 'push', 'merge'], { code: true }),
           voz('🌿', 'Unir los cambios de una rama con otra', ['merge', 'git merge', 'merging'], 'merge'),
           mc('El principio DRY significa…', ["Don't Repeat Yourself", 'Do Repeat Yourself', 'Debug Run Yield', 'Data Ready Yet'], "Don't Repeat Yourself"),
         ],
@@ -421,3 +429,10 @@ const programming: Course = {
 export const COURSES: Record<CourseId, Course> = { de: german, code: programming }
 
 export const allLessons = (course: CourseId) => COURSES[course].units.flatMap((u) => u.lessons)
+
+/** Busca un ejercicio por su id en cualquier curso. */
+export function findExercise(id: string): Exercise | undefined {
+  for (const c of Object.values(COURSES))
+    for (const u of c.units) for (const l of u.lessons) for (const ex of l.exercises) if (ex.id === id) return ex
+  return undefined
+}

@@ -19,7 +19,7 @@ export function LevelSelector({ current, onSelect }: { current: LevelId; onSelec
               key={l.id}
               onClick={() => onSelect(l.id)}
               className="rounded-xl px-2 py-2 text-sm font-extrabold transition-colors"
-              style={active ? { backgroundColor: l.color, color: 'white' } : { color: '#777' }}
+              style={active ? { backgroundColor: l.color, color: 'white' } : { color: '#4B4B4B' }}
             >
               <span className="mr-1">{l.emoji}</span>
               {LEVEL_LABEL[l.id]}
@@ -27,8 +27,8 @@ export function LevelSelector({ current, onSelect }: { current: LevelId; onSelec
           )
         })}
       </div>
-      <p className="mt-2 flex items-center justify-center gap-1 text-xs font-bold text-[#AFAFAF]">
-        <Unlock size={12} strokeWidth={3} /> Acceso libre: todos los niveles están abiertos y son gratis
+      <p className="mt-2 flex items-center justify-center gap-1 text-xs font-bold text-[#6B6B6B]">
+        <Unlock size={12} strokeWidth={3} /> Acceso libre: puedes empezar cualquier lección, gratis
       </p>
     </div>
   )

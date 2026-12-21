@@ -6,4 +6,5 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: process.env.GITHUB_PAGES ? '/parlo/' : '/',
   plugins: [react(), tailwindcss()],
+  build: { chunkSizeWarningLimit: 700 },
 })

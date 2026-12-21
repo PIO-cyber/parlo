@@ -111,12 +111,12 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
           transition={{ delay: 0.7, type: 'spring' }}
           className="mt-4 w-full rounded-2xl border-2 border-[#E5E5E5] p-4 text-left"
         >
-          <p className="text-xs font-extrabold uppercase text-[#AFAFAF]">{SEASON.short} · nueva pieza</p>
+          <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">{SEASON.short} · nueva pieza</p>
           <div className="mt-2 flex items-center gap-3">
             <span className="text-4xl">{reward.piece.emoji}</span>
             <div className="flex-1">
               <p className="font-extrabold text-[#4B4B4B]">{reward.piece.name}</p>
-              <p className="text-sm font-bold text-[#777]">
+              <p className="text-sm font-bold text-[#6B6B6B]">
                 {outfit.emoji} {outfit.name}: {owned}/{outfit.pieces.length}
               </p>
             </div>
@@ -128,7 +128,7 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         </motion.div>
       )}
       {!reward.piece && (
-        <p className="mt-4 font-bold text-[#777]">Ya tienes todas las piezas de la temporada: ¡ganaste gemas extra!</p>
+        <p className="mt-4 font-bold text-[#6B6B6B]">Ya tienes todas las piezas de la temporada: ¡ganaste gemas extra!</p>
       )}
 
       <div className="mt-8 w-full">

@@ -1,5 +1,5 @@
 import { Volume2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useSpeak } from '../../hooks/useSpeak'
 import { shuffle } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
@@ -12,13 +12,47 @@ interface Props {
   exercise: Choice
   lang: string
   selected: string | null
-  disabled: boolean
+  /** Resultado tras comprobar: pinta la correcta en verde y la elegida en rojo */
+  status: 'idle' | 'correct' | 'wrong'
   onSelect: (option: string) => void
 }
 
-export function MultipleChoice({ exercise, lang, selected, disabled, onSelect }: Props) {
+const STYLE = {
+  idle: 'border-[#E5E5E5] text-[#4B4B4B] hover:bg-[#F7F7F7]',
+  selected: 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]',
+  right: 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700]',
+  wrong: 'border-[#FF4B4B] bg-[#FFDFE0] text-[#EA2B2B]',
+  faded: 'border-[#E5E5E5] text-[#4B4B4B] opacity-50',
+}
+const BADGE = {
+  idle: 'border-[#E5E5E5] text-[#6B6B6B]',
+  selected: 'border-[#84D8FF] text-[#1899D6]',
+  right: 'border-[#58CC02] text-[#58A700]',
+  wrong: 'border-[#FF4B4B] text-[#EA2B2B]',
+  faded: 'border-[#E5E5E5] text-[#6B6B6B]',
+}
+
+export function MultipleChoice({ exercise, lang, selected, status, onSelect }: Props) {
   const options = useMemo(() => shuffle(exercise.options), [exercise])
   const { speak } = useSpeak()
+  const disabled = status !== 'idle'
+
+  // Atajos de teclado: 1, 2, 3, 4 eligen la opción con ese número
+  useEffect(() => {
+    if (disabled) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return
+      const n = Number(e.key)
+      if (Number.isInteger(n) && n >= 1 && n <= options.length) {
+        e.preventDefault()
+        sounds.click()
+        onSelect(options[n - 1])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [disabled, options, onSelect])
 
   return (
     <div>
@@ -47,7 +81,15 @@ export function MultipleChoice({ exercise, lang, selected, disabled, onSelect }:
 
       <div className="grid gap-3">
         {options.map((opt, i) => {
-          const active = selected === opt
+          const look: keyof typeof STYLE = disabled
+            ? opt === exercise.answer
+              ? 'right'
+              : opt === selected
+                ? 'wrong'
+                : 'faded'
+            : selected === opt
+              ? 'selected'
+              : 'idle'
           return (
             <button
               key={opt}
@@ -56,15 +98,12 @@ export function MultipleChoice({ exercise, lang, selected, disabled, onSelect }:
                 sounds.click()
                 onSelect(opt)
               }}
-              className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 px-4 py-3.5 text-left text-lg font-bold transition-colors ${
-                active ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]' : 'border-[#E5E5E5] text-[#4B4B4B] hover:bg-[#F7F7F7]'
-              } ${exercise.code ? 'font-mono' : ''}`}
+              aria-keyshortcuts={String(i + 1)}
+              className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 px-4 py-3.5 text-left text-lg font-bold transition-colors ${STYLE[look]} ${
+                exercise.code ? 'font-mono' : ''
+              }`}
             >
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 text-sm ${
-                  active ? 'border-[#84D8FF] text-[#1899D6]' : 'border-[#E5E5E5] text-[#AFAFAF]'
-                }`}
-              >
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 text-sm ${BADGE[look]}`}>
                 {i + 1}
               </span>
               {opt}

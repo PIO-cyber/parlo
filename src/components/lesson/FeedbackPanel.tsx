@@ -8,10 +8,12 @@ const PRAISE = ['¡Excelente!', '¡Genial!', '¡Muy bien!', '¡Perfecto!', '¡In
 interface Props {
   status: 'correct' | 'wrong'
   correctText: string
+  /** Por qué la respuesta correcta es esa (solo se muestra al fallar) */
+  explanation?: string
   onContinue: () => void
 }
 
-export function FeedbackPanel({ status, correctText, onContinue }: Props) {
+export function FeedbackPanel({ status, correctText, explanation, onContinue }: Props) {
   const ok = status === 'correct'
   const [praise] = useState(() => PRAISE[Math.floor(Math.random() * PRAISE.length)])
   const title = ok ? praise : 'Respuesta correcta:'
@@ -23,13 +25,19 @@ export function FeedbackPanel({ status, correctText, onContinue }: Props) {
       className={`border-t-2 ${ok ? 'border-transparent bg-[#D7FFB8]' : 'border-transparent bg-[#FFDFE0]'}`}
     >
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3" role="status">
           <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white ${ok ? 'text-[#58CC02]' : 'text-[#FF4B4B]'}`}>
             {ok ? <CheckCircle2 size={38} strokeWidth={3} /> : <XCircle size={38} strokeWidth={3} />}
           </div>
           <div>
             <p className={`text-2xl font-extrabold ${ok ? 'text-[#58A700]' : 'text-[#EA2B2B]'}`}>{title}</p>
             {!ok && <p className="font-bold text-[#EA2B2B]">{correctText}</p>}
+            {!ok && explanation && (
+              <p className="mt-1 text-sm font-bold text-[#B5262B]">
+                <span className="font-extrabold">¿Por qué? </span>
+                {explanation}
+              </p>
+            )}
           </div>
         </div>
         <Button3D variant={ok ? 'primary' : 'danger'} onClick={onContinue} className="sm:min-w-[160px]" autoFocus>

@@ -1,0 +1,155 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowLeft } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { COURSES, LEVEL_LABEL } from '../../data/course'
+import { sounds } from '../../lib/sounds'
+import { GOALS, useProgress } from '../../store/useProgress'
+import type { CourseId, LevelId } from '../../types'
+import { Button3D } from '../ui/Button3D'
+import { CourseFlag } from '../ui/CourseFlag'
+import { ProgressBar } from '../ui/ProgressBar'
+import { Avatar } from '../wardrobe/Avatar'
+
+const COURSE_INFO: Record<CourseId, string> = {
+  de: 'Saludos, viajes, trabajo y conversación real.',
+  code: 'Variables, funciones, algoritmos y Git, con ejemplos de código.',
+}
+
+const LEVEL_INFO: Record<LevelId, { emoji: string; text: string }> = {
+  beginner: { emoji: '🌱', text: 'Empiezo desde cero' },
+  intermediate: { emoji: '🚀', text: 'Ya sé lo básico' },
+  advanced: { emoji: '👑', text: 'Quiero un reto' },
+}
+
+function Option({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      onClick={() => {
+        sounds.click()
+        onClick()
+      }}
+      aria-pressed={selected}
+      className={`flex w-full items-center gap-4 rounded-2xl border-2 border-b-4 p-4 text-left transition-colors ${
+        selected ? 'border-[#84D8FF] bg-[#DDF4FF]' : 'border-[#E5E5E5] hover:bg-[#F7F7F7]'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** Bienvenida para quien entra por primera vez: curso, nivel y meta diaria. */
+export function Onboarding() {
+  const { finishOnboarding } = useProgress()
+  const [step, setStep] = useState(0)
+  const [course, setCourse] = useState<CourseId | null>(null)
+  const [level, setLevel] = useState<LevelId | null>(null)
+  const [goal, setGoal] = useState<number | null>(null)
+
+  const bubbles = [
+    '¡Hola! Soy Kiko 🦊. ¿Qué quieres aprender?',
+    course === 'code' ? '¿Cuánto sabes ya de programación?' : '¿Cuánto alemán sabes ya?',
+    '¿Cuánto tiempo quieres practicar cada día?',
+  ]
+  const canNext = [course, level, goal][step] !== null
+
+  const next = () => {
+    if (step < 2) return setStep(step + 1)
+    if (course && level && goal) finishOnboarding({ course, level, dailyGoal: goal })
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex flex-col bg-white">
+      <div className="mx-auto flex w-full max-w-xl items-center gap-4 px-4 pt-5">
+        <button
+          onClick={() => setStep((s) => Math.max(0, s - 1))}
+          className={`text-[#6B6B6B] hover:text-[#4B4B4B] ${step === 0 ? 'invisible' : ''}`}
+          aria-label="Atrás"
+        >
+          <ArrowLeft size={26} strokeWidth={3} />
+        </button>
+        <ProgressBar value={(step + 1) / 3} color="#58CC02" />
+      </div>
+
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-xl px-4 py-6">
+          <div className="mb-6 flex items-end gap-3">
+            <Avatar size={96} slots={{}} speaking />
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={step}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                className="relative mb-6 rounded-2xl border-2 border-[#E5E5E5] px-4 py-3 text-lg font-extrabold text-[#4B4B4B]"
+              >
+                {bubbles[step]}
+              </motion.p>
+            </AnimatePresence>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -30 }}
+              transition={{ duration: 0.2 }}
+              className="grid gap-3"
+            >
+              {step === 0 &&
+                (Object.keys(COURSES) as CourseId[]).map((id) => (
+                  <Option key={id} selected={course === id} onClick={() => setCourse(id)}>
+                    <CourseFlag course={id} size={44} decorative />
+                    <span>
+                      <span className="block text-lg font-extrabold text-[#4B4B4B]">{COURSES[id].name}</span>
+                      <span className="block text-sm font-bold text-[#6B6B6B]">{COURSE_INFO[id]}</span>
+                    </span>
+                  </Option>
+                ))}
+
+              {step === 1 &&
+                (Object.keys(LEVEL_INFO) as LevelId[]).map((id) => (
+                  <Option key={id} selected={level === id} onClick={() => setLevel(id)}>
+                    <span className="text-3xl" aria-hidden>
+                      {LEVEL_INFO[id].emoji}
+                    </span>
+                    <span>
+                      <span className="block text-lg font-extrabold text-[#4B4B4B]">{LEVEL_LABEL[id]}</span>
+                      <span className="block text-sm font-bold text-[#6B6B6B]">{LEVEL_INFO[id].text}</span>
+                    </span>
+                  </Option>
+                ))}
+
+              {step === 2 &&
+                GOALS.map((g) => (
+                  <Option key={g.xp} selected={goal === g.xp} onClick={() => setGoal(g.xp)}>
+                    <span className="flex-1 text-lg font-extrabold text-[#4B4B4B]">{g.minutes} min al día</span>
+                    <span className="text-sm font-bold text-[#6B6B6B]">
+                      {g.label} · {g.xp} XP
+                    </span>
+                  </Option>
+                ))}
+              {step === 1 && (
+                <p className="text-center text-sm font-bold text-[#6B6B6B]">Puedes cambiar de nivel cuando quieras: todo es gratis.</p>
+              )}
+              {step === 2 && (
+                <p className="text-center text-sm font-bold text-[#6B6B6B]">
+                  Tu progreso se guarda en este dispositivo. Puedes cambiar la meta desde el anillo de arriba.
+                </p>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+
+      <div className="border-t-2 border-[#E5E5E5]">
+        <div className="mx-auto max-w-xl px-4 py-5">
+          <Button3D full disabled={!canNext} onClick={next}>
+            {step < 2 ? 'Continuar' : '¡Empezar!'}
+          </Button3D>
+        </div>
+      </div>
+    </div>
+  )
+}

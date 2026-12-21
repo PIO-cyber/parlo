@@ -6,7 +6,7 @@ const getCtor = (): SpeechRecognitionCtor | undefined =>
 export const speechRecognitionSupported = () => Boolean(getCtor())
 
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'Permiso de micrófono denegado. Actívalo en el navegador o usa el botón de simulación.',
+  'not-allowed': 'Permiso de micrófono denegado. Actívalo desde el candado que hay junto a la dirección de la página.',
   'service-not-allowed': 'El reconocimiento de voz no está disponible aquí.',
   'no-speech': 'No te escuché. Inténtalo de nuevo.',
   'audio-capture': 'No se encontró ningún micrófono.',

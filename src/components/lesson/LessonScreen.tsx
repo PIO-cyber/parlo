@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
-import { HEART_REGEN_MS, REFILL_COST, useProgress } from '../../store/useProgress'
+import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
 import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
@@ -41,10 +41,14 @@ interface Props {
   lesson: Lesson
   unit: Unit
   onExit: () => void
+  /** Repaso de errores: no se pierden vidas y al terminar se gana 1 */
+  review?: boolean
+  /** Abre un repaso (salida gratis cuando no quedan vidas) */
+  onStartReview?: () => void
 }
 
-export function LessonScreen({ lesson, unit, onExit }: Props) {
-  const { progress, loseHeart, refillHearts, completeLesson, failLesson } = useProgress()
+export function LessonScreen({ lesson, unit, onExit, review = false, onStartReview }: Props) {
+  const { progress, loseHeart, refillHearts, completeLesson, failLesson, recordMistake, completeReview } = useProgress()
   const course = COURSES[progress.course]
   const total = lesson.exercises.length
 
@@ -56,7 +60,8 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
   const [attempts, setAttempts] = useState(0)
   const [mistakes, setMistakes] = useState(0)
   const [reward, setReward] = useState<LessonReward | null>(null)
-  const [outOfHearts, setOutOfHearts] = useState(progress.hearts <= 0)
+  const [reviewDone, setReviewDone] = useState(false)
+  const [outOfHearts, setOutOfHearts] = useState(!review && progress.hearts <= 0)
   const [confirmExit, setConfirmExit] = useState(false)
 
   const ex = queue[pos]
@@ -72,15 +77,22 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
     } else {
       sounds.wrong()
       setMistakes((m) => m + 1)
-      loseHeart()
+      if (!review) loseHeart()
+      if (ex.id) recordMistake(ex.id)
       setQueue((q) => [...q, ex]) // se repite al final de la lección
       setStatus('wrong')
     }
-  }, [ex, pending, status, loseHeart])
+  }, [ex, pending, status, loseHeart, review, recordMistake])
 
   const goNext = useCallback(() => {
     const next = pos + 1
     if (next >= queue.length) {
+      if (review) {
+        completeReview(lesson.exercises.flatMap((e) => (e.id ? [e.id] : [])))
+        sounds.fanfare()
+        setReviewDone(true)
+        return
+      }
       const r = completeLesson(lesson.id, mistakes === 0)
       setReward(r)
       return
@@ -88,15 +100,15 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
     setPos(next)
     setPending(null)
     setStatus('idle')
-  }, [pos, queue.length, completeLesson, lesson.id, mistakes])
+  }, [pos, queue.length, completeLesson, completeReview, lesson, mistakes, review])
 
   const advance = useCallback(() => {
-    if (status === 'wrong' && progress.hearts <= 0) {
+    if (!review && status === 'wrong' && progress.hearts <= 0) {
       setOutOfHearts(true)
       return
     }
     goNext()
-  }, [status, progress.hearts, goNext])
+  }, [status, progress.hearts, goNext, review])
 
   const skip = () => {
     setDone((d) => d + 1)
@@ -104,21 +116,42 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
   }
 
   const quit = () => {
-    failLesson()
+    if (!review) failLesson()
     onExit()
   }
 
   // Enter = comprobar / continuar
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || reward || outOfHearts || confirmExit) return
+      if (e.key !== 'Enter' || reward || reviewDone || outOfHearts || confirmExit) return
       e.preventDefault()
       if (status === 'idle') check()
       else advance()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [status, check, advance, reward, outOfHearts, confirmExit])
+  }, [status, check, advance, reward, reviewDone, outOfHearts, confirmExit])
+
+  if (reviewDone) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white px-6 text-center">
+        <p className="text-7xl">💪</p>
+        <h1 className="mt-4 text-3xl font-extrabold text-[#FF9600]">¡Repaso completado!</h1>
+        <p className="mt-2 font-bold text-[#6B6B6B]">Repasar tus errores es la mejor forma de no repetirlos.</p>
+        <div className="mt-6 flex gap-3">
+          <span className="flex items-center gap-1 rounded-2xl bg-[#FFDFE0] px-4 py-2 text-lg font-extrabold text-[#EA2B2B]">
+            +1 <Heart size={20} fill="currentColor" />
+          </span>
+          <span className="rounded-2xl bg-[#FFF5D6] px-4 py-2 text-lg font-extrabold text-[#CC9A00]">+{REVIEW_XP} XP</span>
+        </div>
+        <div className="mt-8 w-full max-w-sm">
+          <Button3D full onClick={onExit} autoFocus>
+            Continuar
+          </Button3D>
+        </div>
+      </div>
+    )
+  }
 
   if (reward) {
     const accuracy = attempts === 0 ? 100 : Math.round(((attempts - mistakes) / attempts) * 100)
@@ -135,24 +168,31 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
       <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-5 pb-2">
         <button
           onClick={() => (done > 0 ? setConfirmExit(true) : onExit())}
-          className="text-[#AFAFAF] hover:text-[#777]"
+          className="text-[#6B6B6B] hover:text-[#6B6B6B]"
           aria-label="Salir de la lección"
         >
           <X size={28} strokeWidth={3} />
         </button>
         <ProgressBar value={done / total} color={unit.color} />
-        <div className="flex items-center gap-1 font-extrabold text-[#FF4B4B]">
-          <motion.span key={progress.hearts} initial={{ scale: 1.6 }} animate={{ scale: 1 }}>
-            <Heart size={26} fill="#FF4B4B" />
-          </motion.span>
-          {progress.hearts}
-        </div>
+        {review ? (
+          <span className="whitespace-nowrap rounded-xl bg-[#FFF3E0] px-2 py-1 text-xs font-extrabold uppercase text-[#CC7700]">Repaso · sin perder vidas</span>
+        ) : (
+          <div className="flex items-center gap-1 font-extrabold text-[#FF4B4B]" aria-label={`Vidas: ${progress.hearts}`}>
+            <motion.span key={progress.hearts} initial={{ scale: 1.6 }} animate={{ scale: 1 }}>
+              <Heart size={26} fill="#FF4B4B" />
+            </motion.span>
+            {progress.hearts}
+          </div>
+        )}
       </div>
 
       {/* Ejercicio */}
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl px-4 py-6">
-          {pos >= total && (
+          {review && pos < total && (
+            <p className="mb-3 text-sm font-extrabold uppercase text-[#CC7700]">🔁 Repaso de tus errores</p>
+          )}
+          {!review && pos >= total && (
             <p className="mb-3 text-sm font-extrabold uppercase text-[#FF9600]">🔁 Repaso de errores</p>
           )}
           <AnimatePresence mode="wait">
@@ -168,7 +208,7 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
                   exercise={ex}
                   lang={course.speechLang}
                   selected={pending?.[0] ?? null}
-                  disabled={status !== 'idle'}
+                  status={status}
                   onSelect={(o) => setPending([o])}
                 />
               )}
@@ -201,7 +241,7 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
             </div>
           </div>
         ) : (
-          <FeedbackPanel key={pos} status={status} correctText={correctText(ex)} onContinue={advance} />
+          <FeedbackPanel key={pos} status={status} correctText={correctText(ex)} explanation={ex.why} onContinue={advance} />
         )}
       </div>
 
@@ -210,10 +250,22 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
         <div className="text-center">
           <p className="text-6xl">💔</p>
           <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">Te quedaste sin vidas</h2>
-          <p className="mt-2 font-bold text-[#777]">
-            Recuperas una vida cada {HEART_REGEN_MS / 60000} minutos, o puedes recargarlas ahora con gemas.
+          <p className="mt-2 font-bold text-[#6B6B6B]">
+            Recuperas una vida cada {HEART_REGEN_MS / 60000} minutos. También puedes ganar una gratis repasando tus errores, o recargarlas
+            con gemas.
           </p>
           <div className="mt-6 grid gap-3">
+            {onStartReview && (
+              <Button3D
+                variant="gold"
+                onClick={() => {
+                  if (!review) failLesson()
+                  onStartReview()
+                }}
+              >
+                Repasar errores: +1 ❤️ gratis
+              </Button3D>
+            )}
             <Button3D
               variant="blue"
               disabled={progress.gems < REFILL_COST}
@@ -237,7 +289,7 @@ export function LessonScreen({ lesson, unit, onExit }: Props) {
         <div className="text-center">
           <p className="text-6xl">🦊</p>
           <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">¡Espera, no te vayas!</h2>
-          <p className="mt-2 font-bold text-[#777]">
+          <p className="mt-2 font-bold text-[#6B6B6B]">
             Si sales ahora perderás el progreso de esta lección
             {progress.repair.active ? ' y se reiniciará el rescate de racha' : ''}.
           </p>

@@ -89,7 +89,7 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart }: Props) {
 
             <div className="relative mt-14 flex flex-col items-center gap-10">
               {unit.lessons.map((lesson, i) => {
-                const state: NodeState = progress.completed[lesson.id] ? 'completed' : lesson.id === activeId ? 'active' : 'locked'
+                const state: NodeState = progress.completed[lesson.id] ? 'completed' : lesson.id === activeId ? 'active' : 'pending'
                 return (
                   <LessonNode
                     key={lesson.id}
@@ -103,7 +103,7 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart }: Props) {
                   />
                 )
               })}
-              <div className={`pointer-events-none absolute top-1/3 hidden sm:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
+              <div className={`pointer-events-none absolute top-1/3 hidden lg:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
                 <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
               </div>
             </div>

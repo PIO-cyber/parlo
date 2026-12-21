@@ -39,7 +39,7 @@ export function Wardrobe() {
               ? `Llevas: ${OUTFITS.find((o) => o.id === progress.equippedOutfit)?.name}`
               : 'Kiko con su ropa de siempre'}
         </p>
-        <p className="mt-1 text-sm font-bold text-[#777]">
+        <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
           Piezas de temporada: {progress.pieces.length}/{totalPieces} · ganas 1 por lección completada
         </p>
       </div>
@@ -56,14 +56,14 @@ export function Wardrobe() {
                   <h3 className="text-lg font-extrabold text-[#4B4B4B]">
                     {outfit.emoji} {outfit.name}
                   </h3>
-                  <p className="text-sm font-bold text-[#777]">{outfit.description}</p>
+                  <p className="text-sm font-bold text-[#6B6B6B]">{outfit.description}</p>
                 </div>
                 <button
                   onMouseEnter={() => setPreview(outfit.id)}
                   onMouseLeave={() => setPreview(null)}
                   onClick={() => setPreview((p) => (p === outfit.id ? null : outfit.id))}
                   className={`flex shrink-0 items-center gap-1 rounded-xl border-2 px-2 py-1 text-xs font-extrabold ${
-                    preview === outfit.id ? 'border-[#CE82FF] text-[#A568CC]' : 'border-[#E5E5E5] text-[#AFAFAF]'
+                    preview === outfit.id ? 'border-[#CE82FF] text-[#A568CC]' : 'border-[#E5E5E5] text-[#6B6B6B]'
                   }`}
                 >
                   <Eye size={14} /> Probar
@@ -81,7 +81,7 @@ export function Wardrobe() {
                       }`}
                     >
                       <span className={`text-3xl ${has ? '' : 'opacity-30 grayscale'}`}>{has ? piece.emoji : <Lock className="m-1 text-[#CFCFCF]" />}</span>
-                      <span className="mt-1 text-[11px] font-extrabold leading-tight text-[#777]">{has ? piece.name : SLOT_LABEL[piece.slot]}</span>
+                      <span className="mt-1 text-[11px] font-extrabold leading-tight text-[#6B6B6B]">{has ? piece.name : SLOT_LABEL[piece.slot]}</span>
                     </div>
                   )
                 })}

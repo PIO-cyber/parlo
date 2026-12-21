@@ -6,9 +6,9 @@ const VARIANTS: Record<Variant, string> = {
   primary: 'bg-[#58CC02] text-white border-[#58A700] hover:bg-[#61E002]',
   blue: 'bg-[#1CB0F6] text-white border-[#1899D6] hover:bg-[#20BDFF]',
   danger: 'bg-[#FF4B4B] text-white border-[#EA2B2B] hover:bg-[#FF5C5C]',
-  gold: 'bg-[#FFC800] text-white border-[#E5A500] hover:bg-[#FFD21F]',
+  gold: 'bg-[#FFC800] text-[#5C3D00] border-[#E5A500] hover:bg-[#FFD21F]',
   purple: 'bg-[#CE82FF] text-white border-[#A568CC] hover:bg-[#D898FF]',
-  secondary: 'bg-white text-[#777] border-[#E5E5E5] border-2 border-b-4 hover:bg-[#F7F7F7]',
+  secondary: 'bg-white text-[#6B6B6B] border-[#E5E5E5] border-2 border-b-4 hover:bg-[#F7F7F7]',
   ghost: 'bg-transparent text-[#1CB0F6] border-transparent hover:bg-[#F0FAFF]',
 }
 

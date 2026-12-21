@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#58CC02"/>
+  <!-- orejas -->
+  <path d="M128 92 L214 196 L118 236 Z" fill="#FF8A1F"/>
+  <path d="M384 92 L298 196 L394 236 Z" fill="#FF8A1F"/>
+  <path d="M142 128 L196 196 L136 218 Z" fill="#4B2A12"/>
+  <path d="M370 128 L316 196 L376 218 Z" fill="#4B2A12"/>
+  <!-- cabeza -->
+  <path d="M256 160 C356 160 420 220 420 300 C420 360 360 420 256 440 C152 420 92 360 92 300 C92 220 156 160 256 160 Z" fill="#FF8A1F"/>
+  <!-- cara blanca -->
+  <path d="M256 290 C320 290 380 330 380 360 C360 400 310 428 256 436 C202 428 152 400 132 360 C132 330 192 290 256 290 Z" fill="#FFF6EC"/>
+  <!-- ojos -->
+  <circle cx="200" cy="286" r="24" fill="#2B2B2B"/>
+  <circle cx="312" cy="286" r="24" fill="#2B2B2B"/>
+  <circle cx="208" cy="278" r="8" fill="#fff"/>
+  <circle cx="320" cy="278" r="8" fill="#fff"/>
+  <!-- nariz y boca -->
+  <ellipse cx="256" cy="344" rx="24" ry="17" fill="#2B2B2B"/>
+  <path d="M232 374 Q256 396 280 374" fill="none" stroke="#2B2B2B" stroke-width="10" stroke-linecap="round"/>
+</svg>

@@ -6,7 +6,8 @@ import { COURSES, LEVEL_LABEL } from '../../data/course'
 import { useSpeak } from '../../hooks/useSpeak'
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition'
 import { askLlm, buildSystemPrompt, llmEnabled, llmModel, type ChatMessage } from '../../lib/llm'
-import { containsKeyword } from '../../lib/matching'
+import { DEV_MODE } from '../../lib/devMode'
+import { containsKeyword, nearKeyword } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import { useProgress } from '../../store/useProgress'
 import type { LevelId } from '../../types'
@@ -21,7 +22,9 @@ interface Msg {
   translation?: string
 }
 
-const CALL_XP = 15
+/** XP por cada respuesta correcta y extra por terminar la llamada */
+const ANSWER_XP = 5
+const FINISH_XP = 10
 const LLM_MAX_TURNS = 6
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
@@ -39,6 +42,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
   const [text, setText] = useState('')
   const [useLlm, setUseLlm] = useState(llmEnabled)
   const [completed, setCompleted] = useState(false)
+  const [earned, setEarned] = useState(0)
 
   const turnRef = useRef(0)
   const attemptsRef = useRef(0)
@@ -88,7 +92,10 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
       setPhase('ended')
       setBusy(false)
       setCompleted(finished)
-      if (finished) addXp(CALL_XP)
+      if (finished) {
+        addXp(FINISH_XP)
+        setEarned((x) => x + FINISH_XP)
+      }
     },
     [cancel, addXp],
   )
@@ -106,23 +113,31 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
     await aiSay(next.ask, next.translation)
   }, [script, aiSay, endCall])
 
+  const reward = useCallback(() => {
+    addXp(ANSWER_XP)
+    setEarned((x) => x + ANSWER_XP)
+  }, [addXp])
+
   const respondOffline = useCallback(
     async (answer: string) => {
       const turn = script.turns[turnRef.current]
       if (!turn) return
       if (containsKeyword(answer, turn.expect)) {
+        reward()
+        push({ from: 'note', text: `+${ANSWER_XP} XP` })
         await aiSay(turn.good)
         await nextTurn()
       } else if (attemptsRef.current === 0) {
         attemptsRef.current = 1
         push({ from: 'note', text: turn.hint })
-        await aiSay(script.retry)
+        if (nearKeyword(answer, turn.expect)) await aiSay(script.retry, script.retryTranslation)
+        else await aiSay(script.wrong, script.wrongTranslation)
       } else {
         await aiSay(`${script.moveOn} ${turn.sample}`)
         await nextTurn()
       }
     },
-    [script, aiSay, nextTurn],
+    [script, aiSay, nextTurn, reward],
   )
 
   const handleUser = useCallback(
@@ -137,6 +152,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           userTurnsRef.current += 1
           try {
             const reply = await askLlm(historyRef.current)
+            reward() // con LLM, cada respuesta completa cuenta
             historyRef.current.push({ role: 'assistant', content: reply.reply })
             await aiSay(reply.reply, reply.translation)
             if (userTurnsRef.current >= LLM_MAX_TURNS && activeRef.current) {
@@ -145,7 +161,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
             }
           } catch {
             setUseLlm(false)
-            push({ from: 'note', text: 'No se pudo contactar con el LLM: sigo en modo offline inteligente.' })
+            push({ from: 'note', text: 'No se pudo conectar con la IA: sigo en modo práctica sin conexión.' })
             await respondOffline(clean)
           }
         } else {
@@ -155,7 +171,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
         setBusy(false)
       }
     },
-    [busy, useLlm, aiSay, script, endCall, respondOffline],
+    [busy, useLlm, aiSay, script, endCall, respondOffline, reward],
   )
 
   const rec = useSpeechRecognition(script.lang, (alts) => void handleUser(alts[0] ?? ''))
@@ -164,6 +180,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
     setMessages([])
     setElapsed(0)
     setCompleted(false)
+    setEarned(0)
     turnRef.current = 0
     attemptsRef.current = 0
     userTurnsRef.current = 0
@@ -199,19 +216,21 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
         {phase === 'ended' ? (
           <>
             <h2 className="mt-4 text-2xl font-extrabold text-[#4B4B4B]">{completed ? '¡Llamada completada! 🎉' : 'Llamada finalizada'}</h2>
-            <p className="mt-1 font-bold text-[#777]">
+            <p className="mt-1 font-bold text-[#6B6B6B]">
               Duración {fmt(elapsed)} · {messages.filter((m) => m.from === 'user').length} respuestas tuyas
             </p>
-            {completed && (
-              <p className="mt-3 inline-flex items-center gap-1 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#CC9A00]">
-                <Zap size={18} fill="currentColor" /> +{CALL_XP} XP
+            {earned > 0 ? (
+              <p className="mt-3 inline-flex items-center gap-1 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">
+                <Zap size={18} fill="currentColor" /> +{earned} XP{completed ? ` (incluye ${FINISH_XP} por terminarla)` : ''}
               </p>
+            ) : (
+              <p className="mt-3 text-sm font-bold text-[#6B6B6B]">Ganas {ANSWER_XP} XP por cada respuesta correcta y {FINISH_XP} más al terminar la llamada.</p>
             )}
           </>
         ) : (
           <>
             <h2 className="mt-4 text-2xl font-extrabold text-[#4B4B4B]">Videollamada con Kiko</h2>
-            <p className="mt-1 font-bold text-[#777]">
+            <p className="mt-1 font-bold text-[#6B6B6B]">
               {course.id === 'de'
                 ? 'Kiko te hará preguntas en alemán. Respóndele en voz alta.'
                 : 'Kiko te hará una entrevista técnica. Respóndele en voz alta en español.'}
@@ -225,7 +244,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
               key={l}
               onClick={() => setLevel(l)}
               className={`rounded-xl border-2 border-b-4 px-2 py-2 text-sm font-extrabold ${
-                level === l ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]' : 'border-[#E5E5E5] text-[#777]'
+                level === l ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]' : 'border-[#E5E5E5] text-[#6B6B6B]'
               }`}
             >
               {LEVEL_LABEL[l]}
@@ -233,9 +252,9 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           ))}
         </div>
 
-        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F7] px-3 py-1 text-xs font-extrabold text-[#777]">
+        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F7] px-3 py-1 text-xs font-extrabold text-[#6B6B6B]">
           <Bot size={14} />
-          {useLlm ? `IA conectada: ${llmModel}` : 'Modo offline inteligente (sin API)'}
+          {useLlm ? `IA conectada: ${llmModel}` : 'Práctica sin conexión'}
         </p>
 
         <div className="mt-6">
@@ -245,7 +264,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
         </div>
         {!rec.supported && (
           <p className="mt-4 text-sm font-bold text-[#FF9600]">
-            Tu navegador no tiene reconocimiento de voz: podrás escribir o simular las respuestas.
+            Tu navegador no reconoce la voz: podrás escribir tus respuestas.
           </p>
         )}
       </div>
@@ -261,7 +280,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           {phase === 'live' ? `EN VIVO · ${fmt(elapsed)}` : 'LLAMANDO…'}
         </div>
         <div className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1 text-xs font-extrabold text-white">
-          <CourseFlag course={course.id} size={16} /> {LEVEL_LABEL[level]} · {useLlm ? 'IA' : 'Offline'}
+          <CourseFlag course={course.id} size={16} /> {LEVEL_LABEL[level]} · {useLlm ? 'IA' : 'Práctica'}
         </div>
 
         <div className="absolute inset-0 flex items-center justify-center pb-16">
@@ -306,6 +325,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
 
       {/* Controles */}
       <div className="mt-5 flex items-center justify-center gap-4">
+        {DEV_MODE && (
         <button
           onClick={() => {
             if (currentTurn) void handleUser(currentTurn.sample)
@@ -316,6 +336,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
         >
           <Wand2 size={24} />
         </button>
+        )}
 
         <div className="relative">
           {rec.listening && (
@@ -345,7 +366,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           <PhoneOff size={24} />
         </button>
       </div>
-      <p className="mt-2 min-h-[24px] text-center text-sm font-bold text-[#777]">
+      <p className="mt-2 min-h-[24px] text-center text-sm font-bold text-[#6B6B6B]">
         {rec.error ?? (rec.listening ? rec.interim || 'Te escucho…' : busy ? (speaking ? 'Kiko está hablando…' : 'Kiko está pensando…') : 'Pulsa el micrófono para responder')}
       </p>
 
@@ -372,7 +393,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
 
       {/* Transcripción */}
       <div className="mt-5 max-h-72 space-y-2 overflow-y-auto rounded-2xl border-2 border-[#E5E5E5] p-3">
-        {messages.length === 0 && <p className="text-center text-sm font-bold text-[#AFAFAF]">La transcripción aparecerá aquí</p>}
+        {messages.length === 0 && <p className="text-center text-sm font-bold text-[#6B6B6B]">La transcripción aparecerá aquí</p>}
         {messages.map((m, i) =>
           m.from === 'note' ? (
             <p key={i} className="flex items-center justify-center gap-1 text-center text-sm font-extrabold text-[#CC9A00]">
@@ -386,7 +407,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
                 }`}
               >
                 {m.text}
-                {m.translation && <p className="text-xs font-bold text-[#AFAFAF]">{m.translation}</p>}
+                {m.translation && <p className="text-xs font-bold text-[#6B6B6B]">{m.translation}</p>}
               </div>
             </div>
           ),

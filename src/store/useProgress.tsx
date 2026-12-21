@@ -8,8 +8,16 @@ export const MAX_HEARTS = 5
 export const HEART_REGEN_MS = 10 * 60 * 1000
 export const REPAIR_TARGET = 3
 export const REFILL_COST = 50
+/** Metas diarias: minutos aproximados → XP */
+export const GOALS = [
+  { minutes: 5, xp: 10, label: 'Relajada' },
+  { minutes: 10, xp: 20, label: 'Normal' },
+  { minutes: 15, xp: 30, label: 'Intensa' },
+]
+export const REVIEW_XP = 5
+const MAX_MISTAKES = 30
 
-const dayKey = (d = new Date()) =>
+export const dayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 const daysBetween = (a: string, b: string) =>
@@ -28,7 +36,21 @@ const initialProgress = (): Progress => ({
   completed: {},
   pieces: [],
   equippedOutfit: null,
+  onboarded: false,
+  dailyGoal: 20,
+  today: { day: dayKey(), xp: 0 },
+  reminder: null,
+  reminderSentDay: null,
+  mistakes: [],
 })
+
+/** XP ganada hoy (0 si el registro es de otro día). */
+export const xpToday = (p: Progress) => (p.today.day === dayKey() ? p.today.xp : 0)
+
+/** Suma XP al total y al contador del día. */
+function gainXp(p: Progress, xp: number): Progress {
+  return { ...p, xp: p.xp + xp, today: { day: dayKey(), xp: xpToday(p) + xp } }
+}
 
 /** Regenera corazones según el tiempo transcurrido. */
 function regenHearts(p: Progress, now = Date.now()): Progress {
@@ -51,11 +73,25 @@ function checkStreak(p: Progress): Progress {
 function load(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return checkStreak(regenHearts({ ...initialProgress(), ...JSON.parse(raw) }))
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Progress>
+      // Quien ya usaba Parlo antes de la bienvenida no tiene que pasar por ella
+      const veteran = saved.onboarded === undefined && ((saved.xp ?? 0) > 0 || Object.keys(saved.completed ?? {}).length > 0)
+      return checkStreak(regenHearts({ ...initialProgress(), ...saved, ...(veteran ? { onboarded: true } : {}) }))
+    }
   } catch {
     /* datos corruptos: empezar de cero */
   }
   return initialProgress()
+}
+
+/** Marca como completadas las unidades anteriores a `level` en el curso actual. */
+function completeLevelsBefore(p: Progress, level: LevelId): Progress {
+  const order: LevelId[] = ['beginner', 'intermediate', 'advanced']
+  const before = order.slice(0, order.indexOf(level))
+  const completed = { ...p.completed }
+  COURSES[p.course].units.filter((u) => before.includes(u.level)).forEach((u) => u.lessons.forEach((l) => (completed[l.id] = true)))
+  return { ...p, completed }
 }
 
 interface ProgressApi {
@@ -67,6 +103,13 @@ interface ProgressApi {
   failLesson: () => void
   addXp: (xp: number) => void
   equipOutfit: (id: string | null) => void
+  finishOnboarding: (opts: { course: CourseId; level: LevelId; dailyGoal: number }) => void
+  setDailyGoal: (xp: number) => void
+  setReminder: (time: string | null) => void
+  markReminderSent: () => void
+  recordMistake: (exerciseId: string) => void
+  /** Termina un repaso: +1 vida, XP y quita de la lista los ejercicios ya repasados */
+  completeReview: (exerciseIds: string[]) => void
   // Herramientas de prueba
   simulateStreakLoss: () => void
   grantPiece: () => string | null
@@ -164,8 +207,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const gems = piece ? 5 : 25
 
         update(() => ({
-          ...p,
-          xp: p.xp + xp,
+          ...gainXp(p, xp),
           gems: p.gems + gems,
           streak,
           lastActiveDay: today,
@@ -189,8 +231,22 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       },
       failLesson: () =>
         update((p) => (p.repair.active ? { ...p, repair: { active: true, progress: 0 } } : p)),
-      addXp: (xp) => update((p) => ({ ...p, xp: p.xp + xp })),
+      addXp: (xp) => update((p) => gainXp(p, xp)),
       equipOutfit: (id) => update((p) => ({ ...p, equippedOutfit: id })),
+      finishOnboarding: ({ course, level, dailyGoal }) =>
+        update((p) => ({ ...completeLevelsBefore({ ...p, course }, level), onboarded: true, dailyGoal })),
+      setDailyGoal: (dailyGoal) => update((p) => ({ ...p, dailyGoal })),
+      setReminder: (reminder) => update((p) => ({ ...p, reminder, reminderSentDay: null })),
+      markReminderSent: () => update((p) => ({ ...p, reminderSentDay: dayKey() })),
+      recordMistake: (id) =>
+        update((p) => ({ ...p, mistakes: [id, ...p.mistakes.filter((m) => m !== id)].slice(0, MAX_MISTAKES) })),
+      completeReview: (ids) =>
+        update((p) => ({
+          ...gainXp(p, REVIEW_XP),
+          hearts: Math.min(MAX_HEARTS, p.hearts + 1),
+          heartsUpdatedAt: p.hearts + 1 >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
+          mistakes: p.mistakes.filter((m) => !ids.includes(m)),
+        })),
       simulateStreakLoss: () =>
         update((p) => ({
           ...p,
@@ -204,15 +260,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         update((p) => ({ ...p, pieces: [...p.pieces, piece.id] }))
         return piece.name
       },
-      jumpToLevel: (level) =>
-        update((p) => {
-          const course = COURSES[p.course]
-          const order: LevelId[] = ['beginner', 'intermediate', 'advanced']
-          const before = order.slice(0, order.indexOf(level))
-          const completed = { ...p.completed }
-          course.units.filter((u) => before.includes(u.level)).forEach((u) => u.lessons.forEach((l) => (completed[l.id] = true)))
-          return { ...p, completed }
-        }),
+      jumpToLevel: (level) => update((p) => completeLevelsBefore(p, level)),
       addGems: (n) => update((p) => ({ ...p, gems: p.gems + n })),
       reset: () => update(() => initialProgress()),
     }),
