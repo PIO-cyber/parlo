@@ -4,6 +4,8 @@ App web gamificada para aprender **alemán** y **programación**, con Kiko el zo
 Rachas, vidas, gemas, un mapa de lecciones en zigzag, ejercicios de voz, trajes de temporada
 y una "videollamada" con IA para practicar conversación.
 
+**▶️ Pruébala online: https://pio-cyber.github.io/parlo/**
+
 Todo el contenido es **gratis y abierto**: puedes saltar de Principiante a Avanzado cuando quieras.
 
 <p align="center">
