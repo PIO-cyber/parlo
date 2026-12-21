@@ -70,11 +70,39 @@ function checkStreak(p: Progress): Progress {
   return p
 }
 
+const NULLABLE = new Set(['lastActiveDay', 'equippedOutfit', 'reminder', 'reminderSentDay'])
+const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Descarta los campos guardados con un tipo inesperado (datos viejos o dañados). */
+function sanitize(raw: unknown): Partial<Progress> {
+  if (!isObj(raw)) return {}
+  const def = initialProgress() as unknown as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(k in def)) continue
+    const d = def[k]
+    const ok =
+      (v === null && NULLABLE.has(k)) ||
+      (Array.isArray(d) ? Array.isArray(v) && v.every((x) => typeof x === 'string')
+        : isObj(d) ? isObj(v)
+        : d === null ? typeof v === 'string'
+        : typeof v === typeof d && (typeof v !== 'number' || Number.isFinite(v)))
+    if (ok) out[k] = v
+  }
+  if (out.course !== undefined && !Object.keys(COURSES).includes(out.course as string)) delete out.course
+  const r = out.repair as Progress['repair'] | undefined
+  if (r && (typeof r.active !== 'boolean' || typeof r.progress !== 'number')) delete out.repair
+  const t = out.today as Progress['today'] | undefined
+  if (t && (typeof t.day !== 'string' || typeof t.xp !== 'number')) delete out.today
+  if (typeof out.hearts === 'number') out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(out.hearts)))
+  return out as Partial<Progress>
+}
+
 function load(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const saved = JSON.parse(raw) as Partial<Progress>
+      const saved = sanitize(JSON.parse(raw))
       // Quien ya usaba Parlo antes de la bienvenida no tiene que pasar por ella
       const veteran = saved.onboarded === undefined && ((saved.xp ?? 0) > 0 || Object.keys(saved.completed ?? {}).length > 0)
       return checkStreak(regenHearts({ ...initialProgress(), ...saved, ...(veteran ? { onboarded: true } : {}) }))
