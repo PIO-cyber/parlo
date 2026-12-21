@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Heart, X } from 'lucide-react'
+import { BookOpen, Heart, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { COURSES } from '../../data/course'
+import { wordsWithHints } from '../../data/glossary'
 import { matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
@@ -23,6 +24,19 @@ function isCorrect(ex: Exercise, pending: string[]): boolean {
       return pending.join(' ') === ex.answer.join(' ')
     case 'voice':
       return matchesSpoken(pending, ex.answers)
+  }
+}
+
+/** Textos de un ejercicio donde buscar palabras con pista. En alemán, del enunciado en español solo cuenta lo que va entre «». */
+function hintTexts(ex: Exercise, code: boolean): string[] {
+  const prompt = code ? [ex.prompt] : (ex.prompt.match(/«[^»]*»/g) ?? [])
+  switch (ex.kind) {
+    case 'choice':
+      return [...prompt, ...(ex.display && (code || !ex.code) ? [ex.display] : []), ...(code ? ex.options : [ex.answer, ...ex.options.filter((o) => !/[¿?áéíóúñ]/.test(o))])]
+    case 'order':
+      return [...prompt, ...(code ? [ex.display] : []), ...ex.answer]
+    case 'voice':
+      return [ex.hint]
   }
 }
 
@@ -63,6 +77,8 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const [reviewDone, setReviewDone] = useState(false)
   const [outOfHearts, setOutOfHearts] = useState(!review && progress.hearts <= 0)
   const [confirmExit, setConfirmExit] = useState(false)
+  const [showWords, setShowWords] = useState(false)
+  const lessonWords = wordsWithHints(progress.course, lesson.exercises.flatMap((e) => hintTexts(e, progress.course === 'code')))
 
   const ex = queue[pos]
 
@@ -123,14 +139,14 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   // Enter = comprobar / continuar
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || reward || reviewDone || outOfHearts || confirmExit) return
+      if (e.key !== 'Enter' || reward || reviewDone || outOfHearts || confirmExit || showWords) return
       e.preventDefault()
       if (status === 'idle') check()
       else advance()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [status, check, advance, reward, reviewDone, outOfHearts, confirmExit])
+  }, [status, check, advance, reward, reviewDone, outOfHearts, confirmExit, showWords])
 
   if (reviewDone) {
     return (
@@ -174,6 +190,15 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           <X size={28} strokeWidth={3} />
         </button>
         <ProgressBar value={done / total} color={unit.color} />
+        {lessonWords.length > 0 && (
+          <button
+            onClick={() => setShowWords(true)}
+            className="flex items-center gap-1 rounded-xl border-2 border-[#E5E5E5] px-2 py-1 text-xs font-extrabold uppercase text-[#1899D6] hover:bg-[#F7F7F7]"
+            aria-label="Ver las pistas de las palabras de esta lección"
+          >
+            <BookOpen size={16} /> Pistas
+          </button>
+        )}
         {review ? (
           <span className="whitespace-nowrap rounded-xl bg-[#FFF3E0] px-2 py-1 text-xs font-extrabold uppercase text-[#CC7700]">Repaso · sin perder vidas</span>
         ) : (
@@ -282,6 +307,23 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
             </Button3D>
           </div>
         </div>
+      </Modal>
+
+      {/* Pistas de todas las palabras de la lección */}
+      <Modal open={showWords} onClose={() => setShowWords(false)}>
+        <h2 className="pr-8 text-2xl font-extrabold text-[#4B4B4B]">📖 Pistas de la lección</h2>
+        <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
+          {progress.course === 'code' ? 'Términos de programación de esta lección.' : 'Palabras en alemán de esta lección.'} En los ejercicios
+          aparecen subrayadas: tócalas para ver su significado.
+        </p>
+        <dl className="mt-4 divide-y-2 divide-[#F0F0F0]">
+          {lessonWords.map((w) => (
+            <div key={w.word} className="flex gap-3 py-2">
+              <dt className={`w-32 shrink-0 font-extrabold text-[#1899D6] ${progress.course === 'code' ? 'font-mono' : ''}`}>{w.word}</dt>
+              <dd className="font-bold text-[#4B4B4B]">{w.meaning}</dd>
+            </div>
+          ))}
+        </dl>
       </Modal>
 
       {/* Confirmar salida */}

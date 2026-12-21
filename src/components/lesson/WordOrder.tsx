@@ -4,6 +4,7 @@ import { shuffle } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import type { Exercise } from '../../types'
 import { Avatar } from '../wardrobe/Avatar'
+import { HintText } from './HintText'
 
 type Order = Extract<Exercise, { kind: 'order' }>
 
@@ -35,12 +36,14 @@ export function WordOrder({ exercise, disabled, onChange }: Props) {
 
   return (
     <div>
-      <h2 className="mb-5 text-2xl font-extrabold text-[#4B4B4B]">{exercise.prompt}</h2>
+      <h2 className="mb-5 text-2xl font-extrabold text-[#4B4B4B]">
+        <HintText text={exercise.prompt} quotedOnly />
+      </h2>
 
       <div className="mb-4 flex items-end gap-3">
         <Avatar size={84} />
         <div className="relative mb-6 rounded-2xl border-2 border-[#E5E5E5] px-4 py-3 text-lg font-bold text-[#4B4B4B]">
-          {exercise.code ? <span className="text-[#1CB0F6]">🧑‍💻 {exercise.display}</span> : exercise.display}
+          {exercise.code ? <span className="text-[#1899D6]">🧑‍💻 <HintText text={exercise.display} /></span> : exercise.display}
           <span className="absolute -left-[9px] bottom-4 h-4 w-4 rotate-45 border-b-2 border-l-2 border-[#E5E5E5] bg-white" />
         </div>
       </div>

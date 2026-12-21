@@ -48,6 +48,8 @@ Otros comandos:
   Si no tienes micrófono, pulsa "No puedo hablar ahora".
 - **Feedback** verde/rojo con la opción elegida en rojo, la correcta en verde y una explicación de **por qué**.
   Los ejercicios fallados se repiten al final. Teclado: `1`–`4` eligen opción y `Enter` comprueba y continúa.
+- **Pistas**: las palabras en alemán y los términos de programación salen subrayados; tócalos para ver su significado.
+  El botón **Pistas** de cada lección muestra todas sus palabras.
 - **Sin vidas**: se avisa antes de entrar; puedes ganar 1 vida gratis con un **repaso de tus errores** (en el repaso no se pierden vidas).
 - **Trajes de temporada**: ganas 1 pieza por lección (casco, camiseta, accesorio y fondo). Equípalos en el **Armario**.
 - **Rescate de racha**: si pierdes la racha, recupérala completando 3 lecciones seguidas.

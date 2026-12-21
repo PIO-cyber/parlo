@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Button3D } from '../ui/Button3D'
+import { HintText } from './HintText'
 
 const PRAISE = ['¡Excelente!', '¡Genial!', '¡Muy bien!', '¡Perfecto!', '¡Increíble!']
 
@@ -31,7 +32,11 @@ export function FeedbackPanel({ status, correctText, explanation, onContinue }: 
           </div>
           <div>
             <p className={`text-2xl font-extrabold ${ok ? 'text-[#58A700]' : 'text-[#EA2B2B]'}`}>{title}</p>
-            {!ok && <p className="font-bold text-[#EA2B2B]">{correctText}</p>}
+            {!ok && (
+              <p className="font-bold text-[#EA2B2B]">
+                <HintText text={correctText} />
+              </p>
+            )}
             {!ok && explanation && (
               <p className="mt-1 text-sm font-bold text-[#B5262B]">
                 <span className="font-extrabold">¿Por qué? </span>

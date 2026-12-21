@@ -5,6 +5,7 @@ import { shuffle } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import type { Exercise } from '../../types'
 import { CodeBlock } from './CodeBlock'
+import { HintText } from './HintText'
 
 type Choice = Extract<Exercise, { kind: 'choice' }>
 
@@ -56,7 +57,9 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
 
   return (
     <div>
-      <h2 className="mb-5 text-2xl font-extrabold text-[#4B4B4B]">{exercise.prompt}</h2>
+      <h2 className="mb-5 text-2xl font-extrabold text-[#4B4B4B]">
+        <HintText text={exercise.prompt} quotedOnly />
+      </h2>
 
       {exercise.display && exercise.code && <CodeBlock code={exercise.display} />}
 
@@ -73,7 +76,7 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
           )}
           {exercise.display && !exercise.code && (
             <span className="rounded-2xl border-2 border-[#E5E5E5] px-4 py-2 text-xl font-extrabold text-[#4B4B4B]">
-              {exercise.display}
+              <HintText text={exercise.display} />
             </span>
           )}
         </div>
