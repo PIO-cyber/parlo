@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ACHIEVEMENTS, ALL_DONE_ID, challengesFor, isUnlocked, type Achievement } from '../data/achievements'
 import { COURSES } from '../data/course'
 import { ALL_PIECES, outfitOfPiece } from '../data/outfits'
-import type { CourseId, LessonReward, LevelId, Progress } from '../types'
+import type { CourseId, DailyStats, LessonReward, LevelId, Progress, Stats } from '../types'
 
 const STORAGE_KEY = 'parlo-progress-v1'
 export const MAX_HEARTS = 5
@@ -15,6 +16,10 @@ export const GOALS = [
   { minutes: 15, xp: 30, label: 'Intensa' },
 ]
 export const REVIEW_XP = 5
+export const FREEZE_COST = 200
+export const MAX_FREEZES = 2
+/** Gemas extra por completar los tres desafíos del día */
+export const ALL_CHALLENGES_GEMS = 30
 const MAX_MISTAKES = 30
 
 export const dayKey = (d = new Date()) =>
@@ -22,6 +27,24 @@ export const dayKey = (d = new Date()) =>
 
 const daysBetween = (a: string, b: string) =>
   Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86_400_000)
+
+const emptyStats = (): Stats => ({ lessons: 0, perfect: 0, reviews: 0, calls: 0, freezesUsed: 0, challenges: 0 })
+const emptyDaily = (day = dayKey()): DailyStats => ({ day, lessons: 0, perfect: 0, reviews: 0, calls: 0, claimed: [] })
+
+/** Contadores de hoy (se reinician al cambiar de día). */
+export const dailyOf = (p: Progress): DailyStats => (p.daily.day === dayKey() ? p.daily : emptyDaily())
+
+type Counter = 'lessons' | 'perfect' | 'reviews' | 'calls'
+/** Suma 1 a los contadores del día y totales indicados. */
+function bump(p: Progress, ...keys: Counter[]): Progress {
+  const daily = { ...dailyOf(p) }
+  const stats = { ...p.stats }
+  for (const k of keys) {
+    daily[k]++
+    stats[k]++
+  }
+  return { ...p, daily, stats }
+}
 
 const initialProgress = (): Progress => ({
   course: 'de',
@@ -42,6 +65,12 @@ const initialProgress = (): Progress => ({
   reminder: null,
   reminderSentDay: null,
   mistakes: [],
+  freezes: 0,
+  freezeNotice: 0,
+  bestStreak: 0,
+  stats: emptyStats(),
+  daily: emptyDaily(),
+  achievements: [],
 })
 
 /** XP ganada hoy (0 si el registro es de otro día). */
@@ -61,13 +90,36 @@ function regenHearts(p: Progress, now = Date.now()): Progress {
   return { ...p, hearts, heartsUpdatedAt: hearts >= MAX_HEARTS ? now : p.heartsUpdatedAt + gained * HEART_REGEN_MS }
 }
 
-/** Si pasó más de un día sin practicar, la racha se pierde y se activa el evento de rescate. */
+/**
+ * Si pasó más de un día sin practicar: si hay protectores suficientes, se gastan y la racha
+ * sigue; si no, la racha se pierde y se activa el evento de rescate.
+ */
 function checkStreak(p: Progress): Progress {
   if (!p.lastActiveDay || p.streak === 0) return p
-  if (daysBetween(p.lastActiveDay, dayKey()) >= 2) {
-    return { ...p, lostStreak: p.streak, streak: 0, repair: { active: true, progress: 0 } }
+  const missed = daysBetween(p.lastActiveDay, dayKey()) - 1
+  if (missed < 1) return p
+  if (p.freezes >= missed) {
+    const y = new Date()
+    y.setDate(y.getDate() - 1)
+    return {
+      ...p,
+      freezes: p.freezes - missed,
+      freezeNotice: p.freezeNotice + missed,
+      lastActiveDay: dayKey(y),
+      stats: { ...p.stats, freezesUsed: p.stats.freezesUsed + missed },
+    }
   }
-  return p
+  return { ...p, lostStreak: p.streak, streak: 0, repair: { active: true, progress: 0 } }
+}
+
+/** Desbloquea los logros conseguidos (con sus gemas) y devuelve los nuevos. */
+function unlockAchievements(p: Progress): [Progress, Achievement[]] {
+  const fresh = ACHIEVEMENTS.filter((a) => !p.achievements.includes(a.id) && isUnlocked(a, p))
+  if (!fresh.length) return [p, []]
+  return [
+    { ...p, achievements: [...p.achievements, ...fresh.map((a) => a.id)], gems: p.gems + fresh.reduce((n, a) => n + a.gems, 0) },
+    fresh,
+  ]
 }
 
 const NULLABLE = new Set(['lastActiveDay', 'equippedOutfit', 'reminder', 'reminderSentDay'])
@@ -94,6 +146,14 @@ function sanitize(raw: unknown): Partial<Progress> {
   if (r && (typeof r.active !== 'boolean' || typeof r.progress !== 'number')) delete out.repair
   const t = out.today as Progress['today'] | undefined
   if (t && (typeof t.day !== 'string' || typeof t.xp !== 'number')) delete out.today
+  const nums = (o: object) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)))
+  if (out.stats) out.stats = { ...emptyStats(), ...nums(out.stats as object) }
+  const dl = out.daily as DailyStats | undefined
+  if (dl) {
+    if (typeof dl.day !== 'string' || !Array.isArray(dl.claimed)) delete out.daily
+    else out.daily = { ...emptyDaily(dl.day), ...nums(dl), claimed: dl.claimed.filter((c) => typeof c === 'string') }
+  }
+  if (typeof out.freezes === 'number') out.freezes = Math.max(0, Math.min(MAX_FREEZES, Math.floor(out.freezes)))
   if (typeof out.hearts === 'number') out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(out.hearts)))
   return out as Partial<Progress>
 }
@@ -105,7 +165,11 @@ function load(): Progress {
       const saved = sanitize(JSON.parse(raw))
       // Quien ya usaba Parlo antes de la bienvenida no tiene que pasar por ella
       const veteran = saved.onboarded === undefined && ((saved.xp ?? 0) > 0 || Object.keys(saved.completed ?? {}).length > 0)
-      return checkStreak(regenHearts({ ...initialProgress(), ...saved, ...(veteran ? { onboarded: true } : {}) }))
+      const base = { ...initialProgress(), ...saved, ...(veteran ? { onboarded: true } : {}) }
+      // Partidas anteriores a los logros: se estiman los contadores a partir de lo ya hecho
+      if (!saved.stats) base.stats = { ...emptyStats(), lessons: Object.keys(base.completed).length }
+      if (saved.bestStreak === undefined) base.bestStreak = base.streak
+      return checkStreak(regenHearts(base))
     }
   } catch {
     /* datos corruptos: empezar de cero */
@@ -138,6 +202,15 @@ interface ProgressApi {
   recordMistake: (exerciseId: string) => void
   /** Termina un repaso: +1 vida, XP y quita de la lista los ejercicios ya repasados */
   completeReview: (exerciseIds: string[]) => void
+  /** Videollamada terminada (cuenta para desafíos y logros) */
+  recordCall: () => void
+  buyFreeze: () => boolean
+  dismissFreezeNotice: () => void
+  /** Cobra un desafío diario cumplido (o el bonus 'all') */
+  claimChallenge: (id: string) => void
+  /** Logros recién desbloqueados, para avisar */
+  newAchievements: Achievement[]
+  dismissAchievement: () => void
   // Herramientas de prueba
   simulateStreakLoss: () => void
   grantPiece: () => string | null
@@ -150,15 +223,25 @@ const Ctx = createContext<ProgressApi | null>(null)
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<Progress>(load)
+  const [newAchievements, setNewAchievements] = useState<Achievement[]>([])
   const ref = useRef(progress)
   ref.current = progress
 
   const update = useCallback((fn: (p: Progress) => Progress) => {
-    const next = fn(ref.current)
+    let next = fn(ref.current)
+    if (next.streak > next.bestStreak) next = { ...next, bestStreak: next.streak }
+    const [withAch, fresh] = unlockAchievements(next)
+    next = withAch
+    if (fresh.length) setNewAchievements((q) => [...q, ...fresh])
     ref.current = next
     setProgress(next)
     return next
   }, [])
+
+  // Logros que ya se cumplían al abrir (p. ej. partidas guardadas de antes)
+  useEffect(() => {
+    update((p) => p)
+  }, [update])
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
@@ -167,7 +250,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   // Regeneración de corazones mientras la app está abierta
   useEffect(() => {
     const id = window.setInterval(() => {
-      const next = regenHearts(ref.current)
+      const next = checkStreak(regenHearts(ref.current))
       if (next !== ref.current) update(() => next)
     }, 15_000)
     return () => window.clearInterval(id)
@@ -235,7 +318,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const gems = piece ? 5 : 25
 
         update(() => ({
-          ...gainXp(p, xp),
+          ...bump(gainXp(p, xp), ...(perfect ? (['lessons', 'perfect'] as const) : (['lessons'] as const))),
           gems: p.gems + gems,
           streak,
           lastActiveDay: today,
@@ -270,11 +353,46 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         update((p) => ({ ...p, mistakes: [id, ...p.mistakes.filter((m) => m !== id)].slice(0, MAX_MISTAKES) })),
       completeReview: (ids) =>
         update((p) => ({
-          ...gainXp(p, REVIEW_XP),
+          ...bump(gainXp(p, REVIEW_XP), 'reviews'),
           hearts: Math.min(MAX_HEARTS, p.hearts + 1),
           heartsUpdatedAt: p.hearts + 1 >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
           mistakes: p.mistakes.filter((m) => !ids.includes(m)),
         })),
+      recordCall: () => update((p) => bump(p, 'calls')),
+      buyFreeze: () => {
+        const p = ref.current
+        if (p.gems < FREEZE_COST || p.freezes >= MAX_FREEZES) return false
+        update((q) => ({ ...q, gems: q.gems - FREEZE_COST, freezes: q.freezes + 1 }))
+        return true
+      },
+      dismissFreezeNotice: () => update((p) => ({ ...p, freezeNotice: 0 })),
+      claimChallenge: (id) =>
+        update((p) => {
+          const daily = dailyOf(p)
+          if (daily.claimed.includes(id)) return p
+          const list = challengesFor(daily.day)
+          const todayXp = xpToday(p)
+          const pp = { ...p, daily }
+          if (id === ALL_DONE_ID) {
+            if (!list.every((c) => daily.claimed.includes(c.id))) return p
+            return {
+              ...pp,
+              daily: { ...daily, claimed: [...daily.claimed, id] },
+              gems: p.gems + ALL_CHALLENGES_GEMS,
+              freezes: Math.min(MAX_FREEZES, p.freezes + 1),
+            }
+          }
+          const c = list.find((x) => x.id === id)
+          if (!c || c.value(pp, todayXp) < c.target) return p
+          return {
+            ...pp,
+            daily: { ...daily, claimed: [...daily.claimed, id] },
+            gems: p.gems + c.gems,
+            stats: { ...p.stats, challenges: p.stats.challenges + 1 },
+          }
+        }),
+      newAchievements,
+      dismissAchievement: () => setNewAchievements((q) => q.slice(1)),
       simulateStreakLoss: () =>
         update((p) => ({
           ...p,
@@ -292,7 +410,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       addGems: (n) => update((p) => ({ ...p, gems: p.gems + n })),
       reset: () => update(() => initialProgress()),
     }),
-    [progress, update],
+    [progress, update, newAchievements],
   )
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>

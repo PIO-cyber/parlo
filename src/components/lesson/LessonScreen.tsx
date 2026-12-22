@@ -78,7 +78,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const [outOfHearts, setOutOfHearts] = useState(!review && progress.hearts <= 0)
   const [confirmExit, setConfirmExit] = useState(false)
   const [showWords, setShowWords] = useState(false)
-  const lessonWords = wordsWithHints(progress.course, lesson.exercises.flatMap((e) => hintTexts(e, progress.course === 'code')))
+  const lessonWords = wordsWithHints(progress.course, lesson.exercises.flatMap((e) => hintTexts(e, !course.hintsQuotedOnly)))
 
   const ex = queue[pos]
 
@@ -313,7 +313,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
       <Modal open={showWords} onClose={() => setShowWords(false)}>
         <h2 className="pr-8 text-2xl font-extrabold text-[#4B4B4B]">📖 Pistas de la lección</h2>
         <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
-          {progress.course === 'code' ? 'Términos de programación de esta lección.' : 'Palabras en alemán de esta lección.'} En los ejercicios
+          {course.hintListLabel} En los ejercicios
           aparecen subrayadas: tócalas para ver su significado.
         </p>
         <dl className="mt-4 divide-y-2 divide-[#F0F0F0]">

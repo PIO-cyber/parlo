@@ -1,4 +1,4 @@
-export type CourseId = 'de' | 'code'
+export type CourseId = 'de' | 'en' | 'code' | 'chess'
 export type LevelId = 'beginner' | 'intermediate' | 'advanced'
 
 interface ExerciseBase {
@@ -63,6 +63,19 @@ export interface Course {
   speechLang: string
   /** Texto de la instrucción en tarjetas de voz */
   voiceInstruction: string
+  /** Descripción corta para la bienvenida */
+  info: string
+  /** Pregunta de nivel en la bienvenida */
+  levelQuestion: string
+  /** Solo se subrayan con pista las palabras entre «» (cursos de idiomas) */
+  hintsQuotedOnly: boolean
+  /** Texto bajo el título de la lista de pistas */
+  hintListLabel: string
+  /** Presentación de la videollamada */
+  callIntro: string
+  callPlaceholder: string
+  /** Instrucciones de idioma para el LLM de la videollamada */
+  llmStyle: string
   units: Unit[]
 }
 
@@ -108,6 +121,36 @@ export interface Progress {
   reminderSentDay: string | null
   /** Ids de ejercicios fallados, para el repaso */
   mistakes: string[]
+  /** Protectores de racha guardados */
+  freezes: number
+  /** Protectores gastados automáticamente al volver (para avisar) */
+  freezeNotice: number
+  bestStreak: number
+  /** Contadores totales para los logros */
+  stats: Stats
+  /** Contadores del día para los desafíos */
+  daily: DailyStats
+  /** Ids de logros desbloqueados */
+  achievements: string[]
+}
+
+export interface Stats {
+  lessons: number
+  perfect: number
+  reviews: number
+  calls: number
+  freezesUsed: number
+  challenges: number
+}
+
+export interface DailyStats {
+  day: string
+  lessons: number
+  perfect: number
+  reviews: number
+  calls: number
+  /** Ids de desafíos ya cobrados hoy */
+  claimed: string[]
 }
 
 export interface LessonReward {

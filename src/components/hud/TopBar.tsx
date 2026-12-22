@@ -236,6 +236,9 @@ export function TopBar() {
                         ? `Perdiste una racha de ${progress.lostStreak} ${progress.lostStreak === 1 ? 'día' : 'días'}. ¡Recupérala con el evento de rescate!`
                         : 'Completa una lección cada día para mantenerla.'}
                     </p>
+                    <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
+                      Mejor racha: {progress.bestStreak} · Protectores: {'🧊'.repeat(progress.freezes) || 'ninguno'} (en Logros)
+                    </p>
                   </div>
                 </div>
               )}

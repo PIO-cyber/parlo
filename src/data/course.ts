@@ -1,71 +1,9 @@
-import type { Course, CourseId, Exercise, Lesson, LevelId, Unit } from '../types'
-import { EXPLANATIONS } from './explanations'
+import type { Course, CourseId, Exercise } from '../types'
+import { mc, ord, unit, voz } from './builders'
+import { chess } from './courses/chess'
+import { english } from './courses/english'
 
-// ── Helpers para escribir ejercicios de forma compacta ──────────────────────
-const mc = (
-  prompt: string,
-  options: string[],
-  answer: string,
-  extra: { display?: string; code?: boolean; speak?: string; why?: string } = {},
-): Exercise => ({ kind: 'choice', prompt, options, answer, ...extra })
-
-const ord = (
-  prompt: string,
-  display: string,
-  answer: string | string[],
-  distractors: string[],
-  opts: { code?: boolean; why?: string } = {},
-): Exercise => ({
-  kind: 'order',
-  prompt,
-  display,
-  answer: Array.isArray(answer) ? answer : answer.split(' '),
-  distractors,
-  code: opts.code ?? false,
-  why: opts.why,
-})
-
-const voz = (emoji: string, concept: string, answers: string[], hint: string, prompt = ''): Exercise => ({
-  kind: 'voice',
-  prompt,
-  emoji,
-  concept,
-  answers,
-  hint,
-})
-
-const UNIT_STYLE: Record<LevelId, { color: string; shadow: string; label: string }> = {
-  beginner: { color: '#58CC02', shadow: '#58A700', label: 'Principiante' },
-  intermediate: { color: '#1CB0F6', shadow: '#1899D6', label: 'Intermedio' },
-  advanced: { color: '#CE82FF', shadow: '#A568CC', label: 'Avanzado' },
-}
-
-export const LEVEL_LABEL: Record<LevelId, string> = {
-  beginner: 'Principiante',
-  intermediate: 'Intermedio',
-  advanced: 'Avanzado',
-}
-
-const unit = (
-  course: CourseId,
-  level: LevelId,
-  title: string,
-  subtitle: string,
-  lessons: Omit<Lesson, 'id'>[],
-): Unit => ({
-  level,
-  title,
-  subtitle,
-  color: UNIT_STYLE[level].color,
-  shadow: UNIT_STYLE[level].shadow,
-  lessons: lessons.map((l, i) => {
-    const id = `${course}-${level}-${i + 1}`
-    return { ...l, id, exercises: l.exercises.map((ex, j) => {
-        const exId = `${id}-${j + 1}`
-        return { ...ex, id: exId, why: ex.why ?? EXPLANATIONS[exId] }
-      }) }
-  }),
-})
+export { LEVEL_LABEL } from './builders'
 
 // ── 🇩🇪 ALEMÁN ──────────────────────────────────────────────────────────────
 const german: Course = {
@@ -74,6 +12,13 @@ const german: Course = {
   flag: '🇩🇪',
   speechLang: 'de-DE',
   voiceInstruction: 'Dilo en alemán',
+  info: 'Saludos, viajes, trabajo y conversación real.',
+  levelQuestion: '¿Cuánto alemán sabes ya?',
+  hintsQuotedOnly: true,
+  hintListLabel: 'Palabras en alemán de esta lección.',
+  callIntro: 'Kiko te hará preguntas en alemán. Respóndele en voz alta.',
+  callPlaceholder: 'O escribe tu respuesta en alemán…',
+  llmStyle: 'Habla SOLO en alemán adaptado al nivel {level} del estudiante (hispanohablante). Incluye en "translation" la traducción al español.',
   units: [
     unit('de', 'beginner', 'Primeros pasos', 'Saluda, preséntate, cuenta y pide comida', [
       {
@@ -260,6 +205,13 @@ const programming: Course = {
   flag: '💻',
   speechLang: 'en-US',
   voiceInstruction: 'Di el término en inglés',
+  info: 'Variables, funciones, algoritmos y Git, con ejemplos de código.',
+  levelQuestion: '¿Cuánto sabes ya de programación?',
+  hintsQuotedOnly: false,
+  hintListLabel: 'Términos de programación de esta lección.',
+  callIntro: 'Kiko te hará una entrevista técnica. Respóndele en voz alta en español.',
+  callPlaceholder: 'O escribe tu respuesta…',
+  llmStyle: 'Habla en español. Eres un entrevistador técnico de programación de nivel {level}. Deja "translation" vacío.',
   units: [
     unit('code', 'beginner', 'Fundamentos', 'Variables, tipos, condicionales y bucles', [
       {
@@ -426,7 +378,7 @@ const programming: Course = {
   ],
 }
 
-export const COURSES: Record<CourseId, Course> = { de: german, code: programming }
+export const COURSES: Record<CourseId, Course> = { de: german, en: english, code: programming, chess }
 
 export const allLessons = (course: CourseId) => COURSES[course].units.flatMap((u) => u.lessons)
 

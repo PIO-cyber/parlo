@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { COURSES } from '../../data/course'
 import { lookup } from '../../data/glossary'
 import { useProgress } from '../../store/useProgress'
 
@@ -43,7 +44,7 @@ export function HintText({ text, quotedOnly = false }: Props) {
 
   // Partes: entre «» (si quotedOnly) y, dentro, palabras y separadores
   // En programación los enunciados ya traen los términos en inglés: se subraya todo
-  const onlyQuoted = quotedOnly && progress.course === 'de'
+  const onlyQuoted = quotedOnly && COURSES[progress.course].hintsQuotedOnly
   const segments = onlyQuoted ? text.split(/(«[^»]*»)/) : [text]
   let key = 0
 

@@ -47,6 +47,27 @@ const codeBase = {
   goodbye: '¡Gran entrevista! Sigue practicando y nos vemos pronto.',
 }
 
+const enBase = {
+  lang: 'en-US',
+  persona: 'Kiko, un zorro londinense simpático y paciente',
+  retry: 'Almost! Try again.',
+  retryTranslation: '¡Casi! Inténtalo otra vez.',
+  wrong: "Hmm, that doesn't quite fit. Check the hint!",
+  wrongTranslation: 'Mmm, eso no encaja del todo. ¡Mira la pista!',
+  moveOn: 'No problem! You could say, for example:',
+  goodbye: 'Great job! See you soon, bye!',
+  goodbyeTranslation: '¡Buen trabajo! ¡Hasta pronto, adiós!',
+}
+
+const chessBase = {
+  lang: 'es-ES',
+  persona: 'Kiko, un zorro entrenador de ajedrez, tranquilo y didáctico',
+  retry: 'Casi. Piénsalo otra vez.',
+  wrong: 'No exactamente. Mira la pista y vuelve a intentarlo.',
+  moveOn: 'No pasa nada. Una respuesta posible sería:',
+  goodbye: '¡Buena sesión! Juega una partida hoy y aplica lo aprendido.',
+}
+
 export const CALL_SCRIPTS: Record<CourseId, Record<LevelId, CallScript>> = {
   de: {
     beginner: {
@@ -258,6 +279,220 @@ export const CALL_SCRIPTS: Record<CourseId, Record<LevelId, CallScript>> = {
           good: '¡Excelente flujo de trabajo! Estás listo para un equipo real.',
           hint: 'Pista: ramas y revisiones.',
           sample: 'Creo una rama por tarea, hago commits pequeños y abro un pull request para revisión.',
+        },
+      ],
+    },
+  },
+  en: {
+    beginner: {
+      ...enBase,
+      turns: [
+        {
+          ask: "Hi! I'm Kiko. What's your name?",
+          translation: "¡Hola! Soy Kiko. ¿Cómo te llamas?",
+          expect: ["my name", "i am", "im", "name is"],
+          good: "Nice to meet you! What a lovely name.",
+          hint: "Prueba: «My name is …»",
+          sample: "My name is Ana.",
+        },
+        {
+          ask: "Where are you from?",
+          translation: "¿De dónde eres?",
+          expect: ["i am from", "im from", "from"],
+          good: "Cool! That sounds amazing.",
+          hint: "Prueba: «I am from …»",
+          sample: "I'm from Colombia.",
+        },
+        {
+          ask: "How are you today?",
+          translation: "¿Cómo estás hoy?",
+          expect: ["fine", "good", "great", "ok", "okay", "tired", "well", "not bad"],
+          good: "Glad to hear that!",
+          hint: "Prueba: «I am fine, thanks»",
+          sample: "I'm fine, thank you.",
+        },
+        {
+          ask: "Do you have any brothers or sisters?",
+          translation: "¿Tienes hermanos o hermanas?",
+          expect: ["brother", "sister", "no", "yes", "i have", "only child"],
+          good: "Thanks for telling me!",
+          hint: "Prueba: «I have one brother»",
+          sample: "I have one sister.",
+        },
+      ],
+    },
+    intermediate: {
+      ...enBase,
+      turns: [
+        {
+          ask: "Hey! What do you usually do on weekends?",
+          translation: "¡Hola! ¿Qué sueles hacer los fines de semana?",
+          expect: ["i", "usually", "go", "play", "watch", "meet", "read"],
+          good: "That sounds like a fun weekend!",
+          hint: "Prueba: «I usually …»",
+          sample: "I usually meet my friends.",
+        },
+        {
+          ask: "What did you do yesterday?",
+          translation: "¿Qué hiciste ayer?",
+          expect: ["i", "went", "watched", "played", "was", "had", "did", "ate"],
+          good: "Nice, perfect use of the past tense!",
+          hint: "Usa el pasado: «Yesterday I went …»",
+          sample: "Yesterday I watched a movie.",
+        },
+        {
+          ask: "How do you get to work or school?",
+          translation: "¿Cómo vas al trabajo o a la escuela?",
+          expect: ["by bus", "by car", "by train", "walk", "bike", "metro", "subway", "on foot"],
+          good: "Practical! I usually go by bike.",
+          hint: "Prueba: «I go by bus»",
+          sample: "I go by train.",
+        },
+        {
+          ask: "What's your favourite food?",
+          translation: "¿Cuál es tu comida favorita?",
+          expect: ["favourite", "favorite", "i like", "love", "pizza", "pasta", "tacos"],
+          good: "Yummy! I love it too.",
+          hint: "Prueba: «My favourite food is …»",
+          sample: "My favourite food is pasta.",
+        },
+      ],
+    },
+    advanced: {
+      ...enBase,
+      turns: [
+        {
+          ask: "Good morning! Why are you learning English?",
+          translation: "¡Buenos días! ¿Por qué aprendes inglés?",
+          expect: ["because", "so that", "to ", "in order"],
+          good: "That is a great reason!",
+          hint: "Usa «because …»",
+          sample: "I am learning English because I want to work abroad.",
+        },
+        {
+          ask: "What would you do if you won the lottery?",
+          translation: "¿Qué harías si ganaras la lotería?",
+          expect: ["would", "i would", "id"],
+          good: "Ha! I'd love to do that too.",
+          hint: "Segundo condicional: «I would …»",
+          sample: "I would travel around the world.",
+        },
+        {
+          ask: "In your opinion, what is the biggest advantage of remote work?",
+          translation: "En tu opinión, ¿cuál es la mayor ventaja del teletrabajo?",
+          expect: ["in my opinion", "i think", "i believe", "advantage", "save", "time"],
+          good: "I totally agree with you.",
+          hint: "Prueba: «In my opinion …» o «I think that …»",
+          sample: "I think you save a lot of time.",
+        },
+        {
+          ask: "Tell me about your last trip.",
+          translation: "Cuéntame sobre tu último viaje.",
+          expect: ["i went", "i visited", "was", "flew", "travelled", "traveled"],
+          good: "How exciting! I would love to go there.",
+          hint: "Usa el pasado: «Last summer I went to …»",
+          sample: "Last summer I went to Lisbon.",
+        },
+      ],
+    },
+  },
+  chess: {
+    beginner: {
+      ...chessBase,
+      turns: [
+        {
+          ask: "¡Hola! Soy Kiko, tu entrenador. Para empezar: ¿cómo se mueve el caballo?",
+          expect: ["en l", "forma de l", "ele", "salta", "dos casillas"],
+          good: "¡Exacto! En forma de L, y es la única pieza que salta.",
+          hint: "Pista: piensa en una letra.",
+          sample: "Se mueve en forma de L: dos casillas y una de lado.",
+        },
+        {
+          ask: "¿Qué es el jaque mate?",
+          expect: ["rey", "escapar", "atacado", "no puede", "termina", "gana"],
+          good: "Muy bien. Es el jaque del que el rey no puede escapar.",
+          hint: "Pista: tiene que ver con el rey sin salida.",
+          sample: "Es cuando el rey está atacado y no puede escapar.",
+        },
+        {
+          ask: "¿Qué pasa cuando un peón llega a la última fila?",
+          expect: ["corona", "promociona", "dama", "cambia", "convierte"],
+          good: "Correcto, se corona: normalmente en dama.",
+          hint: "Pista: se convierte en otra pieza.",
+          sample: "Se corona y se convierte en otra pieza, normalmente una dama.",
+        },
+        {
+          ask: "Última pregunta: ¿cuál es tu pieza favorita y por qué?",
+          expect: [],
+          good: "¡Buena elección! Cada pieza tiene su magia.",
+          hint: "Cualquier respuesta vale.",
+          sample: "Mi pieza favorita es el caballo porque salta.",
+        },
+      ],
+    },
+    intermediate: {
+      ...chessBase,
+      turns: [
+        {
+          ask: "Hola de nuevo. ¿Qué es una clavada?",
+          expect: ["no puede mover", "detras", "expone", "valiosa", "rey", "linea"],
+          good: "Perfecto: la pieza clavada no puede moverse sin exponer otra más valiosa.",
+          hint: "Pista: ¿qué hay detrás de la pieza atacada?",
+          sample: "Es cuando una pieza no puede moverse porque detrás hay otra más valiosa.",
+        },
+        {
+          ask: "¿Qué es una horquilla?",
+          expect: ["dos", "doble", "a la vez", "caballo", "ataca"],
+          good: "Así es: un ataque doble, muy típico del caballo.",
+          hint: "Pista: ¿cuántas piezas se atacan?",
+          sample: "Es atacar dos piezas a la vez, por ejemplo con el caballo.",
+        },
+        {
+          ask: "Dime tres principios de la apertura.",
+          expect: ["centro", "desarroll", "enroc", "rey", "piezas", "dama"],
+          good: "Buen resumen: centro, desarrollo y seguridad del rey.",
+          hint: "Pista: el centro, las piezas y el rey.",
+          sample: "Controlar el centro, desarrollar las piezas y enrocar pronto.",
+        },
+        {
+          ask: "¿Qué apertura juegas o te gustaría aprender?",
+          expect: [],
+          good: "¡Gran idea! Estúdiala con partidas de maestros.",
+          hint: "Cualquier respuesta vale.",
+          sample: "Me gustaría aprender la defensa siciliana.",
+        },
+      ],
+    },
+    advanced: {
+      ...chessBase,
+      turns: [
+        {
+          ask: "Sesión avanzada. ¿Por qué un peón pasado es tan valioso?",
+          expect: ["corona", "nadie", "frenar", "avanzar", "rival", "promocion"],
+          good: "Exacto: ningún peón rival puede frenarlo y amenaza con coronar.",
+          hint: "Pista: piensa en la última fila.",
+          sample: "Porque ningún peón rival puede frenarlo y amenaza con coronarse.",
+        },
+        {
+          ask: "¿Qué papel tiene el rey en el final?",
+          expect: ["activ", "centro", "ataca", "pieza", "fuerte"],
+          good: "Muy bien: en el final el rey se vuelve una pieza de ataque.",
+          hint: "Pista: ya no tiene que esconderse.",
+          sample: "En el final el rey debe activarse e ir al centro.",
+        },
+        {
+          ask: "Explícame qué es el zugzwang.",
+          expect: ["cualquier", "empeora", "obligado", "mover", "pierde", "perjudica"],
+          good: "Correcto: cualquier jugada empeora tu posición.",
+          hint: "Pista: estás obligado a mover.",
+          sample: "Es cuando cualquier jugada empeora tu posición, pero estás obligado a mover.",
+        },
+        {
+          ask: "Para terminar: ¿cómo analizas tus partidas?",
+          expect: ["error", "motor", "revis", "jugada", "aprend", "analiz", "apert"],
+          good: "¡Excelente hábito! Así se mejora de verdad.",
+          hint: "Pista: ¿qué buscas al repasarlas?",
+          sample: "Reviso los errores, busco las jugadas candidatas y luego lo compruebo con un motor.",
         },
       ],
     },

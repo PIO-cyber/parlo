@@ -18,11 +18,8 @@ export interface LlmReply {
   translation?: string
 }
 
-export function buildSystemPrompt(opts: { persona: string; course: 'de' | 'code'; levelLabel: string }): string {
-  const lang =
-    opts.course === 'de'
-      ? `Habla SOLO en alemán adaptado al nivel ${opts.levelLabel} del estudiante (hispanohablante). Incluye en "translation" la traducción al español.`
-      : `Habla en español. Eres un entrevistador técnico de programación de nivel ${opts.levelLabel}. Deja "translation" vacío.`
+export function buildSystemPrompt(opts: { persona: string; style: string; levelLabel: string }): string {
+  const lang = opts.style.replace('{level}', opts.levelLabel)
   return [
     `Eres ${opts.persona} en una videollamada para practicar.`,
     lang,

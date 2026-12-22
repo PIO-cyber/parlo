@@ -10,11 +10,6 @@ import { CourseFlag } from '../ui/CourseFlag'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Avatar } from '../wardrobe/Avatar'
 
-const COURSE_INFO: Record<CourseId, string> = {
-  de: 'Saludos, viajes, trabajo y conversación real.',
-  code: 'Variables, funciones, algoritmos y Git, con ejemplos de código.',
-}
-
 const LEVEL_INFO: Record<LevelId, { emoji: string; text: string }> = {
   beginner: { emoji: '🌱', text: 'Empiezo desde cero' },
   intermediate: { emoji: '🚀', text: 'Ya sé lo básico' },
@@ -48,7 +43,7 @@ export function Onboarding() {
 
   const bubbles = [
     '¡Hola! Soy Kiko 🦊. ¿Qué quieres aprender?',
-    course === 'code' ? '¿Cuánto sabes ya de programación?' : '¿Cuánto alemán sabes ya?',
+    course ? COURSES[course].levelQuestion : '¿Cuánto sabes ya?',
     '¿Cuánto tiempo quieres practicar cada día?',
   ]
   const canNext = [course, level, goal][step] !== null
@@ -103,7 +98,7 @@ export function Onboarding() {
                     <CourseFlag course={id} size={44} decorative />
                     <span>
                       <span className="block text-lg font-extrabold text-[#4B4B4B]">{COURSES[id].name}</span>
-                      <span className="block text-sm font-bold text-[#6B6B6B]">{COURSE_INFO[id]}</span>
+                      <span className="block text-sm font-bold text-[#6B6B6B]">{COURSES[id].info}</span>
                     </span>
                   </Option>
                 ))}

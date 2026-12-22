@@ -30,7 +30,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
 export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
-  const { progress, addXp } = useProgress()
+  const { progress, addXp, recordCall } = useProgress()
   const course = COURSES[progress.course]
   const [level, setLevel] = useState<LevelId>(defaultLevel)
   const script = CALL_SCRIPTS[course.id][level]
@@ -94,10 +94,11 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
       setCompleted(finished)
       if (finished) {
         addXp(FINISH_XP)
+        recordCall()
         setEarned((x) => x + FINISH_XP)
       }
     },
-    [cancel, addXp],
+    [cancel, addXp, recordCall],
   )
 
   const nextTurn = useCallback(async () => {
@@ -195,7 +196,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
     setPhase('live')
     const first = script.turns[0]
     historyRef.current = [
-      { role: 'system', content: buildSystemPrompt({ persona: script.persona, course: course.id, levelLabel: LEVEL_LABEL[level] }) },
+      { role: 'system', content: buildSystemPrompt({ persona: script.persona, style: course.llmStyle, levelLabel: LEVEL_LABEL[level] }) },
       { role: 'assistant', content: first.ask },
     ]
     await aiSay(first.ask, first.translation)
@@ -231,9 +232,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           <>
             <h2 className="mt-4 text-2xl font-extrabold text-[#4B4B4B]">Videollamada con Kiko</h2>
             <p className="mt-1 font-bold text-[#6B6B6B]">
-              {course.id === 'de'
-                ? 'Kiko te hará preguntas en alemán. Respóndele en voz alta.'
-                : 'Kiko te hará una entrevista técnica. Respóndele en voz alta en español.'}
+              {course.callIntro}
             </p>
           </>
         )}
@@ -383,7 +382,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={!canTalk}
-          placeholder={course.id === 'de' ? 'O escribe tu respuesta en alemán…' : 'O escribe tu respuesta…'}
+          placeholder={course.callPlaceholder}
           className="flex-1 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-3 font-bold outline-none focus:border-[#84D8FF] disabled:opacity-50"
         />
         <Button3D variant="blue" type="submit" disabled={!canTalk || !text.trim()} className="px-4" aria-label="Enviar">

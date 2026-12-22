@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion'
-import { Home, Shirt, Smartphone, Video } from 'lucide-react'
+import { Home, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { VideoCall } from './components/call/VideoCall'
 import { DevTools } from './components/dev/DevTools'
+import { FreezeNotice } from './components/events/FreezeNotice'
 import { SeasonBanner } from './components/events/SeasonBanner'
 import { StreakRepairBanner } from './components/events/StreakRepairBanner'
+import { AchievementToast } from './components/goals/AchievementToast'
+import { GoalsScreen } from './components/goals/GoalsScreen'
 import { TopBar } from './components/hud/TopBar'
 import { LessonScreen } from './components/lesson/LessonScreen'
 import { LevelSelector } from './components/map/LevelSelector'
@@ -21,10 +24,11 @@ import { shuffle } from './lib/matching'
 import { HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 
-type Tab = 'learn' | 'wardrobe' | 'call'
+type Tab = 'learn' | 'goals' | 'wardrobe' | 'call'
 
 const TABS: { id: Tab; label: string; icon: typeof Home }[] = [
   { id: 'learn', label: 'Aprender', icon: Home },
+  { id: 'goals', label: 'Logros', icon: Trophy },
   { id: 'wardrobe', label: 'Armario', icon: Shirt },
   { id: 'call', label: 'Videollamada', icon: Video },
 ]
@@ -82,10 +86,12 @@ export default function App() {
   return (
     <div className="min-h-screen bg-white">
       <TopBar />
+      <AchievementToast onOpen={() => setTab('goals')} />
 
       <main className="mx-auto max-w-xl px-4 pt-6 pb-32">
         {tab === 'learn' && (
           <>
+            <FreezeNotice />
             <StreakRepairBanner />
             <SeasonBanner onOpen={() => setTab('wardrobe')} />
             <div className="mb-2 flex items-baseline justify-between">
@@ -100,6 +106,7 @@ export default function App() {
             <PathMap scrollRequest={scrollRequest} onVisibleLevel={setLevel} onStart={openLesson} />
           </>
         )}
+        {tab === 'goals' && <GoalsScreen />}
         {tab === 'wardrobe' && <Wardrobe />}
         {tab === 'call' && <VideoCall key={course.id} defaultLevel={currentLevel} />}
 
@@ -111,7 +118,7 @@ export default function App() {
 
       {/* Navegación inferior */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#E5E5E5] bg-white" aria-label="Secciones">
-        <div className="mx-auto grid max-w-xl grid-cols-3">
+        <div className="mx-auto grid max-w-xl grid-cols-4">
           {TABS.map(({ id, label, icon: Icon }) => {
             const on = tab === id
             return (
