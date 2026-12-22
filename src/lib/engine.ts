@@ -1,4 +1,5 @@
-import type { ReviewedMove } from './chessAi'
+import { judgeMove, type ReviewedMove } from './chessAi'
+import { sfHint, sfKiko, sfLoss } from './stockfish'
 import type { EngineRequest } from './chessWorker'
 
 export interface LiteMove {
@@ -32,9 +33,23 @@ function ask<T>(body: Body): Promise<T> {
   })
 }
 
-/** Cliente del motor (Web Worker): todas las llamadas son asíncronas. */
+/** Cliente del motor. Niveles 4–5, pistas y revisión usan Stockfish; si no carga, el motor propio. */
 export const engine = {
-  kiko: (fen: string, level: number, seen: string[]) => ask<LiteMove | null>({ type: 'kiko', fen, level, seen }),
-  hint: (fen: string, seen: string[]) => ask<LiteMove | null>({ type: 'hint', fen, seen }),
-  review: (fens: string[], sans: string[], index: number) => ask<ReviewedMove>({ type: 'review', fens, sans, index }),
+  async kiko(fen: string, level: number, seen: string[]) {
+    if (level >= 4) {
+      const m = await sfKiko(fen, level)
+      if (m !== undefined) return m
+    }
+    return ask<LiteMove | null>({ type: 'kiko', fen, level, seen })
+  },
+  async hint(fen: string, seen: string[]) {
+    const m = await sfHint(fen)
+    return m !== undefined ? m : ask<LiteMove | null>({ type: 'hint', fen, seen })
+  },
+  async review(fens: string[], sans: string[], index: number) {
+    const mine = await sfLoss(fens[index], sans[index])
+    const kiko = index > 0 && mine ? await sfLoss(fens[index - 1], sans[index - 1]) : { loss: 0 }
+    if (mine && kiko) return judgeMove(index, sans[index], fens[index], mine.loss, mine.best, kiko.loss)
+    return ask<ReviewedMove>({ type: 'review', fens, sans, index })
+  },
 }

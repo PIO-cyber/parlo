@@ -161,6 +161,16 @@ function sanitize(raw: unknown): Partial<Progress> {
   }
   const kk = out.kiko as Progress['kiko'] | undefined
   if (kk && !(typeof kk.level === 'number' && typeof kk.streak === 'number' && kk.level >= 1 && kk.level <= 5)) delete out.kiko
+  // Quien ya avanzó en un curso no tiene que repetir la unidad «Lo más básico» añadida después
+  if (isObj(out.completed)) {
+    const completed = { ...(out.completed as Record<string, boolean>) }
+    for (const c of Object.values(COURSES)) {
+      const basics = c.units.filter((u) => u.lessons[0]?.id.includes('-basics-')).flatMap((u) => u.lessons)
+      const others = c.units.flatMap((u) => u.lessons).filter((l) => !l.id.includes('-basics-'))
+      if (basics.length && others.some((l) => completed[l.id])) basics.forEach((l) => (completed[l.id] = true))
+    }
+    out.completed = completed
+  }
   if (typeof out.freezes === 'number') out.freezes = Math.max(0, Math.min(MAX_FREEZES, Math.floor(out.freezes)))
   if (typeof out.hearts === 'number') out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(out.hearts)))
   return out as Partial<Progress>

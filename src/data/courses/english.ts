@@ -1,5 +1,6 @@
 import type { Course } from '../../types'
 import { mc, ord, unit, voz } from '../builders'
+import { enBasics } from './basics'
 
 // ── 🇬🇧 INGLÉS ──────────────────────────────────────────────────────────────
 export const english: Course = {
@@ -17,6 +18,7 @@ export const english: Course = {
   llmStyle:
     'Habla SOLO en inglés adaptado al nivel {level} del estudiante (hispanohablante). Incluye en "translation" la traducción al español.',
   units: [
+    enBasics,
     unit('en', 'beginner', 'Primeros pasos', 'Saluda, preséntate, cuenta y habla de tu familia', [
       {
         title: 'Saludos',

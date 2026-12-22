@@ -179,8 +179,8 @@ export const KIKO_LEVELS = [
   { level: 1, name: 'Aprendiz', text: 'Mueve casi al azar, pero se come lo que le regalas' },
   { level: 2, name: 'Curioso', text: 'Mira una jugada por delante' },
   { level: 3, name: 'Listo', text: 'Piensa dos jugadas' },
-  { level: 4, name: 'Astuto', text: 'Calcula tres jugadas' },
-  { level: 5, name: 'Maestro zorro', text: 'Calcula a fondo y casi no se equivoca' },
+  { level: 4, name: 'Astuto', text: 'Juega con Stockfish, con poca fuerza' },
+  { level: 5, name: 'Maestro zorro', text: 'Stockfish con más fuerza: casi no se equivoca' },
 ]
 
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
@@ -263,8 +263,13 @@ function lossOf(fenBefore: string, san: string): { loss: number; best: string } 
  */
 export function reviewMove(fens: string[], sans: string[], i: number): ReviewedMove {
   const { loss, best } = lossOf(fens[i], sans[i])
-  // Error de Kiko en la jugada anterior
-  const kikoBlunder = i > 0 && lossOf(fens[i - 1], sans[i - 1]).loss >= 200
+  const kikoLoss = i > 0 ? lossOf(fens[i - 1], sans[i - 1]).loss : 0
+  return judgeMove(i, sans[i], fens[i], loss, best, kikoLoss)
+}
+
+/** Marca y comentario a partir de la pérdida de la jugada y la del error previo de Kiko. */
+export function judgeMove(i: number, san: string, fenBefore: string, loss: number, best: string, kikoLoss: number): ReviewedMove {
+  const kikoBlunder = kikoLoss >= 200
   let mark: MoveMark = null
   let comment = 'Jugada correcta.'
   if (loss >= 250) {
@@ -275,9 +280,9 @@ export function reviewMove(fens: string[], sans: string[], i: number): ReviewedM
     comment = `¡Me equivoqué y no lo aprovechaste! Con ${best} ganabas ventaja.`
   } else if (loss <= 30) {
     mark = 'good'
-    comment = sans[i].endsWith('#') ? '¡Jaque mate! Perfecto.' : kikoBlunder ? '¡Bien visto! Castigaste mi error.' : '¡Buena jugada! Es de las mejores.'
+    comment = san.endsWith('#') ? '¡Jaque mate! Perfecto.' : kikoBlunder ? '¡Bien visto! Castigaste mi error.' : '¡Buena jugada! Es de las mejores.'
   } else if (loss >= 120) {
     comment = `Imprecisa: ${best} era algo mejor.`
   }
-  return { index: i, san: sans[i], fenBefore: fens[i], mark, best, comment }
+  return { index: i, san, fenBefore, mark, best, comment }
 }

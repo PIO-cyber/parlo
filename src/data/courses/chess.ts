@@ -1,4 +1,5 @@
 import type { Course } from '../../types'
+import { chessBasics } from './basics'
 import { EMPTY_FEN, mc, ord, START_FEN, tab, unit, voz } from '../builders'
 
 // ── ♟️ AJEDREZ ─────────────────────────────────────────────────────────────
@@ -17,6 +18,7 @@ export const chess: Course = {
   llmStyle:
     'Habla en español. Eres un entrenador de ajedrez amable para un alumno de nivel {level}: explica ideas con claridad y sin tableros. Deja "translation" vacío.',
   units: [
+    chessBasics,
     unit('chess', 'beginner', 'Primeros movimientos', 'El tablero, las piezas y cómo se mueven', [
       {
         title: 'El tablero',

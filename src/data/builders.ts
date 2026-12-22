@@ -65,6 +65,7 @@ export const unit = (
   title: string,
   subtitle: string,
   lessons: Omit<Lesson, 'id'>[],
+  key: string = level,
 ): Unit => ({
   level,
   title,
@@ -72,7 +73,7 @@ export const unit = (
   color: UNIT_STYLE[level].color,
   shadow: UNIT_STYLE[level].shadow,
   lessons: lessons.map((l, i) => {
-    const id = `${course}-${level}-${i + 1}`
+    const id = `${course}-${key}-${i + 1}`
     return { ...l, id, exercises: l.exercises.map((ex, j) => {
         const exId = `${id}-${j + 1}`
         return { ...ex, id: exId, why: ex.why ?? EXPLANATIONS[exId] }

@@ -1,5 +1,6 @@
 import type { Course, CourseId, Exercise } from '../types'
 import { mc, ord, unit, voz } from './builders'
+import { codeBasics, deBasics } from './courses/basics'
 import { chess } from './courses/chess'
 import { english } from './courses/english'
 
@@ -20,6 +21,7 @@ const german: Course = {
   callPlaceholder: 'O escribe tu respuesta en alemán…',
   llmStyle: 'Habla SOLO en alemán adaptado al nivel {level} del estudiante (hispanohablante). Incluye en "translation" la traducción al español.',
   units: [
+    deBasics,
     unit('de', 'beginner', 'Primeros pasos', 'Saluda, preséntate, cuenta y pide comida', [
       {
         title: 'Saludos',
@@ -213,6 +215,7 @@ const programming: Course = {
   callPlaceholder: 'O escribe tu respuesta…',
   llmStyle: 'Habla en español. Eres un entrevistador técnico de programación de nivel {level}. Deja "translation" vacío.',
   units: [
+    codeBasics,
     unit('code', 'beginner', 'Fundamentos', 'Variables, tipos, condicionales y bucles', [
       {
         title: 'Variables',
