@@ -3,6 +3,7 @@ import { BookOpen, Heart, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { wordsWithHints } from '../../data/glossary'
+import { HintAnswers, meaningReveals, wordInAnswers } from '../../lib/hints'
 import { matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
@@ -10,6 +11,7 @@ import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 import { ProgressBar } from '../ui/ProgressBar'
+import { ChessBoard } from './ChessBoard'
 import { FeedbackPanel } from './FeedbackPanel'
 import { LessonSummary } from './LessonSummary'
 import { MultipleChoice } from './MultipleChoice'
@@ -24,6 +26,8 @@ function isCorrect(ex: Exercise, pending: string[]): boolean {
       return pending.join(' ') === ex.answer.join(' ')
     case 'voice':
       return matchesSpoken(pending, ex.answers)
+    case 'board':
+      return ex.answer.includes(pending[0])
   }
 }
 
@@ -37,6 +41,22 @@ function hintTexts(ex: Exercise, code: boolean): string[] {
       return [...prompt, ...(code ? [ex.display] : []), ...ex.answer]
     case 'voice':
       return [ex.hint]
+    case 'board':
+      return [ex.prompt]
+  }
+}
+
+/** Respuestas que las pistas no deben revelar mientras se responde. */
+function answersOf(ex: Exercise): string[] {
+  switch (ex.kind) {
+    case 'choice':
+      return [ex.answer]
+    case 'order':
+      return [ex.answer.join(' ')]
+    case 'voice':
+      return [...ex.answers, ex.hint]
+    case 'board':
+      return []
   }
 }
 
@@ -48,6 +68,8 @@ function correctText(ex: Exercise): string {
       return ex.answer.join(' ')
     case 'voice':
       return ex.hint
+    case 'board':
+      return ex.mode === 'square' ? `Casilla ${ex.answer[0]}` : `${ex.answer[0].slice(0, 2)} → ${ex.answer[0].slice(2)}`
   }
 }
 
@@ -62,7 +84,7 @@ interface Props {
 }
 
 export function LessonScreen({ lesson, unit, onExit, review = false, onStartReview }: Props) {
-  const { progress, loseHeart, refillHearts, completeLesson, failLesson, recordMistake, completeReview } = useProgress()
+  const { progress, loseHeart, refillHearts, completeLesson, failLesson, recordMistake, completeReview, markHintTipSeen } = useProgress()
   const course = COURSES[progress.course]
   const total = lesson.exercises.length
 
@@ -81,6 +103,9 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const lessonWords = wordsWithHints(progress.course, lesson.exercises.flatMap((e) => hintTexts(e, !course.hintsQuotedOnly)))
 
   const ex = queue[pos]
+  // Mientras se responde, ni las pistas ni la lista revelan la respuesta
+  const hidden = status === 'idle' ? answersOf(ex) : []
+  const visibleWords = lessonWords.filter((w) => !meaningReveals(w.meaning, hidden) && !wordInAnswers(w.word, hidden))
 
   const check = useCallback(() => {
     if (!pending || pending.length === 0 || status !== 'idle') return
@@ -220,6 +245,20 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           {!review && pos >= total && (
             <p className="mb-3 text-sm font-extrabold uppercase text-[#FF9600]">🔁 Repaso de errores</p>
           )}
+          {!progress.hintTipSeen && lessonWords.length > 0 && status === 'idle' && (
+            <div className="mb-4 flex items-center gap-3 rounded-2xl border-2 border-[#84D8FF] bg-[#DDF4FF] p-3">
+              <span className="text-3xl" aria-hidden>
+                🦊
+              </span>
+              <p className="flex-1 font-bold text-[#1F5F80]">
+                <span className="font-extrabold">Truco:</span> toca una palabra subrayada que no conozcas para ver qué significa. ¡Es gratis!
+              </p>
+              <button onClick={markHintTipSeen} className="rounded-lg px-2 py-1 text-sm font-extrabold text-[#1899D6] hover:bg-white/60">
+                Entendido
+              </button>
+            </div>
+          )}
+          <HintAnswers.Provider value={hidden}>
           <AnimatePresence mode="wait">
             <motion.div
               key={pos}
@@ -240,6 +279,9 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               {ex.kind === 'order' && (
                 <WordOrder exercise={ex} disabled={status !== 'idle'} onChange={(t) => setPending(t.length ? t : null)} />
               )}
+              {ex.kind === 'board' && (
+                <ChessBoard exercise={ex} disabled={status !== 'idle'} onChange={(a) => setPending(a ? [a] : null)} />
+              )}
               {ex.kind === 'voice' && (
                 <VoiceFlashcard
                   exercise={ex}
@@ -252,6 +294,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               )}
             </motion.div>
           </AnimatePresence>
+          </HintAnswers.Provider>
         </div>
       </main>
 
@@ -315,9 +358,10 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
           {course.hintListLabel} En los ejercicios
           aparecen subrayadas: tócalas para ver su significado.
+          {visibleWords.length < lessonWords.length && ' Las palabras que responden la pregunta actual están ocultas.'}
         </p>
         <dl className="mt-4 divide-y-2 divide-[#F0F0F0]">
-          {lessonWords.map((w) => (
+          {visibleWords.map((w) => (
             <div key={w.word} className="flex gap-3 py-2">
               <dt className={`w-32 shrink-0 font-extrabold text-[#1899D6] ${progress.course === 'code' ? 'font-mono' : ''}`}>{w.word}</dt>
               <dd className="font-bold text-[#4B4B4B]">{w.meaning}</dd>

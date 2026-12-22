@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { COURSES, LEVEL_LABEL } from '../../data/course'
+import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
 import { sounds } from '../../lib/sounds'
 import { GOALS, useProgress } from '../../store/useProgress'
 import type { CourseId, LevelId } from '../../types'
@@ -35,7 +36,9 @@ function Option({ selected, onClick, children }: { selected: boolean; onClick: (
 
 /** Bienvenida para quien entra por primera vez: curso, nivel y meta diaria. */
 export function Onboarding() {
-  const { finishOnboarding } = useProgress()
+  const { finishOnboarding, setReminder } = useProgress()
+  const [remind, setRemind] = useState(false)
+  const [remindAt, setRemindAt] = useState('19:00')
   const [step, setStep] = useState(0)
   const [course, setCourse] = useState<CourseId | null>(null)
   const [level, setLevel] = useState<LevelId | null>(null)
@@ -50,7 +53,10 @@ export function Onboarding() {
 
   const next = () => {
     if (step < 2) return setStep(step + 1)
-    if (course && level && goal) finishOnboarding({ course, level, dailyGoal: goal })
+    if (!course || !level || !goal) return
+    // El permiso se pide aquí, con el toque del usuario; si lo niega, se sigue sin recordatorio
+    if (remind) void askNotificationPermission().then((ok) => ok && setReminder(remindAt))
+    finishOnboarding({ course, level, dailyGoal: goal })
   }
 
   return (
@@ -127,6 +133,19 @@ export function Onboarding() {
                 ))}
               {step === 1 && (
                 <p className="text-center text-sm font-bold text-[#6B6B6B]">Puedes cambiar de nivel cuando quieras: todo es gratis.</p>
+              )}
+              {step === 2 && notificationsSupported() && (
+                <label className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-4 font-extrabold text-[#4B4B4B]">
+                  <input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} className="h-5 w-5 accent-[#58CC02]" />
+                  <span className="flex-1">🔔 Recuérdame practicar cada día a las</span>
+                  <input
+                    type="time"
+                    value={remindAt}
+                    onChange={(e) => e.target.value && setRemindAt(e.target.value)}
+                    className="rounded-xl border-2 border-[#E5E5E5] px-2 py-1 font-extrabold"
+                    aria-label="Hora del recordatorio"
+                  />
+                </label>
               )}
               {step === 2 && (
                 <p className="text-center text-sm font-bold text-[#6B6B6B]">

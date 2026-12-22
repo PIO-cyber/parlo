@@ -112,7 +112,7 @@ export function GoalsScreen() {
                 initial={false}
                 animate={{ scale: i < progress.freezes ? 1 : 0.9 }}
                 className={`flex h-14 w-12 items-center justify-center rounded-xl border-b-4 ${
-                  i < progress.freezes ? 'border-[#1899D6] bg-[#1CB0F6] text-white' : 'border-[#CFCFCF] bg-[#E5E5E5] text-[#AFAFAF]'
+                  i < progress.freezes ? 'border-[#1899D6] bg-[#1CB0F6] text-white' : 'border-[#CFCFCF] bg-[#E5E5E5] text-[#8A8A8A]'
                 }`}
               >
                 <Shield size={26} fill={i < progress.freezes ? 'white' : 'none'} fillOpacity={0.3} strokeWidth={2.5} />
@@ -162,7 +162,7 @@ export function GoalsScreen() {
                   </div>
                 )}
               </div>
-              <span className={`shrink-0 text-xs font-extrabold ${has ? 'text-[#A07800]' : 'text-[#9B9B9B]'}`}>
+              <span className={`shrink-0 text-xs font-extrabold ${has ? 'text-[#A07800]' : 'text-[#6B6B6B]'}`}>
                 {has ? '✓' : `+${a.gems} 💎`}
               </span>
             </div>

@@ -12,17 +12,17 @@ const DE: Record<string, string> = {
   bitte: 'por favor / de nada',
   ja: 'sí',
   nein: 'no',
-  guten: 'buen / buenos (guten Morgen = buenos días)',
-  gute: 'buena (gute Nacht = buenas noches)',
+  guten: 'buen / buenos',
+  gute: 'buena',
   morgen: 'mañana (la mañana)',
-  tag: 'día (guten Tag = buenas tardes)',
+  tag: 'día',
   abend: 'tarde-noche',
   nacht: 'noche',
   wie: 'cómo',
-  geht: 'va (wie geht es dir? = ¿cómo estás?)',
+  geht: 'va (de gehen, ir)',
   es: 'ello / eso (sujeto impersonal)',
   dir: 'a ti, te',
-  freut: 'alegra (freut mich = encantado)',
+  freut: 'alegra',
   mich: 'me, a mí (acusativo)',
   mir: 'me, a mí (dativo)',
   // pronombres
@@ -290,10 +290,10 @@ const EN: Record<string, string> = {
   'hello': 'hola',
   'goodbye': 'adiós',
   'thanks': 'gracias',
-  'thank': 'agradecer (thank you = gracias)',
+  'thank': 'agradecer',
   'you': 'tú / usted / vosotros',
   'please': 'por favor',
-  'welcome': 'bienvenido (you\'re welcome = de nada)',
+  'welcome': 'bienvenido',
   'good': 'bueno / buen',
   'morning': 'mañana (la mañana)',
   'night': 'noche',
@@ -317,7 +317,7 @@ const EN: Record<string, string> = {
   'five': 'cinco',
   'hundred': 'cien',
   'years': 'años',
-  'old': 'viejo (years old = años de edad)',
+  'old': 'viejo',
   'sister': 'hermana',
   'brother': 'hermano',
   'mother': 'madre',
@@ -327,7 +327,7 @@ const EN: Record<string, string> = {
   'her': 'su (de ella) / la',
   'dog': 'perro',
   'this': 'este / esto',
-  'get': 'conseguir / llegar (get up = levantarse)',
+  'get': 'conseguir / llegar',
   'up': 'arriba',
   'at': 'a / en',
   'seven': 'siete',
@@ -340,15 +340,15 @@ const EN: Record<string, string> = {
   'eight': 'ocho',
   'never': 'nunca',
   'always': 'siempre',
-  'much': 'mucho (how much = cuánto)',
-  'many': 'muchos (how many = cuántos)',
+  'much': 'mucho',
+  'many': 'muchos',
   'pay': 'pagar',
   'card': 'tarjeta',
   'like': 'gustar / como',
   'id': 'yo querría (I would)',
   'apples': 'manzanas',
   'milk': 'leche',
-  'there': 'allí (there is = hay)',
+  'there': 'allí',
   'turn': 'girar',
   'left': 'izquierda',
   'right': 'derecha',
@@ -377,7 +377,7 @@ const EN: Record<string, string> = {
   'home': 'casa',
   'known': 'sabido (participio de know)',
   'called': 'llamado',
-  'wish': 'desear (I wish = ojalá)',
+  'wish': 'desear',
   'unless': 'a menos que',
   'give': 'dar',
   'look': 'mirar',
@@ -398,7 +398,7 @@ const EN: Record<string, string> = {
 }
 
 const CHESS: Record<string, string> = {
-  'casillas': 'los cuadrados del tablero (64)',
+  'casillas': 'los cuadrados del tablero',
   'tablero': 'superficie de 8×8 casillas',
   'columnas': 'líneas verticales (a–h)',
   'filas': 'líneas horizontales (1–8)',
@@ -432,6 +432,41 @@ const CHESS: Record<string, string> = {
   'candidatas': 'jugadas que vale la pena calcular',
   'notación': 'forma de escribir las jugadas',
   'lucena': 'posición clave de finales de torres',
+}
+
+/** Frases hechas de dos palabras: se buscan antes que la palabra sola. */
+const PHRASES: Record<CourseId, Record<string, string>> = {
+  de: {
+    'guten morgen': 'buenos días',
+    'guten tag': 'buenos días / buenas tardes',
+    'guten abend': 'buenas tardes / buenas noches (al llegar)',
+    'gute nacht': 'buenas noches (al despedirse)',
+    'freut mich': 'encantado/a, mucho gusto',
+    'wie geht': '¿cómo va? (wie geht es dir? = ¿cómo estás?)',
+    'danke schön': 'muchas gracias',
+  },
+  en: {
+    'good morning': 'buenos días',
+    'good night': 'buenas noches (al despedirse)',
+    'thank you': 'gracias',
+    'how much': 'cuánto (precio, incontables)',
+    'how many': 'cuántos (contables)',
+    'get up': 'levantarse',
+    'give up': 'rendirse',
+    'look for': 'buscar',
+    'find out': 'averiguar',
+    'turn off': 'apagar',
+    'turn on': 'encender',
+    'i wish': 'ojalá',
+    'there is': 'hay (singular)',
+  },
+  code: {},
+  chess: { 'jaque mate': 'jaque sin escape: fin de la partida' },
+}
+
+/** Significado de la frase de dos palabras «a b», si existe. */
+export function lookupPhrase(course: CourseId, a: string, b: string): string | undefined {
+  return PHRASES[course][`${glossaryKey(a)} ${glossaryKey(b)}`]
 }
 
 const GLOSSARY: Record<CourseId, Record<string, string>> = { de: DE, en: EN, code: CODE, chess: CHESS }

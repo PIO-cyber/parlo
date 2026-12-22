@@ -71,6 +71,7 @@ const initialProgress = (): Progress => ({
   stats: emptyStats(),
   daily: emptyDaily(),
   achievements: [],
+  hintTipSeen: false,
 })
 
 /** XP ganada hoy (0 si el registro es de otro día). */
@@ -211,6 +212,7 @@ interface ProgressApi {
   /** Logros recién desbloqueados, para avisar */
   newAchievements: Achievement[]
   dismissAchievement: () => void
+  markHintTipSeen: () => void
   // Herramientas de prueba
   simulateStreakLoss: () => void
   grantPiece: () => string | null
@@ -393,6 +395,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         }),
       newAchievements,
       dismissAchievement: () => setNewAchievements((q) => q.slice(1)),
+      markHintTipSeen: () => update((p) => (p.hintTipSeen ? p : { ...p, hintTipSeen: true })),
       simulateStreakLoss: () =>
         update((p) => ({
           ...p,

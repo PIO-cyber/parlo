@@ -80,7 +80,7 @@ export function Wardrobe() {
                         has ? 'border-[#CE82FF] bg-[#F8EEFF]' : 'border-dashed border-[#E5E5E5] bg-[#F7F7F7]'
                       }`}
                     >
-                      <span className={`text-3xl ${has ? '' : 'opacity-30 grayscale'}`}>{has ? piece.emoji : <Lock className="m-1 text-[#CFCFCF]" />}</span>
+                      <span className="text-3xl">{has ? piece.emoji : <Lock className="m-1 text-[#6B6B6B]" aria-label="Bloqueada" />}</span>
                       <span className="mt-1 text-[11px] font-extrabold leading-tight text-[#6B6B6B]">{has ? piece.name : SLOT_LABEL[piece.slot]}</span>
                     </div>
                   )

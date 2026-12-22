@@ -30,7 +30,7 @@ const german: Course = {
             display: 'Guten Morgen',
             speak: 'Guten Morgen',
           }),
-          ord('Traduce esta frase', 'Buenas tardes, ¿cómo estás?', 'Guten Tag wie geht es dir', ['Abend', 'bist', 'ich']),
+          ord('Traduce esta frase', 'Buenas tardes, ¿cómo estás?', 'Guten Tag wie geht es dir', ['heißt', 'bist', 'ich']),
           voz('☀️', 'Buenos días', ['guten morgen'], 'Guten Morgen'),
           mc('Completa: «Danke! — ___»', ['Bitte', 'Hallo', 'Nein', 'Ja'], 'Bitte'),
         ],

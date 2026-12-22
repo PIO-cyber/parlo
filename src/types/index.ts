@@ -30,6 +30,16 @@ export type Exercise = ExerciseBase &
       distractors: string[]
     }
   | {
+      kind: 'board'
+      prompt: string
+      /** Colocación de piezas en notación FEN (solo el primer campo) */
+      fen: string
+      /** square: tocar una casilla · move: mover una pieza (origen + destino, p. ej. «g1f3») */
+      mode: 'square' | 'move'
+      /** Respuestas válidas: casillas («e4») o jugadas («e2e4») */
+      answer: string[]
+    }
+  | {
       kind: 'voice'
       prompt: string
       emoji: string
@@ -132,6 +142,8 @@ export interface Progress {
   daily: DailyStats
   /** Ids de logros desbloqueados */
   achievements: string[]
+  /** Ya vio el globo de Kiko que explica las pistas */
+  hintTipSeen: boolean
 }
 
 export interface Stats {

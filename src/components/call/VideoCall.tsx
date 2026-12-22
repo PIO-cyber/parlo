@@ -126,7 +126,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
       if (containsKeyword(answer, turn.expect)) {
         reward()
         push({ from: 'note', text: `+${ANSWER_XP} XP` })
-        await aiSay(turn.good)
+        await aiSay(turn.good, turn.goodTranslation)
         await nextTurn()
       } else if (attemptsRef.current === 0) {
         attemptsRef.current = 1

@@ -99,7 +99,7 @@ export function TopBar() {
               onClick={simulateStreakLoss}
               title="Prueba: simular racha perdida"
               aria-label="Prueba: simular racha perdida"
-              className="rounded-lg p-1 text-[#9B9B9B] hover:bg-[#FFF3E0] hover:text-[#FF9600]"
+              className="rounded-lg p-1 text-[#6B6B6B] hover:bg-[#FFF3E0] hover:text-[#FF9600]"
             >
               <FlaskConical size={14} strokeWidth={2.5} />
             </button>

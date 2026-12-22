@@ -34,6 +34,19 @@ export const voz = (emoji: string, concept: string, answers: string[], hint: str
   hint,
 })
 
+/** Ejercicio con tablero de ajedrez */
+export const tab = (prompt: string, fen: string, mode: 'square' | 'move', answer: string[], why?: string): Exercise => ({
+  kind: 'board',
+  prompt,
+  fen,
+  mode,
+  answer,
+  why,
+})
+
+export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'
+export const EMPTY_FEN = '8/8/8/8/8/8/8/8'
+
 const UNIT_STYLE: Record<LevelId, { color: string; shadow: string; label: string }> = {
   beginner: { color: '#58CC02', shadow: '#58A700', label: 'Principiante' },
   intermediate: { color: '#1CB0F6', shadow: '#1899D6', label: 'Intermedio' },
