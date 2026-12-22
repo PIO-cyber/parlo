@@ -20,7 +20,7 @@ interface Props {
   className?: string
 }
 
-/** Kiko, el zorro mascota de Parlo, dibujado por capas en SVG. */
+/** Kiko, el zorro mascota de Kiko - Juega y aprende, dibujado por capas en SVG. */
 export function Avatar({ slots = {}, size = 160, speaking = false, listening = false, className = '' }: Props) {
   const uid = useId().replace(/:/g, '')
   const clip = `clip-${uid}`

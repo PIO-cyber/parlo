@@ -17,6 +17,8 @@ let ready: Promise<boolean> | null = null
 let broken = false
 let queue: Promise<unknown> = Promise.resolve()
 let listener: ((line: string) => void) | null = null
+/** Resultados de análisis fijos (por profundidad): la revisión pide la misma posición varias veces */
+const cache = new Map<string, SfResult>()
 
 function start(): Promise<boolean> {
   if (broken) return Promise.resolve(false)
@@ -53,12 +55,19 @@ function start(): Promise<boolean> {
 
 /** Analiza una posición. `skill` 0–20 (20 = máxima fuerza). */
 function analyse(fen: string, opts: { skill?: number; movetime?: number; depth?: number }): Promise<SfResult | null> {
+  const key = opts.depth ? `${opts.depth}|${fen}` : ''
+  const hit = key && cache.get(key)
+  if (hit) return Promise.resolve(hit)
   const job = queue.then(async () => {
     if (!(await start()) || !worker) return null
     return new Promise<SfResult | null>((resolve) => {
       let score = 0
+      // Si no contesta a tiempo, lo damos por roto: así una respuesta tardía no se mezcla con otra jugada
       const guard = setTimeout(() => {
         listener = null
+        broken = true
+        worker?.terminate()
+        worker = null
         resolve(null)
       }, (opts.movetime ?? 3000) + 8000)
       listener = (line) => {
@@ -71,7 +80,9 @@ function analyse(fen: string, opts: { skill?: number; movetime?: number; depth?:
           clearTimeout(guard)
           listener = null
           const mv = line.split(' ')[1]
-          resolve({ best: mv && mv !== '(none)' ? mv : null, score })
+          const res = { best: mv && mv !== '(none)' ? mv : null, score }
+          if (key) cache.set(key, res)
+          resolve(res)
         }
       }
       const w = worker!

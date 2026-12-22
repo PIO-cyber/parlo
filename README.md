@@ -1,4 +1,4 @@
-# 🦊 Parlo — Aprende jugando
+# 🦊 Kiko - Juega y aprende
 
 App web gamificada para aprender **alemán** y **programación**, con Kiko el zorro como guía.
 Rachas, vidas, gemas, un mapa de lecciones en zigzag, ejercicios de voz, trajes de temporada
@@ -43,7 +43,7 @@ Otros comandos:
 - **Bienvenida**: 3 pantallas con Kiko para elegir curso, nivel y meta diaria (5, 10 o 15 minutos).
 - **HUD**: meta diaria (anillo), racha 🔥, gemas 💎, XP ⚡ y 5 vidas ❤️ (se regenera 1 cada 10 minutos, o recarga con 50 gemas).
 - **Meta diaria y recordatorio**: el anillo se llena con cada lección; puedes activar un aviso del navegador a la hora que quieras.
-  Parlo se puede instalar como app (PWA).
+  Kiko - Juega y aprende se puede instalar como app (PWA).
 - **Ejercicios**: selección múltiple, ordenar palabras y **tarjetas orales sin opciones**: ves un concepto y lo dices en voz alta.
   Si no tienes micrófono, pulsa "No puedo hablar ahora".
 - **Feedback** verde/rojo con la opción elegida en rojo, la correcta en verde y una explicación de **por qué**.

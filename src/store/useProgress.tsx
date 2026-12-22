@@ -181,7 +181,7 @@ function load(): Progress {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const saved = sanitize(JSON.parse(raw))
-      // Quien ya usaba Parlo antes de la bienvenida no tiene que pasar por ella
+      // Quien ya usaba la app antes de la bienvenida no tiene que pasar por ella
       const veteran = saved.onboarded === undefined && ((saved.xp ?? 0) > 0 || Object.keys(saved.completed ?? {}).length > 0)
       const base = { ...initialProgress(), ...saved, ...(veteran ? { onboarded: true } : {}) }
       // Partidas anteriores a los logros: se estiman los contadores a partir de lo ya hecho

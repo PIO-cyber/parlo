@@ -216,7 +216,7 @@ export function TopBar() {
                         </Button3D>
                       )}
                       <p className="mt-2 text-xs font-bold text-[#6B6B6B]">
-                        Te avisa si aún no cumpliste la meta. Funciona mientras Parlo esté abierta, aunque sea en otra pestaña o instalada como app.
+                        Te avisa si aún no cumpliste la meta. Funciona mientras Kiko - Juega y aprende esté abierta, aunque sea en otra pestaña o instalada como app.
                       </p>
                       {notifyError && <p className="mt-2 text-sm font-bold text-[#EA2B2B]">{notifyError}</p>}
                     </>

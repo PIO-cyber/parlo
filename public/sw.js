@@ -1,9 +1,9 @@
-// Service worker de Parlo: hace la app instalable y muestra el recordatorio diario.
+// Service worker de Kiko - Juega y aprende: hace la app instalable y muestra el recordatorio diario.
 // No guarda nada en caché: la app siempre se carga desde la red.
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
-// Al tocar la notificación, abre (o enfoca) Parlo
+// Al tocar la notificación, abre (o enfoca) la app
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
