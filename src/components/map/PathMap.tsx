@@ -4,6 +4,7 @@ import { allLessons, COURSES, LEVEL_LABEL } from '../../data/course'
 import { useProgress } from '../../store/useProgress'
 import type { Lesson, LevelId, Unit } from '../../types'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
+import { SCENARIOS } from '../../data/chessGames'
 import { LessonNode, type NodeState } from './LessonNode'
 
 // Desplazamientos horizontales que dibujan el zigzag
@@ -13,9 +14,11 @@ interface Props {
   scrollRequest: { level: LevelId; n: number } | null
   onVisibleLevel: (l: LevelId) => void
   onStart: (lesson: Lesson, unit: Unit) => void
+  /** Ajedrez: nodo «Partida con Kiko» al final de cada unidad */
+  onPlayUnit?: (level: Unit['level']) => void
 }
 
-export function PathMap({ scrollRequest, onVisibleLevel, onStart }: Props) {
+export function PathMap({ scrollRequest, onVisibleLevel, onStart, onPlayUnit }: Props) {
   const { progress } = useProgress()
   const course = COURSES[progress.course]
   const unitRefs = useRef<Partial<Record<LevelId, HTMLElement | null>>>({})
@@ -103,6 +106,17 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart }: Props) {
                   />
                 )
               })}
+              {onPlayUnit && SCENARIOS.some((s) => s.level === unit.level) && (
+                <LessonNode
+                  state={SCENARIOS.filter((s) => s.level === unit.level).every((s) => progress.chessWon.includes(s.id)) ? 'completed' : 'pending'}
+                  color="#8E44C4"
+                  shadow="#6D3FA0"
+                  emoji="🦊"
+                  title="Partida con Kiko"
+                  offset={0}
+                  onClick={() => onPlayUnit(unit.level)}
+                />
+              )}
               <div className={`pointer-events-none absolute top-1/3 hidden lg:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
                 <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
               </div>

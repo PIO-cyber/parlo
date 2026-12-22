@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ACHIEVEMENTS, ALL_DONE_ID, challengesFor, isUnlocked, type Achievement } from '../data/achievements'
 import { COURSES } from '../data/course'
 import { ALL_PIECES, outfitOfPiece } from '../data/outfits'
-import type { CourseId, DailyStats, LessonReward, LevelId, Progress, Stats } from '../types'
+import type { CourseId, DailyStats, GameResult, GameReward, LessonReward, LevelId, Progress, Stats } from '../types'
 
 const STORAGE_KEY = 'parlo-progress-v1'
 export const MAX_HEARTS = 5
@@ -20,6 +20,9 @@ export const FREEZE_COST = 200
 export const MAX_FREEZES = 2
 /** Gemas extra por completar los tres desafíos del día */
 export const ALL_CHALLENGES_GEMS = 30
+export const GAME_XP = 20
+export const GAME_WIN_XP = 30
+export const GAME_WIN_GEMS = 5
 const MAX_MISTAKES = 30
 
 export const dayKey = (d = new Date()) =>
@@ -28,13 +31,13 @@ export const dayKey = (d = new Date()) =>
 const daysBetween = (a: string, b: string) =>
   Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86_400_000)
 
-const emptyStats = (): Stats => ({ lessons: 0, perfect: 0, reviews: 0, calls: 0, freezesUsed: 0, challenges: 0 })
-const emptyDaily = (day = dayKey()): DailyStats => ({ day, lessons: 0, perfect: 0, reviews: 0, calls: 0, claimed: [] })
+const emptyStats = (): Stats => ({ lessons: 0, perfect: 0, reviews: 0, calls: 0, freezesUsed: 0, challenges: 0, games: 0, wins: 0 })
+const emptyDaily = (day = dayKey()): DailyStats => ({ day, lessons: 0, perfect: 0, reviews: 0, calls: 0, games: 0, wins: 0, claimed: [] })
 
 /** Contadores de hoy (se reinician al cambiar de día). */
 export const dailyOf = (p: Progress): DailyStats => (p.daily.day === dayKey() ? p.daily : emptyDaily())
 
-type Counter = 'lessons' | 'perfect' | 'reviews' | 'calls'
+type Counter = 'lessons' | 'perfect' | 'reviews' | 'calls' | 'games' | 'wins'
 /** Suma 1 a los contadores del día y totales indicados. */
 function bump(p: Progress, ...keys: Counter[]): Progress {
   const daily = { ...dailyOf(p) }
@@ -72,6 +75,8 @@ const initialProgress = (): Progress => ({
   daily: emptyDaily(),
   achievements: [],
   hintTipSeen: false,
+  kiko: { level: 1, streak: 0 },
+  chessWon: [],
 })
 
 /** XP ganada hoy (0 si el registro es de otro día). */
@@ -154,6 +159,8 @@ function sanitize(raw: unknown): Partial<Progress> {
     if (typeof dl.day !== 'string' || !Array.isArray(dl.claimed)) delete out.daily
     else out.daily = { ...emptyDaily(dl.day), ...nums(dl), claimed: dl.claimed.filter((c) => typeof c === 'string') }
   }
+  const kk = out.kiko as Progress['kiko'] | undefined
+  if (kk && !(typeof kk.level === 'number' && typeof kk.streak === 'number' && kk.level >= 1 && kk.level <= 5)) delete out.kiko
   if (typeof out.freezes === 'number') out.freezes = Math.max(0, Math.min(MAX_FREEZES, Math.floor(out.freezes)))
   if (typeof out.hearts === 'number') out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(out.hearts)))
   return out as Partial<Progress>
@@ -213,6 +220,8 @@ interface ProgressApi {
   newAchievements: Achievement[]
   dismissAchievement: () => void
   markHintTipSeen: () => void
+  /** Termina una partida contra Kiko: XP, gemas, pieza del día y ajuste de nivel */
+  finishChessGame: (result: GameResult, scenarioId: string) => GameReward
   // Herramientas de prueba
   simulateStreakLoss: () => void
   grantPiece: () => string | null
@@ -395,6 +404,29 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         }),
       newAchievements,
       dismissAchievement: () => setNewAchievements((q) => q.slice(1)),
+      finishChessGame: (result, scenarioId) => {
+        const p = ref.current
+        const win = result === 'win'
+        const firstWinToday = win && dailyOf(p).wins === 0
+        const piece = firstWinToday ? nextPiece(p.pieces) : null
+        const xp = GAME_XP + (win ? GAME_WIN_XP : 0)
+        const gems = win ? GAME_WIN_GEMS : 0
+        // Nivel adaptativo: dos victorias seguidas suben, dos derrotas bajan
+        let { level, streak } = p.kiko
+        if (result === 'win') streak = Math.max(0, streak) + 1
+        else if (result === 'loss') streak = Math.min(0, streak) - 1
+        let levelChange = 0
+        if (streak >= 2 && level < 5) (level++, (streak = 0), (levelChange = 1))
+        else if (streak <= -2 && level > 1) (level--, (streak = 0), (levelChange = -1))
+        update(() => ({
+          ...bump(gainXp(p, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const))),
+          gems: p.gems + gems,
+          pieces: piece ? [...p.pieces, piece.id] : p.pieces,
+          kiko: { level, streak },
+          chessWon: win && !p.chessWon.includes(scenarioId) ? [...p.chessWon, scenarioId] : p.chessWon,
+        }))
+        return { xp, gems, piece, levelChange, level }
+      },
       markHintTipSeen: () => update((p) => (p.hintTipSeen ? p : { ...p, hintTipSeen: true })),
       simulateStreakLoss: () =>
         update((p) => ({

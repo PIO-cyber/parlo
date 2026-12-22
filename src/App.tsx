@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { Home, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { GameScreen, type SavedGame } from './components/chess/GameScreen'
+import { KikoCard } from './components/chess/KikoCard'
 import { VideoCall } from './components/call/VideoCall'
 import { DevTools } from './components/dev/DevTools'
 import { FreezeNotice } from './components/events/FreezeNotice'
@@ -17,6 +19,7 @@ import { Button3D } from './components/ui/Button3D'
 import { CourseFlag } from './components/ui/CourseFlag'
 import { Modal } from './components/ui/Modal'
 import { Wardrobe } from './components/wardrobe/Wardrobe'
+import { SCENARIOS } from './data/chessGames'
 import { allLessons, COURSES, findExercise } from './data/course'
 import { useDailyReminder } from './hooks/useDailyReminder'
 import { DEV_MODE } from './lib/devMode'
@@ -56,6 +59,8 @@ export default function App() {
   const [scrollRequest, setScrollRequest] = useState<{ level: LevelId; n: number } | null>(null)
   const [active, setActive] = useState<{ lesson: Lesson; unit: Unit; review?: boolean } | null>(null)
   const [noHearts, setNoHearts] = useState(false)
+  const [chessGame, setChessGame] = useState<{ scenarioId: string; fen?: string; resume?: SavedGame; n: number } | null>(null)
+  const playScenario = (scenarioId: string, fen?: string) => setChessGame((g) => ({ scenarioId, fen, n: (g?.n ?? 0) + 1 }))
   useDailyReminder()
 
   // Nivel de la primera lección pendiente: es el que se propone en la videollamada
@@ -102,8 +107,23 @@ export default function App() {
                 {lessonsAll.filter((l) => progress.completed[l.id]).length}/{lessonsAll.length} lecciones
               </span>
             </div>
+            {course.id === 'chess' && (
+              <KikoCard onPlay={(id) => playScenario(id)} onResume={(g) => setChessGame({ scenarioId: g.scenarioId, resume: g, n: Date.now() })} />
+            )}
             <LevelSelector current={level} onSelect={goToLevel} />
-            <PathMap scrollRequest={scrollRequest} onVisibleLevel={setLevel} onStart={openLesson} />
+            <PathMap
+              scrollRequest={scrollRequest}
+              onVisibleLevel={setLevel}
+              onStart={openLesson}
+              onPlayUnit={
+                course.id === 'chess'
+                  ? (l) => {
+                      const list = SCENARIOS.filter((s) => s.level === l)
+                      playScenario((list.find((s) => !progress.chessWon.includes(s.id)) ?? list[0]).id)
+                    }
+                  : undefined
+              }
+            />
           </>
         )}
         {tab === 'goals' && <GoalsScreen />}
@@ -183,6 +203,17 @@ export default function App() {
           </div>
         </div>
       </Modal>
+
+      {chessGame && (
+        <GameScreen
+          key={chessGame.n}
+          scenarioId={chessGame.scenarioId}
+          startFen={chessGame.fen}
+          resume={chessGame.resume}
+          onExit={() => setChessGame(null)}
+          onRestart={playScenario}
+        />
+      )}
 
       {active && (
         <LessonScreen

@@ -144,6 +144,21 @@ export interface Progress {
   achievements: string[]
   /** Ya vio el globo de Kiko que explica las pistas */
   hintTipSeen: boolean
+  /** Nivel de Kiko en ajedrez (1–5) y racha de resultados: +2 sube, −2 baja */
+  kiko: { level: number; streak: number }
+  /** Ids de mini partidas ya ganadas */
+  chessWon: string[]
+}
+
+export type GameResult = 'win' | 'loss' | 'draw'
+
+export interface GameReward {
+  xp: number
+  gems: number
+  piece: OutfitPiece | null
+  /** Cambio de nivel de Kiko: +1, −1 o 0 */
+  levelChange: number
+  level: number
 }
 
 export interface Stats {
@@ -153,6 +168,8 @@ export interface Stats {
   calls: number
   freezesUsed: number
   challenges: number
+  games: number
+  wins: number
 }
 
 export interface DailyStats {
@@ -161,6 +178,8 @@ export interface DailyStats {
   perfect: number
   reviews: number
   calls: number
+  games: number
+  wins: number
   /** Ids de desafíos ya cobrados hoy */
   claimed: string[]
 }

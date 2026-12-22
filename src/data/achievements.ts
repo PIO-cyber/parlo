@@ -22,6 +22,7 @@ const POOL: Challenge[] = [
   { id: 'xp40', emoji: '⚡', title: 'Gana 40 XP hoy', target: 40, gems: 25, value: (_, xp) => xp },
   { id: 'review', emoji: '🔁', title: 'Repasa tus errores una vez', target: 1, gems: 15, value: (p) => p.daily.reviews },
   { id: 'call', emoji: '📹', title: 'Termina una videollamada con Kiko', target: 1, gems: 30, value: (p) => p.daily.calls },
+  { id: 'game', emoji: '♟️', title: 'Juega una partida contra Kiko', target: 1, gems: 25, value: (p) => p.daily.games },
 ]
 
 /** Bonus por completar los tres desafíos del día */
@@ -77,6 +78,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'review5', emoji: '🔁', title: 'Aprender del error', description: 'Haz 5 repasos', gems: 30, progress: (p) => [p.stats.reviews, 5] },
   { id: 'call3', emoji: '📹', title: 'Conversador', description: 'Termina 3 videollamadas con Kiko', gems: 40, progress: (p) => [p.stats.calls, 3] },
   { id: 'challenges10', emoji: '🏅', title: 'Retador', description: 'Completa 10 desafíos diarios', gems: 50, progress: (p) => [p.stats.challenges, 10] },
+  { id: 'kiko1', emoji: '🦊', title: 'Jaque al zorro', description: 'Gana una partida contra Kiko', gems: 30, progress: (p) => [p.stats.wins, 1] },
+  { id: 'kiko10', emoji: '♛', title: 'Domador de zorros', description: 'Gana 10 partidas contra Kiko', gems: 100, progress: (p) => [p.stats.wins, 10] },
+  { id: 'kiko5', emoji: '🧠', title: 'Contra el maestro', description: 'Sube a Kiko hasta el nivel 5', gems: 150, progress: (p) => [p.kiko.level, 5] },
   { id: 'shield', emoji: '🧊', title: 'A salvo', description: 'Un protector salvó tu racha', gems: 20, progress: (p) => [p.stats.freezesUsed, 1] },
   {
     id: 'polyglot', emoji: '🌍', title: 'Políglota', description: 'Completa lecciones de alemán e inglés', gems: 40,
