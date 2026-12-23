@@ -42,17 +42,20 @@ function replay(startFen: string, sans: string[]) {
   const fens = [chess.fen()]
   const ok: string[] = []
   const moves: { from: string; to: string; promotion?: string }[] = []
+  /** Piezas comidas por cada bando */
+  const taken: { w: string[]; b: string[] } = { w: [], b: [] }
   for (const san of sans) {
     try {
       const m = chess.move(san)
       ok.push(m.san)
       moves.push({ from: m.from, to: m.to, promotion: m.promotion })
+      if (m.captured) taken[m.color].push(m.captured)
       fens.push(chess.fen())
     } catch {
       break
     }
   }
-  return { chess, fens, sans: ok, moves }
+  return { chess, fens, sans: ok, moves, taken }
 }
 
 const MARK_STYLE = {
@@ -61,6 +64,28 @@ const MARK_STYLE = {
   mistake: 'border-[#FF4B4B] bg-[#FFDFE0] text-[#C21F1F]',
 }
 const MARK_LABEL = { good: 'Buena jugada', missed: 'Oportunidad perdida', mistake: 'Error' }
+
+const NAME: Record<string, string> = { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' }
+const GLYPH: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' }
+const POINTS: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+const ORDER = 'qrbnp'
+const sortTaken = (l: string[]) => [...l].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))
+const points = (l: string[]) => l.reduce((n, p) => n + POINTS[p], 0)
+
+/** Fila de piezas comidas con la ventaja de material */
+function Captured({ who, pieces, adv, white }: { who: string; pieces: string[]; adv: number; white: boolean }) {
+  return (
+    <div className="flex min-h-7 items-center gap-2 text-sm font-extrabold text-[#6B6B6B]" aria-label={`${who} comió: ${pieces.map((p) => NAME[p]).join(', ') || 'nada'}`}>
+      <span className="w-14 shrink-0">{who}</span>
+      <span className={`flex flex-wrap text-lg leading-none ${white ? 'text-[#3C3C3C]' : 'text-[#9A9A9A]'}`} aria-hidden>
+        {sortTaken(pieces).map((p, i) => (
+          <span key={i}>{GLYPH[p]}</span>
+        ))}
+      </span>
+      {adv > 0 && <span className="rounded-lg bg-[#D7FFB8] px-1.5 text-xs text-[#3D8A00]">+{adv}</span>}
+    </div>
+  )
+}
 
 interface Props {
   scenarioId: string
@@ -82,11 +107,14 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
   const [thinking, setThinking] = useState(false)
   const [hint, setHint] = useState<{ from: string; to: string; stage: 1 | 2; fen: string } | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
-  const [result, setResult] = useState<{ result: GameResult; reason: string; reward: GameReward } | null>(null)
+  const [result, setResult] = useState<{ result: GameResult; reason: string; reward: GameReward; resigned: boolean } | null>(null)
   const [showResult, setShowResult] = useState(false)
   const [review, setReview] = useState<ReviewedMove[] | null>(null)
   const [reviewSel, setReviewSel] = useState<number | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
+  const [reaction, setReaction] = useState<string | null>(null)
+  const [hintsUsed, setHintsUsed] = useState(0)
+  const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null)
   const finished = useRef(false)
 
   const game = useMemo(() => replay(startFen, sans), [startFen, sans])
@@ -113,12 +141,13 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen])
 
-  function end(res: GameResult, reason: string) {
+  function end(res: GameResult, reason: string, resigned = false) {
     if (finished.current) return
     finished.current = true
     clearSavedGame()
-    const reward = finishChessGame(res, scenarioId)
-    setResult({ result: res, reason, reward })
+    const reward = finishChessGame(res, scenarioId, resigned)
+    setResult({ result: res, reason, reward, resigned })
+    setReaction(null)
     setHint(null)
     setWarning(null)
     if (res === 'win') {
@@ -142,6 +171,8 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
       const next = [...game.sans, m.san]
       setSans(next)
       const after = replay(startFen, next)
+      const cap = new Chess(fen).move(m.san).captured
+      setReaction(cap ? `¡Ñam! Me comí tu ${NAME[cap]}.` : m.san.includes('+') ? '¡Jaque! A ver cómo sales de esta.' : null)
       if (!after.chess.isGameOver()) setWarning(hangingWarning(after.fens[after.fens.length - 1]))
     }, 450)
     return () => {
@@ -151,13 +182,20 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen])
 
-  const onMove = (from: Square, to: Square) => {
+  const onMove = (from: Square, to: Square, promotion?: string) => {
+    // Peón que llega a la última fila: elige en qué se convierte
+    const piece = chess.get(from)
+    if (!promotion && piece?.type === 'p' && to[1] === '8') {
+      setPromo({ from, to })
+      return
+    }
     try {
       const c = new Chess(fen)
-      const m = c.move({ from, to, promotion: 'q' })
+      const m = c.move({ from, to, promotion: promotion ?? 'q' })
       sounds.click()
       setHint(null)
       setWarning(null)
+      setReaction(m.captured ? `¡Ay, mi ${NAME[m.captured]}! Buena captura.` : m.san.includes('+') ? '¡Uy, jaque! Tengo que proteger a mi rey.' : null)
       setSans([...game.sans, m.san])
     } catch {
       /* jugada ilegal: el tablero solo ofrece legales */
@@ -170,6 +208,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
       return
     }
     setThinking(true)
+    setHintsUsed((n) => n + 1)
     void engine.hint(fen, fens).then((m) => {
       setThinking(false)
       if (m) setHint({ from: m.from, to: m.to, stage: 1, fen })
@@ -182,11 +221,12 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
     setSans(game.sans.slice(0, Math.max(0, game.sans.length - n)))
     setHint(null)
     setWarning(null)
+    setReaction(null)
   }
 
   const startReview = () => {
     setShowResult(false)
-    addXp(5)
+    if (!result?.resigned) addXp(5)
     const list: ReviewedMove[] = []
     setReview([])
     const whiteFirst = new Chess(startFen).turn() === 'w'
@@ -208,7 +248,9 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
       ? 'Mmm… déjame pensar 🤔'
       : warning
         ? warning
-        : hint
+        : reaction && !hint
+          ? reaction
+          : hint
           ? hint.stage === 1
             ? `Mueve la pieza de ${hint.from}.`
             : `Llévala a ${hint.to}.`
@@ -222,6 +264,18 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
   const selected = review?.find((r) => r.index === reviewSel) ?? null
   const reviewFen = selected ? fens[selected.index + 1] : fen
   const reviewLast = selected ? game.moves[selected.index] : last
+  const selPos = review ? review.findIndex((r) => r.index === reviewSel) : -1
+  const reviewDone = !!review && review.length >= Math.ceil(game.sans.length / 2)
+  const count = (m: 'good' | 'missed' | 'mistake') => review?.filter((r) => r.mark === m).length ?? 0
+  const accuracy = review && review.length ? Math.round((review.filter((r) => r.mark !== 'mistake' && r.mark !== 'missed').length / review.length) * 100) : 0
+  const whiteStarts = new Chess(startFen).turn() === 'w'
+  const myMoves = game.sans.filter((_, i) => (i % 2 === 0) === whiteStarts).length
+  const wPts = points(game.taken.w)
+  const bPts = points(game.taken.b)
+  // Lista de jugadas en parejas (blancas, negras)
+  const pairs: [string, string | undefined][] = []
+  const padded = whiteStarts ? game.sans : ['…', ...game.sans]
+  for (let i = 0; i < padded.length; i += 2) pairs.push([padded[i], padded[i + 1]])
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-white">
@@ -264,6 +318,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
             </AnimatePresence>
           </div>
 
+          {!review && <Captured who="🦊 Kiko" pieces={game.taken.b} adv={bPts - wPts} white={false} />}
           <GameBoard
             key={review ? 'review' : 'play'}
             fen={review ? reviewFen : fen}
@@ -271,11 +326,56 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
             lastMove={review ? reviewLast : last}
             hint={!review && hint && hint.fen === fen ? { from: hint.from, to: hint.stage === 2 ? hint.to : undefined } : null}
             mark={review ? (selected?.mark ?? null) : null}
-            onMove={onMove}
+            onMove={(f, t) => onMove(f, t)}
           />
+          {!review && <Captured who="🙂 Tú" pieces={game.taken.w} adv={wPts - bPts} white />}
+
+          {!review && pairs.length > 0 && (
+            <div className="mt-3 rounded-2xl border-2 border-[#E5E5E5] p-2">
+              <p className="mb-1 px-1 text-xs font-extrabold uppercase text-[#6B6B6B]">Jugadas · {pairs.length}</p>
+              <ol className="flex max-h-20 flex-wrap gap-x-3 gap-y-1 overflow-y-auto font-mono text-sm font-bold text-[#4B4B4B]">
+                {pairs.map(([w, b], i) => (
+                  <li key={i}>
+                    <span className="text-[#AFAFAF]">{i + 1}.</span> {w} {b ?? ''}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           {review ? (
             <div className="mt-5">
+              {reviewDone && review.length > 0 && (
+                <div className="mb-4 grid grid-cols-4 gap-2 text-center">
+                  <div className="rounded-xl bg-[#DDF4FF] p-2">
+                    <p className="text-xl font-extrabold text-[#1899D6]">{accuracy}%</p>
+                    <p className="text-[11px] font-extrabold uppercase text-[#1899D6]">Precisión</p>
+                  </div>
+                  <div className="rounded-xl bg-[#D7FFB8] p-2">
+                    <p className="text-xl font-extrabold text-[#3D8A00]">{count('good')}</p>
+                    <p className="text-[11px] font-extrabold uppercase text-[#3D8A00]">Buenas</p>
+                  </div>
+                  <div className="rounded-xl bg-[#FFF5D6] p-2">
+                    <p className="text-xl font-extrabold text-[#8A6A00]">{count('missed')}</p>
+                    <p className="text-[11px] font-extrabold uppercase text-[#8A6A00]">Perdidas</p>
+                  </div>
+                  <div className="rounded-xl bg-[#FFDFE0] p-2">
+                    <p className="text-xl font-extrabold text-[#C21F1F]">{count('mistake')}</p>
+                    <p className="text-[11px] font-extrabold uppercase text-[#C21F1F]">Errores</p>
+                  </div>
+                </div>
+              )}
+              <div className="mb-3 flex items-center justify-center gap-3">
+                <Button3D variant="secondary" size="sm" disabled={selPos <= 0} onClick={() => setReviewSel(review[selPos - 1].index)} aria-label="Jugada anterior">
+                  ◀
+                </Button3D>
+                <span className="min-w-24 text-center font-mono font-extrabold text-[#4B4B4B]">
+                  {selected ? `${Math.floor((selected.index + (whiteStarts ? 0 : 1)) / 2) + 1}. ${selected.san}` : '—'}
+                </span>
+                <Button3D variant="secondary" size="sm" disabled={selPos < 0 || selPos >= review.length - 1} onClick={() => setReviewSel(review[selPos + 1].index)} aria-label="Jugada siguiente">
+                  ▶
+                </Button3D>
+              </div>
               <p className="mb-2 text-sm font-extrabold uppercase text-[#6B6B6B]">
                 Tus jugadas {review.length < Math.ceil(game.sans.length / 2) && `· analizando ${review.length}/${Math.ceil(game.sans.length / 2)}`}
               </p>
@@ -348,10 +448,28 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
               {result.result === 'win' ? '¡Ganaste!' : result.result === 'draw' ? 'Tablas' : 'Ganó Kiko'}
             </h2>
             <p className="mt-1 font-bold text-[#6B6B6B]">{result.reason}</p>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border-2 border-[#E5E5E5] p-2">
+                <p className="text-lg font-extrabold text-[#4B4B4B]">{myMoves}</p>
+                <p className="text-[11px] font-extrabold uppercase text-[#6B6B6B]">Jugadas</p>
+              </div>
+              <div className="rounded-xl border-2 border-[#E5E5E5] p-2">
+                <p className="text-lg font-extrabold text-[#4B4B4B]">{game.taken.w.length}</p>
+                <p className="text-[11px] font-extrabold uppercase text-[#6B6B6B]">Capturas</p>
+              </div>
+              <div className="rounded-xl border-2 border-[#E5E5E5] p-2">
+                <p className="text-lg font-extrabold text-[#4B4B4B]">{hintsUsed}</p>
+                <p className="text-[11px] font-extrabold uppercase text-[#6B6B6B]">Pistas</p>
+              </div>
+            </div>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">
-                <Zap size={18} fill="currentColor" /> +{result.reward.xp} XP
-              </span>
+              {result.resigned ? (
+                <span className="rounded-xl bg-[#F0F0F0] px-3 py-1.5 font-extrabold text-[#6B6B6B]">Sin XP por rendirte</span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">
+                  <Zap size={18} fill="currentColor" /> +{result.reward.xp} XP
+                </span>
+              )}
               {result.reward.gems > 0 && (
                 <span className="rounded-xl bg-[#DDF4FF] px-3 py-1.5 font-extrabold text-[#1899D6]">+{result.reward.gems} 💎</span>
               )}
@@ -370,7 +488,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
             )}
             <div className="mt-6 grid gap-3">
               <Button3D variant="blue" onClick={startReview} disabled={game.sans.length === 0}>
-                Revisar la partida (+5 XP)
+                {result.resigned ? 'Revisar la partida' : 'Revisar la partida (+5 XP)'}
               </Button3D>
               <Button3D onClick={() => onRestart(scenarioId)}>Jugar otra vez</Button3D>
               <Button3D variant="secondary" onClick={onExit}>
@@ -381,18 +499,42 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
         )}
       </Modal>
 
+      <Modal open={!!promo} onClose={() => setPromo(null)}>
+        <div className="text-center">
+          <h2 className="text-2xl font-extrabold text-[#4B4B4B]">¡Tu peón corona!</h2>
+          <p className="mt-1 font-bold text-[#6B6B6B]">¿En qué pieza lo conviertes?</p>
+          <div className="mt-5 grid grid-cols-4 gap-2">
+            {(['q', 'r', 'b', 'n'] as const).map((p) => (
+              <button
+                key={p}
+                onClick={() => {
+                  const m = promo!
+                  setPromo(null)
+                  onMove(m.from, m.to, p)
+                }}
+                className="rounded-2xl border-2 border-b-4 border-[#E5E5E5] py-3 hover:bg-[#F7F7F7]"
+                aria-label={NAME[p]}
+              >
+                <span className="block text-4xl text-[#3C3C3C]">{GLYPH[p].replace('♛', '♕').replace('♜', '♖').replace('♝', '♗').replace('♞', '♘')}</span>
+                <span className="text-xs font-extrabold capitalize text-[#6B6B6B]">{NAME[p]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </Modal>
+
       <Modal open={confirmResign} onClose={() => setConfirmResign(false)}>
         <div className="text-center">
           <p className="text-6xl">🏳️</p>
           <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">¿Te rindes?</h2>
-          <p className="mt-2 font-bold text-[#6B6B6B]">Cuenta como derrota, pero igual ganas XP por jugar.</p>
+          <p className="mt-2 font-bold text-[#6B6B6B]">Cuenta como derrota y <strong>no ganas XP</strong>. ¡Mejor intenta terminarla, aunque pierdas te llevas XP!</p>
           <div className="mt-6 grid gap-3">
             <Button3D onClick={() => setConfirmResign(false)}>Seguir jugando</Button3D>
             <Button3D
               variant="secondary"
               onClick={() => {
                 setConfirmResign(false)
-                end('loss', 'Te rendiste. ¡La próxima será!')
+                end('loss', 'Te rendiste. ¡La próxima será!', true)
               }}
             >
               Rendirme

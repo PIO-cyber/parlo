@@ -231,7 +231,7 @@ interface ProgressApi {
   dismissAchievement: () => void
   markHintTipSeen: () => void
   /** Termina una partida contra Kiko: XP, gemas, pieza del día y ajuste de nivel */
-  finishChessGame: (result: GameResult, scenarioId: string) => GameReward
+  finishChessGame: (result: GameResult, scenarioId: string, resigned?: boolean) => GameReward
   // Herramientas de prueba
   simulateStreakLoss: () => void
   grantPiece: () => string | null
@@ -414,12 +414,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         }),
       newAchievements,
       dismissAchievement: () => setNewAchievements((q) => q.slice(1)),
-      finishChessGame: (result, scenarioId) => {
+      finishChessGame: (result, scenarioId, resigned = false) => {
         const p = ref.current
         const win = result === 'win'
         const firstWinToday = win && dailyOf(p).wins === 0
         const piece = firstWinToday ? nextPiece(p.pieces) : null
-        const xp = GAME_XP + (win ? GAME_WIN_XP : 0)
+        // Rendirse no da XP ni cuenta como partida jugada (para el desafío diario)
+        const xp = resigned ? 0 : GAME_XP + (win ? GAME_WIN_XP : 0)
         const gems = win ? GAME_WIN_GEMS : 0
         // Nivel adaptativo: dos victorias seguidas suben, dos derrotas bajan
         let { level, streak } = p.kiko
@@ -429,7 +430,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         if (streak >= 2 && level < 5) (level++, (streak = 0), (levelChange = 1))
         else if (streak <= -2 && level > 1) (level--, (streak = 0), (levelChange = -1))
         update(() => ({
-          ...bump(gainXp(p, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const))),
+          ...(resigned ? p : bump(gainXp(p, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const)))),
           gems: p.gems + gems,
           pieces: piece ? [...p.pieces, piece.id] : p.pieces,
           kiko: { level, streak },
