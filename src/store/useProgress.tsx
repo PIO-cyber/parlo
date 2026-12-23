@@ -194,11 +194,9 @@ function sanitize(raw: unknown): Partial<Progress> {
   return out as Partial<Progress>
 }
 
-function load(): Progress {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const saved = sanitize(JSON.parse(raw))
+/** Progreso completo a partir de datos guardados (localStorage o código de respaldo), ya validados. */
+function fromSaved(data: unknown): Progress {
+      const saved = sanitize(data)
       // Quien ya usaba la app antes de la bienvenida no tiene que pasar por ella
       const veteran = saved.onboarded === undefined && ((saved.xp ?? 0) > 0 || Object.keys(saved.completed ?? {}).length > 0)
       const base = { ...initialProgress(), ...saved, ...(veteran ? { onboarded: true } : {}) }
@@ -206,7 +204,12 @@ function load(): Progress {
       if (!saved.stats) base.stats = { ...emptyStats(), lessons: Object.keys(base.completed).length }
       if (saved.bestStreak === undefined) base.bestStreak = base.streak
       return checkStreak(regenHearts(base))
-    }
+}
+
+function load(): Progress {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) return fromSaved(JSON.parse(raw))
   } catch {
     /* datos corruptos: empezar de cero */
   }
@@ -256,6 +259,30 @@ interface ProgressApi {
   jumpToLevel: (level: LevelId) => void
   addGems: (n: number) => void
   reset: () => void
+  /** Carga un código de respaldo; false si no es válido */
+  importProgress: (code: string) => boolean
+}
+
+/** Código de respaldo: el progreso en JSON, codificado en base64 (admite tildes y emojis). */
+export function progressToCode(p: Progress): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(p))
+  let bin = ''
+  bytes.forEach((b) => (bin += String.fromCharCode(b)))
+  return btoa(bin)
+}
+
+/** Lee un código de respaldo; null si no es válido. */
+export function progressFromCode(code: string): Progress | null {
+  try {
+    const bin = atob(code.replace(/\s+/g, ''))
+    const data: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))))
+    const s = sanitize(data)
+    // Tiene que parecer un progreso de verdad, no cualquier JSON
+    if (typeof s.xp !== 'number' || !s.completed || typeof s.course !== 'string') return null
+    return fromSaved(data)
+  } catch {
+    return null
+  }
 }
 
 const Ctx = createContext<ProgressApi | null>(null)
@@ -469,6 +496,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       jumpToLevel: (level) => update((p) => completeLevelsBefore(p, level)),
       addGems: (n) => update((p) => ({ ...p, gems: p.gems + n })),
       reset: () => update(() => initialProgress()),
+      importProgress: (code) => {
+        const p = progressFromCode(code)
+        if (!p) return false
+        update(() => p)
+        return true
+      },
     }),
     [progress, update, newAchievements],
   )

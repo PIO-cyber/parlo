@@ -5,6 +5,7 @@ import { sounds } from '../../lib/sounds'
 import { ALL_CHALLENGES_GEMS, dailyOf, FREEZE_COST, MAX_FREEZES, useProgress, xpToday } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
+import { BackupCard } from './BackupCard'
 
 function SectionTitle({ children, aside }: { children: string; aside?: string }) {
   return (
@@ -169,6 +170,9 @@ export function GoalsScreen() {
           )
         })}
       </div>
+
+      <SectionTitle>Respaldo del progreso</SectionTitle>
+      <BackupCard />
     </div>
   )
 }
