@@ -85,6 +85,22 @@ const initialProgress = (): Progress => ({
 export const xpToday = (p: Progress) => (p.today.day === dayKey() ? p.today.xp : 0)
 
 /** Suma XP al total y al contador del día. */
+/** Cualquier práctica del día (lección, repaso, partida, videollamada) mantiene o sube la racha. */
+function touchStreak(p: Progress): { next: Progress; increased: boolean } {
+  const today = dayKey()
+  let streak = p.streak
+  let increased = false
+  if (p.lastActiveDay !== today) {
+    const gap = p.lastActiveDay ? daysBetween(p.lastActiveDay, today) : Infinity
+    streak = gap === 1 && p.streak > 0 ? p.streak + 1 : 1
+    increased = true
+  } else if (streak === 0) {
+    streak = 1
+    increased = true
+  }
+  return { next: { ...p, streak, lastActiveDay: today }, increased }
+}
+
 function gainXp(p: Progress, xp: number): Progress {
   return { ...p, xp: p.xp + xp, today: { day: dayKey(), xp: xpToday(p) + xp } }
 }
@@ -309,16 +325,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const xp = practice ? PRACTICE_XP : 10 + (perfect ? 5 : 0)
 
         // Racha diaria
-        let streak = p.streak
-        let streakIncreased = false
-        if (p.lastActiveDay !== today) {
-          const gap = p.lastActiveDay ? daysBetween(p.lastActiveDay, today) : Infinity
-          streak = gap === 1 && p.streak > 0 ? p.streak + 1 : 1
-          streakIncreased = true
-        } else if (streak === 0) {
-          streak = 1
-          streakIncreased = true
-        }
+        const touched = touchStreak(p)
+        let streak = touched.next.streak
+        const streakIncreased = touched.increased
 
         // Evento de rescate de racha
         let repair = p.repair
@@ -379,12 +388,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         update((p) => ({ ...p, mistakes: [id, ...p.mistakes.filter((m) => m !== id)].slice(0, MAX_MISTAKES) })),
       completeReview: (ids) =>
         update((p) => ({
-          ...bump(gainXp(p, REVIEW_XP), 'reviews'),
+          ...bump(gainXp(touchStreak(p).next, REVIEW_XP), 'reviews'),
           hearts: Math.min(MAX_HEARTS, p.hearts + 1),
           heartsUpdatedAt: p.hearts + 1 >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
           mistakes: p.mistakes.filter((m) => !ids.includes(m)),
         })),
-      recordCall: () => update((p) => bump(p, 'calls')),
+      recordCall: () => update((p) => bump(touchStreak(p).next, 'calls')),
       buyFreeze: () => {
         const p = ref.current
         if (p.gems < FREEZE_COST || p.freezes >= MAX_FREEZES) return false
@@ -435,7 +444,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         if (streak >= 2 && level < 5) (level++, (streak = 0), (levelChange = 1))
         else if (streak <= -2 && level > 1) (level--, (streak = 0), (levelChange = -1))
         update(() => ({
-          ...(resigned ? p : bump(gainXp(p, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const)))),
+          ...(resigned ? p : bump(gainXp(touchStreak(p).next, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const)))),
           gems: p.gems + gems,
           pieces: piece ? [...p.pieces, piece.id] : p.pieces,
           kiko: { level, streak },
