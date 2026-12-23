@@ -3,13 +3,16 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
 import { AccountProvider } from './store/useAccount'
+import { LeagueProvider } from './store/useLeague'
 import { ProgressProvider } from './store/useProgress'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ProgressProvider>
       <AccountProvider>
-        <App />
+        <LeagueProvider>
+          <App />
+        </LeagueProvider>
       </AccountProvider>
     </ProgressProvider>
   </StrictMode>,

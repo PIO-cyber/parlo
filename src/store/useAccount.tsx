@@ -12,6 +12,8 @@ interface AccountApi {
   user: User | null
   /** Sesión iniciada y todavía trayendo el progreso de la nube */
   loading: boolean
+  /** Progreso ya sincronizado con la cuenta */
+  synced: boolean
   status: SyncStatus
   /** Progreso en la nube distinto del de este dispositivo: hay que elegir */
   conflict: { cloud: Progress; local: Progress } | null
@@ -25,9 +27,9 @@ const Ctx = createContext<AccountApi | null>(null)
 
 const redirectTo = () => `${window.location.origin}${import.meta.env.BASE_URL}`
 /** Progreso sin nada que valga la pena guardar (p. ej. un navegador nuevo que aún no pasó la bienvenida) */
-/** Mismo progreso a efectos prácticos (los relojes internos de vidas y racha pueden diferir) */
+/** Mismo progreso a efectos prácticos: mismo XP y mismas lecciones (vidas, racha o premios de logros pueden diferir un poco) */
 const sameProgress = (a: Progress, b: Progress) =>
-  a.xp === b.xp && a.streak === b.streak && a.gems === b.gems && Object.keys(a.completed).length === Object.keys(b.completed).length
+  a.xp === b.xp && Object.keys(a.completed).length === Object.keys(b.completed).length
 const isFresh = (p: Progress) => !p.onboarded || (p.xp === 0 && Object.keys(p.completed).length === 0)
 
 /** Cuenta (Supabase) y sincronización del progreso con la nube. */
@@ -111,6 +113,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       enabled: !!supabase,
       user,
       loading: !!user && !ready && !conflict,
+      synced: !!user && ready,
       status,
       conflict,
       signInWithEmail: async (email) => {

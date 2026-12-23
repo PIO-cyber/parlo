@@ -1,8 +1,9 @@
 import { useAccount } from './store/useAccount'
 import { Avatar } from './components/wardrobe/Avatar'
 import { ConflictModal } from './components/account/ConflictModal'
+import { LeagueScreen } from './components/league/LeagueScreen'
 import { motion } from 'framer-motion'
-import { Home, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
+import { Home, Shield, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { GameScreen, type SavedGame } from './components/chess/GameScreen'
 import { KikoCard } from './components/chess/KikoCard'
@@ -30,13 +31,14 @@ import { shuffle } from './lib/matching'
 import { HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 
-type Tab = 'learn' | 'goals' | 'wardrobe' | 'call'
+type Tab = 'learn' | 'league' | 'goals' | 'wardrobe' | 'call'
 
 const TABS: { id: Tab; label: string; icon: typeof Home }[] = [
   { id: 'learn', label: 'Aprender', icon: Home },
+  { id: 'league', label: 'Liga', icon: Shield },
   { id: 'goals', label: 'Logros', icon: Trophy },
   { id: 'wardrobe', label: 'Armario', icon: Shirt },
-  { id: 'call', label: 'Videollamada', icon: Video },
+  { id: 'call', label: 'Llamada', icon: Video },
 ]
 
 const REVIEW_SIZE = 5
@@ -57,6 +59,8 @@ function buildReview(course: Course, p: Progress): Lesson {
 export default function App() {
   const { progress, refillHearts } = useProgress()
   const account = useAccount()
+  // La liga solo aparece si la app tiene cuentas configuradas
+  const tabs = account.enabled ? TABS : TABS.filter((t) => t.id !== 'league')
   const course = COURSES[progress.course]
   const [tab, setTab] = useState<Tab>('learn')
   const [level, setLevel] = useState<LevelId>('beginner')
@@ -141,6 +145,7 @@ export default function App() {
             />
           </>
         )}
+        {tab === 'league' && <LeagueScreen />}
         {tab === 'goals' && <GoalsScreen />}
         {tab === 'wardrobe' && <Wardrobe />}
         {tab === 'call' && <VideoCall key={course.id} defaultLevel={currentLevel} />}
@@ -153,8 +158,8 @@ export default function App() {
 
       {/* Navegación inferior */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#E5E5E5] bg-white" aria-label="Secciones">
-        <div className="mx-auto grid max-w-xl grid-cols-4">
-          {TABS.map(({ id, label, icon: Icon }) => {
+        <div className={`mx-auto grid max-w-xl ${tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+          {tabs.map(({ id, label, icon: Icon }) => {
             const on = tab === id
             return (
               <button
