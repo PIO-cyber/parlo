@@ -1,3 +1,5 @@
+import { useAccount } from './store/useAccount'
+import { Avatar } from './components/wardrobe/Avatar'
 import { ConflictModal } from './components/account/ConflictModal'
 import { motion } from 'framer-motion'
 import { Home, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
@@ -54,6 +56,7 @@ function buildReview(course: Course, p: Progress): Lesson {
 
 export default function App() {
   const { progress, refillHearts } = useProgress()
+  const account = useAccount()
   const course = COURSES[progress.course]
   const [tab, setTab] = useState<Tab>('learn')
   const [level, setLevel] = useState<LevelId>('beginner')
@@ -85,7 +88,17 @@ export default function App() {
     setActive({ lesson, unit })
   }
 
-  if (!progress.onboarded) return <Onboarding />
+  if (!progress.onboarded) {
+    // Con sesión iniciada, primero se trae el progreso de la cuenta: así no se repite la bienvenida
+    if (account.loading)
+      return (
+        <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-white" role="status">
+          <Avatar size={120} slots={{}} />
+          <p className="text-lg font-extrabold text-[#6B6B6B]">Cargando tu progreso…</p>
+        </div>
+      )
+    return <Onboarding />
+  }
 
   const lessonsAll = course.units.flatMap((u) => u.lessons)
 

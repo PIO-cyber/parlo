@@ -6,6 +6,8 @@ import { askNotificationPermission, notificationsSupported } from '../../lib/rem
 import { sounds } from '../../lib/sounds'
 import { GOALS, useProgress } from '../../store/useProgress'
 import type { CourseId, LevelId } from '../../types'
+import { useAccount } from '../../store/useAccount'
+import { AccountCard } from '../account/AccountCard'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -37,6 +39,8 @@ function Option({ selected, onClick, children }: { selected: boolean; onClick: (
 /** Bienvenida para quien entra por primera vez: curso, nivel y meta diaria. */
 export function Onboarding() {
   const { finishOnboarding, setReminder } = useProgress()
+  const { enabled, user } = useAccount()
+  const [login, setLogin] = useState(false)
   const [remind, setRemind] = useState(false)
   const [remindAt, setRemindAt] = useState('19:00')
   const [step, setStep] = useState(0)
@@ -131,6 +135,24 @@ export function Onboarding() {
                     </span>
                   </Option>
                 ))}
+              {step === 0 && enabled && !user && (
+                <div className="mt-2 text-center">
+                  {login ? (
+                    <div className="text-left">
+                      <AccountCard />
+                    </div>
+                  ) : (
+                    <button onClick={() => setLogin(true)} className="rounded-xl px-3 py-2 font-extrabold text-[#1899D6] hover:bg-[#DDF4FF]">
+                      Ya tengo una cuenta
+                    </button>
+                  )}
+                </div>
+              )}
+              {step === 0 && user && (
+                <p className="mt-2 text-center text-sm font-bold text-[#6B6B6B]">
+                  Entraste como {user.email}. Tu cuenta todavía no tiene progreso: elige un curso para empezar.
+                </p>
+              )}
               {step === 1 && (
                 <p className="text-center text-sm font-bold text-[#6B6B6B]">Puedes cambiar de nivel cuando quieras: todo es gratis.</p>
               )}

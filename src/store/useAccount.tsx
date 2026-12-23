@@ -10,6 +10,8 @@ interface AccountApi {
   /** ¿La app tiene las cuentas configuradas? */
   enabled: boolean
   user: User | null
+  /** Sesión iniciada y todavía trayendo el progreso de la nube */
+  loading: boolean
   status: SyncStatus
   /** Progreso en la nube distinto del de este dispositivo: hay que elegir */
   conflict: { cloud: Progress; local: Progress } | null
@@ -22,7 +24,11 @@ interface AccountApi {
 const Ctx = createContext<AccountApi | null>(null)
 
 const redirectTo = () => `${window.location.origin}${import.meta.env.BASE_URL}`
-const isFresh = (p: Progress) => p.xp === 0 && Object.keys(p.completed).length === 0
+/** Progreso sin nada que valga la pena guardar (p. ej. un navegador nuevo que aún no pasó la bienvenida) */
+/** Mismo progreso a efectos prácticos (los relojes internos de vidas y racha pueden diferir) */
+const sameProgress = (a: Progress, b: Progress) =>
+  a.xp === b.xp && a.streak === b.streak && a.gems === b.gems && Object.keys(a.completed).length === Object.keys(b.completed).length
+const isFresh = (p: Progress) => !p.onboarded || (p.xp === 0 && Object.keys(p.completed).length === 0)
 
 /** Cuenta (Supabase) y sincronización del progreso con la nube. */
 export function AccountProvider({ children }: { children: ReactNode }) {
@@ -52,9 +58,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (error) return setStatus('error')
       const local = progressRef.current
       const cloud = data ? progressFromData(data.data) : null
-      if (!cloud) {
-        await upload(u.id, local) // primera vez: se sube lo de este dispositivo
-      } else if (isFresh(local) || JSON.stringify(cloud) === JSON.stringify(local)) {
+      if (!cloud || !cloud.onboarded) {
+        // La nube no tiene nada útil: se sube lo de este dispositivo (si ya pasó la bienvenida)
+        if (local.onboarded) await upload(u.id, local)
+        else setStatus('idle')
+      } else if (isFresh(local) || sameProgress(cloud, local)) {
         replaceProgress(cloud)
         setStatus('saved')
       } else {
@@ -67,26 +75,33 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     [replaceProgress, upload],
   )
 
+  // Se escucha la sesión una sola vez (cada suscripción nueva repite el aviso de sesión)
+  const pullRef = useRef(pull)
+  pullRef.current = pull
   useEffect(() => {
     if (!supabase) return
+    let lastUser: string | null = null
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       const u = session?.user ?? null
       setUser(u)
       if (!u) {
+        lastUser = null
         setReady(false)
         setStatus('idle')
         setConflict(null)
-      } else if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+      } else if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && lastUser !== u.id) {
+        lastUser = u.id
         // fuera del callback, como recomienda Supabase
-        window.setTimeout(() => void pull(u))
+        window.setTimeout(() => void pullRef.current(u))
       }
     })
     return () => data.subscription.unsubscribe()
-  }, [pull])
+  }, [])
 
   // Guardar en la nube cada cambio (agrupados cada 1,5 s)
   useEffect(() => {
-    if (!user || !ready) return
+    // Un progreso a medias de la bienvenida no se sube: podría tapar el de la cuenta
+    if (!user || !ready || !progress.onboarded) return
     const t = window.setTimeout(() => void upload(user.id, progress), 1500)
     return () => window.clearTimeout(t)
   }, [progress, user, ready, upload])
@@ -95,6 +110,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     () => ({
       enabled: !!supabase,
       user,
+      loading: !!user && !ready && !conflict,
       status,
       conflict,
       signInWithEmail: async (email) => {
@@ -119,7 +135,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         void upload(user.id, chosen)
       },
     }),
-    [user, status, conflict, replaceProgress, upload],
+    [user, ready, status, conflict, replaceProgress, upload],
   )
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
