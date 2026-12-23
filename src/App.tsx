@@ -1,7 +1,8 @@
 import { useAccount } from './store/useAccount'
 import { Avatar } from './components/wardrobe/Avatar'
 import { ConflictModal } from './components/account/ConflictModal'
-import { LeagueScreen } from './components/league/LeagueScreen'
+import { LeagueBanner } from './components/league/LeagueBanner'
+import { LeagueScreen, RolloverModal } from './components/league/LeagueScreen'
 import { motion } from 'framer-motion'
 import { Home, Shield, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
 import { useCallback, useState } from 'react'
@@ -111,6 +112,7 @@ export default function App() {
       <TopBar />
       <AchievementToast onOpen={() => setTab('goals')} />
       <ConflictModal />
+      <RolloverModal />
 
       <main className="mx-auto max-w-xl px-4 pt-6 pb-32">
         {tab === 'learn' && (
@@ -118,6 +120,7 @@ export default function App() {
             <FreezeNotice />
             <StreakRepairBanner />
             <SeasonBanner onOpen={() => setTab('wardrobe')} />
+            <LeagueBanner onOpen={() => setTab('league')} />
             <div className="mb-2 flex items-baseline justify-between">
               <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
                 <CourseFlag course={course.id} decorative /> {course.name}

@@ -1,6 +1,6 @@
 import { Cloud, CloudOff, LogOut, Mail } from 'lucide-react'
-import { useState } from 'react'
-import { googleEnabled } from '../../lib/supabase'
+import { useState, useEffect } from 'react'
+import { checkGoogleEnabled } from '../../lib/supabase'
 import { useAccount } from '../../store/useAccount'
 import { Button3D } from '../ui/Button3D'
 
@@ -14,6 +14,10 @@ const STATUS = {
 
 /** Entrar con correo o Google para guardar el progreso en la nube. */
 export function AccountCard() {
+  const [googleEnabled, setGoogleEnabled] = useState(false)
+  useEffect(() => {
+    void checkGoogleEnabled().then(setGoogleEnabled)
+  }, [])
   const { enabled, user, status, signInWithEmail, signInWithGoogle, signOut } = useAccount()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)

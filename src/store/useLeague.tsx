@@ -26,6 +26,15 @@ export interface Rollover {
   new_tier: number
   position: number
   players: number
+  /** Gemas de premio (calculadas en la app) */
+  gems?: number
+}
+
+/** Premio por el puesto de la semana: subir da más, pero participar siempre da algo */
+export function rolloverGems(r: Rollover): number {
+  if (r.new_tier > r.old_tier) return r.position === 1 ? 60 : 40
+  if (r.new_tier < r.old_tier) return 5
+  return 15
 }
 
 interface LeagueApi {
@@ -45,16 +54,24 @@ export const NICK_RE = /^[A-Za-z0-9_áéíóúÁÉÍÓÚñÑüÜ]{3,20}$/
 /** Liga semanal: apodo, tabla y XP de la semana (se suma en el servidor). */
 export function LeagueProvider({ children }: { children: ReactNode }) {
   const { user, synced } = useAccount()
-  const { progress } = useProgress()
+  const { progress, addGems } = useProgress()
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [board, setBoard] = useState<BoardRow[] | null>(null)
   const [rollover, setRollover] = useState<Rollover | null>(null)
   const prevXp = useRef<number | null>(null)
+  // addGems cambia con cada progreso: con una ref, refresh no se recrea a cada rato
+  const addGemsRef = useRef(addGems)
+  addGemsRef.current = addGems
 
   const refresh = useCallback(async () => {
     if (!supabase || !user) return
     const { data: r } = await supabase.rpc('league_rollover')
-    if (r && (r as Rollover).old_tier !== undefined) setRollover(r as Rollover)
+    if (r && (r as Rollover).old_tier !== undefined) {
+      // El servidor devuelve el cierre una sola vez: el premio también se da una sola vez
+      const gems = rolloverGems(r as Rollover)
+      addGemsRef.current(gems)
+      setRollover({ ...(r as Rollover), gems })
+    }
     const { data: p } = await supabase.from('profiles').select('nickname, tier').eq('user_id', user.id).maybeSingle()
     setProfile(p ?? null)
     if (!p) return setBoard(null)

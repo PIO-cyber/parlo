@@ -8,6 +8,22 @@ import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 import { Avatar } from '../wardrobe/Avatar'
 
+const AVATAR_COLORS = ['#58CC02', '#1CB0F6', '#FF9600', '#CE82FF', '#FF4B4B', '#00CD9C', '#FFC800', '#2B70C9']
+/** Círculo con la inicial del apodo; el color sale del apodo, así cada jugador tiene siempre el mismo */
+function NickAvatar({ nick }: { nick: string }) {
+  let h = 0
+  for (const c of nick) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return (
+    <span
+      aria-hidden
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-black text-white"
+      style={{ backgroundColor: AVATAR_COLORS[h % AVATAR_COLORS.length] }}
+    >
+      {nick[0]?.toUpperCase()}
+    </span>
+  )
+}
+
 const PROMOTE = 3
 const DEMOTE = 3
 const DEMOTE_MIN_PLAYERS = 8
@@ -57,9 +73,40 @@ function NicknameForm({ initial = '', onDone }: { initial?: string; onDone?: () 
 }
 
 /** Liga semanal: tabla de XP de la semana con zonas de ascenso y descenso. */
+/** Resultado de la semana anterior (se muestra en cualquier pestaña) */
+export function RolloverModal() {
+  const { rollover, dismissRollover } = useLeague()
+  return (
+    <>
+      {/* Resultado de la semana anterior */}
+      <Modal open={!!rollover} onClose={dismissRollover}>
+        {rollover && (
+          <div className="text-center">
+            <p className="text-6xl">{TIERS[rollover.new_tier].emoji}</p>
+            <h2 className="mt-2 text-2xl font-extrabold text-[#4B4B4B]">
+              {rollover.new_tier > rollover.old_tier
+                ? `¡Subiste a la liga ${TIERS[rollover.new_tier].name}!`
+                : rollover.new_tier < rollover.old_tier
+                  ? `Bajaste a la liga ${TIERS[rollover.new_tier].name}`
+                  : `Sigues en la liga ${TIERS[rollover.new_tier].name}`}
+            </h2>
+            <p className="mt-1 font-bold text-[#6B6B6B]">
+              La semana pasada quedaste en el puesto {rollover.position} de {rollover.players}.
+            </p>
+            {!!rollover.gems && <p className="mt-3 text-xl font-extrabold text-[#1CB0F6]">+{rollover.gems} 💎</p>}
+            <Button3D full className="mt-5" onClick={dismissRollover}>
+              ¡A por esta semana!
+            </Button3D>
+          </div>
+        )}
+      </Modal>
+    </>
+  )
+}
+
 export function LeagueScreen() {
   const { enabled, user } = useAccount()
-  const { profile, board, rollover, dismissRollover, refresh } = useLeague()
+  const { profile, board, refresh } = useLeague()
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(false)
 
@@ -111,7 +158,11 @@ export function LeagueScreen() {
   const tier = TIERS[profile.tier]
   const rows = board ?? []
   const n = rows.length
-  const meIn = rows.some((r) => r.is_me)
+  const meIdx = rows.findIndex((r) => r.is_me)
+  const meIn = meIdx >= 0
+  const myXp = meIn ? rows[meIdx].xp : 0
+  // Cuánto falta para la zona de ascenso
+  const toPromote = meIn && meIdx >= PROMOTE && rows[PROMOTE - 1] ? rows[PROMOTE - 1].xp - myXp + 1 : 0
 
   return (
     <div>
@@ -152,6 +203,24 @@ export function LeagueScreen() {
         </button>
       </div>
 
+      {meIn && (
+        <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+          <div className="rounded-2xl border-2 border-[#E5E5E5] p-3">
+            <p className="text-2xl font-extrabold text-[#FF9600]">{myXp}</p>
+            <p className="text-xs font-extrabold text-[#6B6B6B] uppercase">XP esta semana</p>
+          </div>
+          <div className="rounded-2xl border-2 border-[#E5E5E5] p-3">
+            <p className="text-2xl font-extrabold text-[#1CB0F6]">#{meIdx + 1}</p>
+            <p className="text-xs font-extrabold text-[#6B6B6B] uppercase">Tu puesto</p>
+          </div>
+          {toPromote > 0 && (
+            <p className="col-span-2 rounded-2xl bg-[#F2FFE8] p-2 font-extrabold text-[#58A700]">
+              Te faltan {toPromote} XP para la zona de ascenso ▲
+            </p>
+          )}
+        </div>
+      )}
+
       {!meIn && (
         <p className="mt-3 rounded-2xl bg-[#FFF5D6] p-3 text-center font-extrabold text-[#A07800]">
           Gana XP esta semana (una lección, un repaso o una partida) para aparecer en la tabla.
@@ -174,6 +243,7 @@ export function LeagueScreen() {
               <span className={`w-7 text-center text-lg font-extrabold ${up ? 'text-[#58A700]' : down ? 'text-[#EA2B2B]' : 'text-[#6B6B6B]'}`}>
                 {pos <= 3 ? ['🥇', '🥈', '🥉'][pos - 1] : pos}
               </span>
+              <NickAvatar nick={r.nickname} />
               <span className={`flex-1 truncate font-extrabold ${r.is_me ? 'text-[#1899D6]' : 'text-[#4B4B4B]'}`}>
                 {r.nickname}
                 {r.is_me && ' (tú)'}
@@ -202,27 +272,6 @@ export function LeagueScreen() {
         <NicknameForm initial={profile.nickname} onDone={() => setEditing(false)} />
       </Modal>
 
-      {/* Resultado de la semana anterior */}
-      <Modal open={!!rollover} onClose={dismissRollover}>
-        {rollover && (
-          <div className="text-center">
-            <p className="text-6xl">{TIERS[rollover.new_tier].emoji}</p>
-            <h2 className="mt-2 text-2xl font-extrabold text-[#4B4B4B]">
-              {rollover.new_tier > rollover.old_tier
-                ? `¡Subiste a la liga ${TIERS[rollover.new_tier].name}!`
-                : rollover.new_tier < rollover.old_tier
-                  ? `Bajaste a la liga ${TIERS[rollover.new_tier].name}`
-                  : `Sigues en la liga ${TIERS[rollover.new_tier].name}`}
-            </h2>
-            <p className="mt-1 font-bold text-[#6B6B6B]">
-              La semana pasada quedaste en el puesto {rollover.position} de {rollover.players}.
-            </p>
-            <Button3D full className="mt-5" onClick={dismissRollover}>
-              ¡A por esta semana!
-            </Button3D>
-          </div>
-        )}
-      </Modal>
     </div>
   )
 }
