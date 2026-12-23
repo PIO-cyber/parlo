@@ -1,5 +1,6 @@
 import { Cloud, CloudOff, LogOut, Mail } from 'lucide-react'
 import { useState } from 'react'
+import { googleEnabled } from '../../lib/supabase'
 import { useAccount } from '../../store/useAccount'
 import { Button3D } from '../ui/Button3D'
 
@@ -69,12 +70,16 @@ export function AccountCard() {
         </p>
       ) : (
         <>
-          <Button3D variant="secondary" size="sm" full onClick={() => void google()} className="mt-3 flex items-center justify-center gap-2">
-            <span className="text-base font-black text-[#4285F4]">G</span> Entrar con Google
-          </Button3D>
-          <p className="my-2 text-center text-xs font-extrabold uppercase text-[#AFAFAF]">o con tu correo</p>
+          {googleEnabled && (
+            <>
+              <Button3D variant="secondary" size="sm" full onClick={() => void google()} className="mt-3 flex items-center justify-center gap-2">
+                <span className="text-base font-black text-[#4285F4]">G</span> Entrar con Google
+              </Button3D>
+              <p className="my-2 text-center text-xs font-extrabold uppercase text-[#AFAFAF]">o con tu correo</p>
+            </>
+          )}
           <form
-            className="flex gap-2"
+            className={`flex gap-2 ${googleEnabled ? '' : 'mt-3'}`}
             onSubmit={(e) => {
               e.preventDefault()
               if (email.includes('@')) void sendLink()
