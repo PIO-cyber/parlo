@@ -68,7 +68,8 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart, onPlayUnit }: 
             key={`${unit.level}-${ui}`}
             data-level={unit.level}
             ref={(el) => {
-              unitRefs.current[unit.level] = el
+              // el selector de nivel lleva a la primera unidad de ese nivel
+              if (course.units.findIndex((u) => u.level === unit.level) === ui) unitRefs.current[unit.level] = el
             }}
           >
             <div

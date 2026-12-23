@@ -1,6 +1,7 @@
 import type { Course } from '../../types'
 import { mc, ord, unit, voz } from '../builders'
 import { enBasics } from './basics'
+import { enBeginner2, enIntermediate2 } from './extra'
 
 // ── 🇬🇧 INGLÉS ──────────────────────────────────────────────────────────────
 export const english: Course = {
@@ -82,6 +83,7 @@ export const english: Course = {
         ],
       },
     ]),
+    enBeginner2,
     unit('en', 'intermediate', 'Vida diaria', 'Rutinas, compras, direcciones y pasado', [
       {
         title: 'Rutina',
@@ -151,6 +153,7 @@ export const english: Course = {
         ],
       },
     ]),
+    enIntermediate2,
     unit('en', 'advanced', 'Inglés avanzado', 'Trabajo, condicionales, phrasal verbs y opiniones', [
       {
         title: 'En el trabajo',
