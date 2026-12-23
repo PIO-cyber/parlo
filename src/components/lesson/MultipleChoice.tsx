@@ -37,6 +37,8 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
   const options = useMemo(() => shuffle(exercise.options), [exercise])
   const { speak } = useSpeak()
   const disabled = status !== 'idle'
+  // Si el audio es la respuesta, se oye solo después de comprobar (en el panel de resultado)
+  const speakText = exercise.speak && exercise.speak !== exercise.answer ? exercise.speak : undefined
 
   // Atajos de teclado: 1, 2, 3, 4 eligen la opción con ese número
   useEffect(() => {
@@ -63,11 +65,11 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
 
       {exercise.display && exercise.code && <CodeBlock code={exercise.display} />}
 
-      {(exercise.speak || (exercise.display && !exercise.code)) && (
+      {(speakText || (exercise.display && !exercise.code)) && (
         <div className="mb-6 flex items-center gap-3">
-          {exercise.speak && (
+          {speakText && (
             <button
-              onClick={() => speak(exercise.speak!, lang)}
+              onClick={() => speak(speakText, lang)}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-b-4 border-[#1899D6] bg-[#1CB0F6] text-white active:translate-y-1 active:border-b-0"
               aria-label="Escuchar"
             >

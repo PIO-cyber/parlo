@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
-import { CheckCircle2, XCircle } from 'lucide-react'
-import { useState } from 'react'
+import { CheckCircle2, Volume2, XCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSpeak } from '../../hooks/useSpeak'
 import { Button3D } from '../ui/Button3D'
 import { HintText } from './HintText'
 
@@ -12,9 +13,16 @@ interface Props {
   /** Por qué la respuesta correcta es esa (solo se muestra al fallar) */
   explanation?: string
   onContinue: () => void
+  /** Pronunciación de la respuesta: se reproduce al aparecer el panel */
+  speak?: { text: string; lang: string }
 }
 
-export function FeedbackPanel({ status, correctText, explanation, onContinue }: Props) {
+export function FeedbackPanel({ status, correctText, explanation, onContinue, speak: say }: Props) {
+  const { speak } = useSpeak()
+  useEffect(() => {
+    if (say) speak(say.text, say.lang)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const ok = status === 'correct'
   const [praise] = useState(() => PRAISE[Math.floor(Math.random() * PRAISE.length)])
   const title = ok ? praise : 'Respuesta correcta:'
@@ -31,7 +39,19 @@ export function FeedbackPanel({ status, correctText, explanation, onContinue }: 
             {ok ? <CheckCircle2 size={38} strokeWidth={3} /> : <XCircle size={38} strokeWidth={3} />}
           </div>
           <div>
-            <p className={`text-2xl font-extrabold ${ok ? 'text-[#58A700]' : 'text-[#EA2B2B]'}`}>{title}</p>
+            <p className={`flex items-center gap-2 text-2xl font-extrabold ${ok ? 'text-[#58A700]' : 'text-[#EA2B2B]'}`}>
+              {title}
+              {say && (
+                <button
+                  onClick={() => speak(say.text, say.lang)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl bg-white ${ok ? 'text-[#58A700]' : 'text-[#EA2B2B]'}`}
+                  aria-label={`Escuchar «${say.text}»`}
+                  title="Escuchar"
+                >
+                  <Volume2 size={20} strokeWidth={2.5} />
+                </button>
+              )}
+            </p>
             {!ok && (
               <p className="font-bold text-[#EA2B2B]">
                 <HintText text={correctText} />

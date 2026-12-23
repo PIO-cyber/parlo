@@ -309,7 +309,14 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
             </div>
           </div>
         ) : (
-          <FeedbackPanel key={pos} status={status} correctText={correctText(ex)} explanation={ex.why} onContinue={advance} />
+          <FeedbackPanel
+            key={pos}
+            status={status}
+            correctText={correctText(ex)}
+            explanation={ex.why}
+            onContinue={advance}
+            speak={ex.kind === 'choice' && ex.speak && ex.speak === ex.answer ? { text: ex.speak, lang: course.speechLang } : undefined}
+          />
         )}
       </div>
 
