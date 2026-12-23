@@ -39,6 +39,14 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           <stop offset="0" stopColor="#9BE15D" />
           <stop offset="1" stopColor="#3FA34D" />
         </linearGradient>
+        <radialGradient id={`fur-${uid}`} cx="0.5" cy="0.35" r="0.75">
+          <stop offset="0" stopColor="#FFAE52" />
+          <stop offset="1" stopColor="#F07A12" />
+        </radialGradient>
+        <linearGradient id={`muzzle-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="1" stopColor="#FFEBD6" />
+        </linearGradient>
         <radialGradient id={`space-${uid}`} cx="0.3" cy="0.3" r="0.9">
           <stop offset="0" stopColor="#3B2F8F" />
           <stop offset="1" stopColor="#0B0E2A" />
@@ -93,6 +101,20 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           </g>
         )}
 
+        {/* ── Cola (se mueve) ── */}
+        <motion.g
+          style={{ transformBox: 'view-box', transformOrigin: '140px 196px' }}
+          animate={{ rotate: [-6, 6, -6] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <path d="M138 198 C160 184 186 156 178 124 C174 108 160 108 162 124 C165 146 148 170 128 186 Z" fill={`url(#fur-${uid})`} />
+          <path d="M178 124 C174 108 160 108 162 124 C167 119 173 119 178 124 Z" fill="#FFF8EE" />
+        </motion.g>
+
+        {/* ── Cuello con pelo blanco ── */}
+        <ellipse cx="100" cy="134" rx="30" ry="24" fill={`url(#fur-${uid})`} />
+        <path d="M84 120 C88 138 112 138 116 120 C110 128 90 128 84 120 Z" fill="#FFF8EE" />
+
         {/* ── Cuerpo / camiseta ── */}
         {shirt === 'explorer' ? (
           <g>
@@ -131,55 +153,101 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           </g>
         )}
 
-        {/* ── Cabeza de Kiko ── */}
-        <g>
-          <polygon points="56,64 62,16 94,48" fill="#F7931E" />
-          <polygon points="64,56 66,30 85,48" fill="#FFB38A" />
-          <polygon points="144,64 138,16 106,48" fill="#F7931E" />
-          <polygon points="136,56 134,30 115,48" fill="#FFB38A" />
-          <ellipse cx="100" cy="82" rx="47" ry="41" fill="#F7931E" />
-          <ellipse cx="70" cy="98" rx="16" ry="11" fill="#FFF5E8" />
-          <ellipse cx="130" cy="98" rx="16" ry="11" fill="#FFF5E8" />
-          <ellipse cx="100" cy="102" rx="27" ry="19" fill="#FFF5E8" />
-          <circle cx="72" cy="91" r="5" fill="#FF8FA3" opacity="0.5" />
-          <circle cx="128" cy="91" r="5" fill="#FF8FA3" opacity="0.5" />
+        {/* ── Cabeza de Kiko (se balancea un poco, junto con el casco) ── */}
+        <motion.g
+          style={{ transformBox: 'view-box', transformOrigin: '100px 130px' }}
+          animate={{ rotate: [-2, 2, -2] }}
+          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {/* orejas (la derecha es la izquierda en espejo) */}
+          {[false, true].map((mirror) => (
+            <g key={String(mirror)} transform={mirror ? 'translate(200 0) scale(-1 1)' : undefined}>
+              <path d="M56 72 C48 50 50 26 62 12 C76 20 92 36 98 52 Z" fill={`url(#fur-${uid})`} />
+              <path d="M63 60 C59 46 60 32 66 23 C75 31 85 42 89 51 Z" fill="#FFD9C2" />
+              <path d="M62 12 C57 18 54 25 53 32 C58 25 65 20 72 18 Z" fill="#7A3E12" opacity="0.85" />
+            </g>
+          ))}
 
-          {/* ojos con parpadeo */}
+          {/* cara */}
+          <ellipse cx="100" cy="84" rx="48" ry="41" fill={`url(#fur-${uid})`} />
+          {/* mechones de las mejillas */}
+          {[false, true].map((mirror) => (
+            <path
+              key={String(mirror)}
+              transform={mirror ? 'translate(200 0) scale(-1 1)' : undefined}
+              d="M56 88 C48 96 44 104 42 112 C50 108 54 110 58 114 C60 108 64 104 70 102 Z"
+              fill={`url(#fur-${uid})`}
+            />
+          ))}
+          {/* mancha clara en la frente */}
+          <path d="M100 46 C93 58 93 72 100 80 C107 72 107 58 100 46 Z" fill="#FFC27A" opacity="0.55" />
+          {/* hocico blanco */}
+          <path
+            d="M100 80 C86 80 66 89 58 102 C70 118 86 125 100 125 C114 125 130 118 142 102 C134 89 114 80 100 80 Z"
+            fill={`url(#muzzle-${uid})`}
+          />
+          {/* mejillas sonrosadas */}
+          <ellipse cx="69" cy="98" rx="7.5" ry="4.5" fill="#FF8FA3" opacity="0.55" />
+          <ellipse cx="131" cy="98" rx="7.5" ry="4.5" fill="#FF8FA3" opacity="0.55" />
+
+          {/* cejas */}
+          <g stroke="#B85A10" strokeWidth="3" strokeLinecap="round" fill="none">
+            {listening ? (
+              <>
+                <path d="M73 63 L90 66" />
+                <path d="M127 63 L110 66" />
+              </>
+            ) : (
+              <>
+                <path d="M74 64 Q82 59 90 63" />
+                <path d="M126 64 Q118 59 110 63" />
+              </>
+            )}
+          </g>
+
+          {/* ojos grandes y brillantes, con parpadeo */}
           <motion.g
             style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
             animate={{ scaleY: [1, 1, 0.1, 1] }}
             transition={{ duration: 4, times: [0, 0.92, 0.96, 1], repeat: Infinity }}
           >
-            <ellipse cx="82" cy="76" rx="6.5" ry="7.5" fill="#3C3C3C" />
-            <ellipse cx="118" cy="76" rx="6.5" ry="7.5" fill="#3C3C3C" />
-            <circle cx="84.5" cy="73" r="2.4" fill="white" />
-            <circle cx="120.5" cy="73" r="2.4" fill="white" />
+            <ellipse cx="82" cy="78" rx="7.5" ry="9" fill="#2B2B2B" />
+            <ellipse cx="118" cy="78" rx="7.5" ry="9" fill="#2B2B2B" />
+            <circle cx="85" cy="74" r="3" fill="white" />
+            <circle cx="121" cy="74" r="3" fill="white" />
+            <circle cx="79.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
+            <circle cx="115.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
           </motion.g>
-          {listening && (
-            <g stroke="#3C3C3C" strokeWidth="3" strokeLinecap="round">
-              <path d="M74 62 L90 64" />
-              <path d="M126 62 L110 64" />
-            </g>
-          )}
 
-          <ellipse cx="100" cy="93" rx="6.5" ry="4.5" fill="#3C3C3C" />
+          {/* nariz */}
+          <path d="M92.5 92 Q100 87.5 107.5 92 Q104.5 99.5 100 100.5 Q95.5 99.5 92.5 92 Z" fill="#2B2B2B" />
+          <ellipse cx="97.5" cy="91.5" rx="2.4" ry="1.2" fill="white" opacity="0.7" />
 
           {/* boca: se anima al hablar */}
           {speaking ? (
-            <motion.ellipse
-              cx="100"
-              cy="106"
-              rx="7"
-              fill="#7A1F2B"
-              animate={{ ry: [2, 6.5, 3, 7, 2.5, 5, 2] }}
-              transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
-            />
+            <g>
+              <motion.ellipse
+                cx="100"
+                cy="109"
+                rx="7"
+                fill="#7A1F2B"
+                animate={{ ry: [2, 6.5, 3, 7, 2.5, 5, 2] }}
+                transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <ellipse cx="100" cy="112" rx="4" ry="2" fill="#FF7A90" />
+            </g>
           ) : (
-            <path d="M89 103 Q100 113 111 103" fill="none" stroke="#3C3C3C" strokeWidth="3" strokeLinecap="round" />
+            <path
+              d="M100 100.5 L100 104 M90 104 Q95 110 100 104 Q105 110 110 104"
+              fill="none"
+              stroke="#2B2B2B"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           )}
-        </g>
 
-        {/* ── Casco ── */}
+          {/* ── Casco ── */}
         {helmet === 'explorer' && (
           <g>
             <path d="M56 50 Q100 -4 144 50 Z" fill="#E8C98E" />
@@ -193,6 +261,8 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             <path d="M58 60 Q66 34 92 26" fill="none" stroke="white" strokeWidth="6" strokeLinecap="round" opacity="0.7" />
           </g>
         )}
+        </motion.g>
+
       </g>
 
       {/* ── Accesorio flotante (planeta) ── */}

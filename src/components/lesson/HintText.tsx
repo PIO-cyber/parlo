@@ -2,9 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Volume2 } from 'lucide-react'
 import { useContext, useEffect, useId, useState } from 'react'
 import { COURSES } from '../../data/course'
-import { lookup, lookupPhrase } from '../../data/glossary'
+import { glossaryKey, lookup, lookupPhrase } from '../../data/glossary'
 import { useSpeak } from '../../hooks/useSpeak'
-import { HintAnswers, meaningReveals } from '../../lib/hints'
+import { HintAnswers, meaningReveals, NewWords } from '../../lib/hints'
 import { useProgress } from '../../store/useProgress'
 
 interface Props {
@@ -19,6 +19,8 @@ interface Open {
   /** Frase hecha que contiene la palabra (se muestra primero) */
   phrase?: { text: string; meaning: string }
   meaning?: string
+  /** Palabra que se enseña por primera vez */
+  isNew: boolean
   x: number
   bottom: number
 }
@@ -33,6 +35,7 @@ export function HintText({ text, quotedOnly = false }: Props) {
   const { progress, markHintTipSeen } = useProgress()
   const course = COURSES[progress.course]
   const answers = useContext(HintAnswers)
+  const newWords = useContext(NewWords)
   const { speak } = useSpeak()
   const tooltipId = useId()
   const [open, setOpen] = useState<Open | null>(null)
@@ -91,6 +94,7 @@ export function HintText({ text, quotedOnly = false }: Props) {
           if (!meaning && !phrase) return <span key={key++}>{part}</span>
           const k = key++
           const isOpen = open?.key === k
+          const isNew = newWords.has(glossaryKey(part))
           return (
             <button
               key={k}
@@ -102,12 +106,14 @@ export function HintText({ text, quotedOnly = false }: Props) {
                 closeOthers?.()
                 closeOthers = () => setOpen(null)
                 markHintTipSeen()
-                setOpen({ key: k, word: part, phrase, meaning, x: r.left + r.width / 2, bottom: r.bottom })
+                setOpen({ key: k, word: part, phrase, meaning, isNew, x: r.left + r.width / 2, bottom: r.bottom })
               }}
-              className={`cursor-help rounded-sm underline decoration-[#8A8A8A] decoration-dotted decoration-2 underline-offset-4 hover:bg-[#DDF4FF] hover:decoration-[#1CB0F6] ${
-                progress.hintTipSeen ? '' : 'animate-pulse bg-[#DDF4FF]'
-              }`}
-              aria-label={`${part}, ver traducción`}
+              className={`cursor-help rounded-md underline decoration-2 underline-offset-4 ${
+                isNew
+                  ? 'bg-[#F6EBFF] px-0.5 text-[#9B51E0] decoration-[#CE82FF] decoration-solid hover:bg-[#EBD5FF]'
+                  : 'decoration-[#8A8A8A] decoration-dotted hover:bg-[#DDF4FF] hover:decoration-[#1CB0F6]'
+              } ${progress.hintTipSeen ? '' : 'animate-pulse'} ${!progress.hintTipSeen && !isNew ? 'bg-[#DDF4FF]' : ''}`}
+              aria-label={`${part}${isNew ? ', palabra nueva' : ''}, ver traducción`}
               aria-expanded={isOpen}
               aria-describedby={isOpen ? tooltipId : undefined}
             >
@@ -126,9 +132,14 @@ export function HintText({ text, quotedOnly = false }: Props) {
             exit={{ opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
             // Siempre debajo de la palabra para no tapar el enunciado
-            className="fixed z-[90] block w-max max-w-[260px] -translate-x-1/2 rounded-2xl border-2 border-[#E5E5E5] bg-white px-3 py-2 text-left text-base font-bold normal-case text-[#4B4B4B] shadow-lg"
+            className={`fixed z-[90] block w-max max-w-[260px] -translate-x-1/2 rounded-2xl border-2 ${open.isNew ? 'border-[#CE82FF]' : 'border-[#E5E5E5]'} bg-white px-3 py-2 text-left text-base font-bold normal-case text-[#4B4B4B] shadow-lg`}
             style={{ left: Math.min(Math.max(open.x, 140), window.innerWidth - 140), top: open.bottom + 8 }}
           >
+            {open.isNew && (
+              <span className="mb-1 inline-block rounded-md bg-[#9B51E0] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                ✨ Palabra nueva
+              </span>
+            )}
             {open.phrase && (
               <span className="mb-1 block">
                 <span className="block text-sm font-extrabold text-[#1899D6]">{open.phrase.text}</span>

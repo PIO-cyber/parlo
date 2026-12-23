@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, Heart, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { wordsWithHints } from '../../data/glossary'
-import { HintAnswers, meaningReveals, wordInAnswers } from '../../lib/hints'
+import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
 import { matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
@@ -31,23 +31,6 @@ function isCorrect(ex: Exercise, pending: string[]): boolean {
       return ex.answer.includes(pending[0])
     case 'match':
       return pending[0] === 'done'
-  }
-}
-
-/** Textos de un ejercicio donde buscar palabras con pista. En alemán, del enunciado en español solo cuenta lo que va entre «». */
-function hintTexts(ex: Exercise, code: boolean): string[] {
-  const prompt = code ? [ex.prompt] : (ex.prompt.match(/«[^»]*»/g) ?? [])
-  switch (ex.kind) {
-    case 'choice':
-      return [...prompt, ...(ex.display && (code || !ex.code) ? [ex.display] : []), ...(code ? ex.options : [ex.answer, ...ex.options.filter((o) => !/[¿?áéíóúñ]/.test(o))])]
-    case 'order':
-      return [...prompt, ...(code ? [ex.display] : []), ...ex.answer]
-    case 'voice':
-      return [ex.hint]
-    case 'board':
-      return [ex.prompt]
-    case 'match':
-      return []
   }
 }
 
@@ -112,6 +95,8 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const lessonWords = wordsWithHints(progress.course, lesson.exercises.flatMap((e) => hintTexts(e, !course.hintsQuotedOnly)))
 
   const ex = queue[pos]
+  // Palabras que el curso enseña por primera vez en esta lección
+  const newWords = useMemo(() => (review ? new Set<string>() : newWordsOf(progress.course, lesson.id)), [review, progress.course, lesson.id])
   // Mientras se responde, ni las pistas ni la lista revelan la respuesta
   const hidden = status === 'idle' ? answersOf(ex) : []
   const visibleWords = lessonWords.filter((w) => !meaningReveals(w.meaning, hidden) && !wordInAnswers(w.word, hidden))
@@ -282,6 +267,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               </button>
             </div>
           )}
+          <NewWords.Provider value={newWords}>
           <HintAnswers.Provider value={hidden}>
           <AnimatePresence mode="wait">
             <motion.div
@@ -322,6 +308,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
             </motion.div>
           </AnimatePresence>
           </HintAnswers.Provider>
+          </NewWords.Provider>
         </div>
       </main>
 

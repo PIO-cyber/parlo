@@ -1,4 +1,7 @@
 import { createContext } from 'react'
+import { COURSES } from '../data/course'
+import { glossaryKey, wordsWithHints } from '../data/glossary'
+import type { CourseId, Exercise } from '../types'
 import { normalize } from './matching'
 
 /** Respuestas del ejercicio en pantalla: las pistas no deben revelarlas. Vacío = sin restricción. */
@@ -17,4 +20,50 @@ export function meaningReveals(meaning: string, answers: string[]): boolean {
 export function wordInAnswers(word: string, answers: string[]): boolean {
   const w = normalize(word)
   return w.length > 0 && answers.some((a) => normalize(a).split(' ').includes(w))
+}
+
+/** Textos de un ejercicio donde buscar palabras con pista. En alemán, del enunciado en español solo cuenta lo que va entre «». */
+export function hintTexts(ex: Exercise, code: boolean): string[] {
+  const prompt = code ? [ex.prompt] : (ex.prompt.match(/«[^»]*»/g) ?? [])
+  switch (ex.kind) {
+    case 'choice':
+      return [...prompt, ...(ex.display && (code || !ex.code) ? [ex.display] : []), ...(code ? ex.options : [ex.answer, ...ex.options.filter((o) => !/[¿?áéíóúñ]/.test(o))])]
+    case 'order':
+      return [...prompt, ...(code ? [ex.display] : []), ...ex.answer]
+    case 'voice':
+      return [ex.hint]
+    case 'board':
+      return [ex.prompt]
+    case 'match':
+      return []
+  }
+}
+
+
+/** Textos que se ven subrayados en pantalla: el enunciado (en idiomas, lo que va entre «») y el texto que lo acompaña. */
+function shownTexts(ex: Exercise, code: boolean): string[] {
+  const prompt = code ? [ex.prompt] : (ex.prompt.match(/«[^»]*»/g) ?? [])
+  return ex.kind === 'choice' && ex.display ? [...prompt, ex.display] : prompt
+}
+
+/** Palabras nuevas de la lección en pantalla (claves del glosario): se marcan en morado. */
+export const NewWords = createContext<Set<string>>(new Set())
+
+const firstSeen = new Map<CourseId, Map<string, string>>()
+
+/** Palabras con pista que aparecen por primera vez en esta lección (en el orden del curso). */
+export function newWordsOf(course: CourseId, lessonId: string): Set<string> {
+  let map = firstSeen.get(course)
+  if (!map) {
+    map = new Map()
+    const c = COURSES[course]
+    for (const u of c.units)
+      for (const l of u.lessons)
+        for (const w of wordsWithHints(course, l.exercises.flatMap((e) => shownTexts(e, !c.hintsQuotedOnly)))) {
+          const k = glossaryKey(w.word)
+          if (!map.has(k)) map.set(k, l.id)
+        }
+    firstSeen.set(course, map)
+  }
+  return new Set([...map].filter(([, id]) => id === lessonId).map(([k]) => k))
 }
