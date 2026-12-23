@@ -40,6 +40,12 @@ export type Exercise = ExerciseBase &
       answer: string[]
     }
   | {
+      kind: 'match'
+      prompt: string
+      /** Parejas [palabra, significado] */
+      pairs: [string, string][]
+    }
+  | {
       kind: 'voice'
       prompt: string
       emoji: string

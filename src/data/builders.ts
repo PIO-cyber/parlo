@@ -34,6 +34,13 @@ export const voz = (emoji: string, concept: string, answers: string[], hint: str
   hint,
 })
 
+/** Emparejar palabras con su significado */
+export const match = (pairs: [string, string][], prompt = 'Empareja cada palabra con su significado'): Exercise => ({
+  kind: 'match',
+  prompt,
+  pairs,
+})
+
 /** Ejercicio con tablero de ajedrez */
 export const tab = (prompt: string, fen: string, mode: 'square' | 'move', answer: string[], why?: string): Exercise => ({
   kind: 'board',

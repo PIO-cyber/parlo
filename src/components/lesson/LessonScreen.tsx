@@ -14,6 +14,7 @@ import { ProgressBar } from '../ui/ProgressBar'
 import { ChessBoard } from './ChessBoard'
 import { FeedbackPanel } from './FeedbackPanel'
 import { LessonSummary } from './LessonSummary'
+import { MatchPairs } from './MatchPairs'
 import { MultipleChoice } from './MultipleChoice'
 import { VoiceFlashcard } from './VoiceFlashcard'
 import { WordOrder } from './WordOrder'
@@ -28,6 +29,8 @@ function isCorrect(ex: Exercise, pending: string[]): boolean {
       return matchesSpoken(pending, ex.answers)
     case 'board':
       return ex.answer.includes(pending[0])
+    case 'match':
+      return pending[0] === 'done'
   }
 }
 
@@ -43,6 +46,8 @@ function hintTexts(ex: Exercise, code: boolean): string[] {
       return [ex.hint]
     case 'board':
       return [ex.prompt]
+    case 'match':
+      return []
   }
 }
 
@@ -57,6 +62,8 @@ function answersOf(ex: Exercise): string[] {
       return [...ex.answers, ex.hint]
     case 'board':
       return []
+    case 'match':
+      return ex.pairs.flat()
   }
 }
 
@@ -70,6 +77,8 @@ function correctText(ex: Exercise): string {
       return ex.hint
     case 'board':
       return ex.mode === 'square' ? `Casilla ${ex.answer[0]}` : `${ex.answer[0].slice(0, 2)} → ${ex.answer[0].slice(2)}`
+    case 'match':
+      return ex.pairs.map(([a, b]) => `${a} = ${b}`).join(' · ')
   }
 }
 
@@ -124,6 +133,21 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
       setStatus('wrong')
     }
   }, [ex, pending, status, loseHeart, review, recordMistake])
+
+  // Emparejar: cada pareja equivocada cuesta una vida; al terminar se comprueba solo
+  const matchMistake = useCallback(() => {
+    sounds.wrong()
+    setMistakes((m) => m + 1)
+    setAttempts((n) => n + 1)
+    if (ex.id) recordMistake(ex.id)
+    if (review) return
+    loseHeart()
+    if (progress.hearts - 1 <= 0) setOutOfHearts(true)
+  }, [ex, review, loseHeart, recordMistake, progress.hearts])
+
+  useEffect(() => {
+    if (ex.kind === 'match' && pending?.[0] === 'done' && status === 'idle') check()
+  }, [ex, pending, status, check])
 
   const goNext = useCallback(() => {
     const next = pos + 1
@@ -281,6 +305,9 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               )}
               {ex.kind === 'board' && (
                 <ChessBoard exercise={ex} disabled={status !== 'idle'} onChange={(a) => setPending(a ? [a] : null)} />
+              )}
+              {ex.kind === 'match' && (
+                <MatchPairs exercise={ex} lang={course.speechLang} onMistake={matchMistake} onDone={() => setPending(['done'])} />
               )}
               {ex.kind === 'voice' && (
                 <VoiceFlashcard

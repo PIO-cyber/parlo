@@ -1,5 +1,5 @@
 // ── 🌱 «Lo más básico»: la primera unidad de cada curso, para quien empieza de cero ──
-import { mc, ord, START_FEN, tab, unit } from '../builders'
+import { match, mc, ord, START_FEN, tab, unit } from '../builders'
 
 const SUB = 'Para empezar desde cero, sin saber nada'
 
@@ -13,6 +13,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué significa «Yes»?', ['Sí', 'No', 'Hola', 'Gracias'], 'Sí', { display: 'Yes', speak: 'Yes' }),
       mc('¿Qué significa «Hi»?', ['Hola', 'Adiós', 'Perdón', 'Casa'], 'Hola', { display: 'Hi', speak: 'Hi', why: '«Hi» es una forma corta y amistosa de decir hola.' }),
       ord('Traduce: «Hola, adiós»', 'Hola, adiós', 'Hello goodbye', ['yes', 'no']),
+      match([['Hello', 'Hola'], ['Goodbye', 'Adiós'], ['Yes', 'Sí'], ['No', 'No']]),
     ],
   },
   {
@@ -24,6 +25,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué significa «Sorry»?', ['Perdón', 'Gracias', 'Hola', 'Sí'], 'Perdón', { display: 'Sorry', speak: 'Sorry' }),
       mc('¿Qué significa «No»?', ['No', 'Sí', 'Agua', 'Perro'], 'No', { display: 'No', speak: 'No', why: '¡Esta es fácil! «No» se escribe igual en inglés.' }),
       ord('Traduce: «Sí, por favor»', 'Sí, por favor', 'Yes please', ['no', 'hello']),
+      match([['Thank you', 'Gracias'], ['Please', 'Por favor'], ['Sorry', 'Perdón'], ['Yes', 'Sí']]),
     ],
   },
   {
@@ -35,6 +37,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
       mc('¿Cómo se dice 🐱 «gato»?', ['cat', 'dog', 'car', 'house'], 'cat', { speak: 'cat' }),
       mc('¿Qué es «water»?', ['💧 Agua', '🏠 Casa', '🐶 Perro', '🍎 Manzana'], '💧 Agua', { display: 'water', speak: 'water' }),
       mc('¿Qué es «house»?', ['🏠 Casa', '🐱 Gato', '💧 Agua', '📖 Libro'], '🏠 Casa', { display: 'house', speak: 'house' }),
+      match([['apple', 'manzana'], ['dog', 'perro'], ['cat', 'gato'], ['water', 'agua']]),
     ],
   },
   {
@@ -46,6 +49,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué color es «green»?', ['🟢 Verde', '🔴 Rojo', '🟡 Amarillo', '⚫ Negro'], '🟢 Verde', { display: 'green', speak: 'green' }),
       mc('¿Qué color es «yellow»?', ['🟡 Amarillo', '🔵 Azul', '🟢 Verde', '🔴 Rojo'], '🟡 Amarillo', { display: 'yellow', speak: 'yellow' }),
       mc('¿Cómo se dice ⚫ «negro»?', ['black', 'green', 'red', 'blue'], 'black', { speak: 'black' }),
+      match([['red', 'rojo'], ['blue', 'azul'], ['green', 'verde'], ['yellow', 'amarillo']]),
     ],
   },
   {
@@ -57,6 +61,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué número es «three»?', ['3', '2', '5', '4'], '3', { display: 'three', speak: 'three' }),
       mc('¿Qué número es «four»?', ['4', '1', '3', '5'], '4', { display: 'four', speak: 'four' }),
       mc('¿Cómo se dice 5️⃣ «cinco»?', ['five', 'four', 'two', 'one'], 'five', { speak: 'five' }),
+      match([['one', 'uno'], ['two', 'dos'], ['three', 'tres'], ['four', 'cuatro']]),
     ],
   },
   {
@@ -68,6 +73,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué significa «brother»?', ['👦 Hermano', '👧 Hermana', '👨 Padre', '🧑 Amigo'], '👦 Hermano', { display: 'brother', speak: 'brother' }),
       mc('¿Qué significa «sister»?', ['👧 Hermana', '👩 Madre', '👦 Hermano', '🧑 Amigo'], '👧 Hermana', { display: 'sister', speak: 'sister' }),
       mc('¿Cómo se dice 🧑 «amigo»?', ['friend', 'brother', 'father', 'mother'], 'friend', { speak: 'friend' }),
+      match([['mother', 'madre'], ['father', 'padre'], ['brother', 'hermano'], ['sister', 'hermana']]),
     ],
   },
 ], 'basics')
@@ -82,6 +88,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué significa «Ja»?', ['Sí', 'No', 'Hola', 'Gracias'], 'Sí', { display: 'Ja', speak: 'Ja', why: '«Ja» se pronuncia «ia» y significa sí.' }),
       mc('¿Qué significa «Nein»?', ['No', 'Sí', 'Adiós', 'Casa'], 'No', { display: 'Nein', speak: 'Nein' }),
       ord('Traduce: «Hola, adiós»', 'Hola, adiós', 'Hallo Tschüss', ['Ja', 'Nein']),
+      match([['Hallo', 'Hola'], ['Tschüss', 'Adiós'], ['Ja', 'Sí'], ['Nein', 'No']]),
     ],
   },
   {
@@ -93,6 +100,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué significa «Entschuldigung»?', ['Perdón', 'Gracias', 'Hola', 'Sí'], 'Perdón', { display: 'Entschuldigung', speak: 'Entschuldigung' }),
       mc('Alguien te dice «Danke». ¿Qué respondes («de nada»)?', ['Bitte', 'Nein', 'Tschüss', 'Hallo'], 'Bitte', { why: '«Bitte» sirve para «por favor» y también para «de nada».' }),
       ord('Traduce: «Sí, por favor»', 'Sí, por favor', 'Ja bitte', ['Nein', 'Danke']),
+      match([['Danke', 'Gracias'], ['Bitte', 'Por favor'], ['Entschuldigung', 'Perdón'], ['Ja', 'Sí']]),
     ],
   },
   {
@@ -104,6 +112,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
       mc('¿Cómo se dice 🐱 «gato»?', ['Katze', 'Hund', 'Auto', 'Haus'], 'Katze', { speak: 'Katze' }),
       mc('¿Qué es «Wasser»?', ['💧 Agua', '🏠 Casa', '🐶 Perro', '🍎 Manzana'], '💧 Agua', { display: 'Wasser', speak: 'Wasser' }),
       mc('¿Qué es «Haus»?', ['🏠 Casa', '🐱 Gato', '💧 Agua', '📖 Libro'], '🏠 Casa', { display: 'Haus', speak: 'Haus', why: 'En alemán los sustantivos se escriben con mayúscula: das Haus.' }),
+      match([['Apfel', 'manzana'], ['Hund', 'perro'], ['Katze', 'gato'], ['Wasser', 'agua']]),
     ],
   },
   {
@@ -115,6 +124,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué color es «grün»?', ['🟢 Verde', '🔴 Rojo', '🟡 Amarillo', '⚫ Negro'], '🟢 Verde', { display: 'grün', speak: 'grün' }),
       mc('¿Qué color es «gelb»?', ['🟡 Amarillo', '🔵 Azul', '🟢 Verde', '🔴 Rojo'], '🟡 Amarillo', { display: 'gelb', speak: 'gelb' }),
       mc('¿Cómo se dice ⚫ «negro»?', ['schwarz', 'grün', 'rot', 'blau'], 'schwarz', { speak: 'schwarz' }),
+      match([['rot', 'rojo'], ['blau', 'azul'], ['grün', 'verde'], ['gelb', 'amarillo']]),
     ],
   },
   {
@@ -126,6 +136,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué número es «drei»?', ['3', '2', '5', '4'], '3', { display: 'drei', speak: 'drei' }),
       mc('¿Qué número es «vier»?', ['4', '1', '3', '5'], '4', { display: 'vier', speak: 'vier' }),
       mc('¿Cómo se dice 5️⃣ «cinco»?', ['fünf', 'vier', 'zwei', 'eins'], 'fünf', { speak: 'fünf' }),
+      match([['eins', 'uno'], ['zwei', 'dos'], ['drei', 'tres'], ['vier', 'cuatro']]),
     ],
   },
   {
@@ -137,6 +148,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
       mc('¿Qué significa «Bruder»?', ['👦 Hermano', '👧 Hermana', '👨 Padre', '🧑 Amigo'], '👦 Hermano', { display: 'Bruder', speak: 'Bruder' }),
       mc('¿Qué significa «Schwester»?', ['👧 Hermana', '👩 Madre', '👦 Hermano', '🧑 Amigo'], '👧 Hermana', { display: 'Schwester', speak: 'Schwester' }),
       mc('¿Cómo se dice 🧑 «amigo»?', ['Freund', 'Bruder', 'Vater', 'Mutter'], 'Freund', { speak: 'Freund' }),
+      match([['Mutter', 'madre'], ['Vater', 'padre'], ['Bruder', 'hermano'], ['Schwester', 'hermana']]),
     ],
   },
 ], 'basics')
