@@ -1,3 +1,4 @@
+import { ConflictModal } from './components/account/ConflictModal'
 import { motion } from 'framer-motion'
 import { Home, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
 import { useCallback, useState } from 'react'
@@ -92,6 +93,7 @@ export default function App() {
     <div className="min-h-screen bg-white">
       <TopBar />
       <AchievementToast onOpen={() => setTab('goals')} />
+      <ConflictModal />
 
       <main className="mx-auto max-w-xl px-4 pt-6 pb-32">
         {tab === 'learn' && (

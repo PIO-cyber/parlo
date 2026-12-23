@@ -261,6 +261,8 @@ interface ProgressApi {
   reset: () => void
   /** Carga un código de respaldo; false si no es válido */
   importProgress: (code: string) => boolean
+  /** Reemplaza el progreso por uno ya validado (p. ej. el de la nube) */
+  replaceProgress: (p: Progress) => void
 }
 
 /** Código de respaldo: el progreso en JSON, codificado en base64 (admite tildes y emojis). */
@@ -275,14 +277,18 @@ export function progressToCode(p: Progress): string {
 export function progressFromCode(code: string): Progress | null {
   try {
     const bin = atob(code.replace(/\s+/g, ''))
-    const data: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))))
-    const s = sanitize(data)
-    // Tiene que parecer un progreso de verdad, no cualquier JSON
-    if (typeof s.xp !== 'number' || !s.completed || typeof s.course !== 'string') return null
-    return fromSaved(data)
+    return progressFromData(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))))
   } catch {
     return null
   }
+}
+
+/** Valida un progreso que viene de fuera (código de respaldo o la nube); null si no lo parece. */
+export function progressFromData(data: unknown): Progress | null {
+  const s = sanitize(data)
+  // Tiene que parecer un progreso de verdad, no cualquier JSON
+  if (typeof s.xp !== 'number' || !s.completed || typeof s.course !== 'string') return null
+  return fromSaved(data)
 }
 
 const Ctx = createContext<ProgressApi | null>(null)
@@ -496,6 +502,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       jumpToLevel: (level) => update((p) => completeLevelsBefore(p, level)),
       addGems: (n) => update((p) => ({ ...p, gems: p.gems + n })),
       reset: () => update(() => initialProgress()),
+      replaceProgress: (next) => {
+        update(() => next)
+      },
       importProgress: (code) => {
         const p = progressFromCode(code)
         if (!p) return false

@@ -2,12 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { AccountProvider } from './store/useAccount'
 import { ProgressProvider } from './store/useProgress'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ProgressProvider>
-      <App />
+      <AccountProvider>
+        <App />
+      </AccountProvider>
     </ProgressProvider>
   </StrictMode>,
 )

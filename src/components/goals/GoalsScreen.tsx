@@ -5,6 +5,8 @@ import { sounds } from '../../lib/sounds'
 import { ALL_CHALLENGES_GEMS, dailyOf, FREEZE_COST, MAX_FREEZES, useProgress, xpToday } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
+import { useAccount } from '../../store/useAccount'
+import { AccountCard } from '../account/AccountCard'
 import { BackupCard } from './BackupCard'
 
 function SectionTitle({ children, aside }: { children: string; aside?: string }) {
@@ -19,6 +21,7 @@ function SectionTitle({ children, aside }: { children: string; aside?: string })
 /** Pestaña de desafíos diarios, protectores de racha y logros. */
 export function GoalsScreen() {
   const { progress, claimChallenge, buyFreeze } = useProgress()
+  const { enabled } = useAccount()
   const daily = dailyOf(progress)
   const todayXp = xpToday(progress)
   const challenges = challengesFor(daily.day)
@@ -171,6 +174,12 @@ export function GoalsScreen() {
         })}
       </div>
 
+      {enabled && (
+        <>
+          <SectionTitle>Tu cuenta</SectionTitle>
+          <AccountCard />
+        </>
+      )}
       <SectionTitle>Respaldo del progreso</SectionTitle>
       <BackupCard />
     </div>
