@@ -185,6 +185,8 @@ export interface DailyStats {
 }
 
 export interface LessonReward {
+  /** Lección repetida: solo XP de práctica */
+  practice: boolean
   xp: number
   gems: number
   piece: OutfitPiece | null

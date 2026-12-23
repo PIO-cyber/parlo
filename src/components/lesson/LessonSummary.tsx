@@ -65,7 +65,10 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
       <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', damping: 10 }}>
         <Avatar size={150} slots={previewSlots} speaking />
       </motion.div>
-      <h1 className="mt-4 text-3xl font-extrabold text-[#FFC800]">¡Lección completada!</h1>
+      <h1 className="mt-4 text-3xl font-extrabold text-[#FFC800]">{reward.practice ? '¡Buena práctica!' : '¡Lección completada!'}</h1>
+      {reward.practice && (
+        <p className="mt-2 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">Práctica: +{reward.xp} XP</p>
+      )}
 
       <div className="mt-6 grid w-full grid-cols-3 gap-3">
         <Stat label="XP total" value={`+${reward.xp}`} color="#FFC800" icon={<Zap size={20} fill="currentColor" />} />

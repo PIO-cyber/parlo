@@ -4,6 +4,8 @@ import { COURSES } from '../data/course'
 import { ALL_PIECES, outfitOfPiece } from '../data/outfits'
 import type { CourseId, DailyStats, GameResult, GameReward, LessonReward, LevelId, Progress, Stats } from '../types'
 
+/** XP por repetir una lección ya completada */
+export const PRACTICE_XP = 5
 const STORAGE_KEY = 'parlo-progress-v1'
 export const MAX_HEARTS = 5
 export const HEART_REGEN_MS = 10 * 60 * 1000
@@ -302,7 +304,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       completeLesson: (lessonId, perfect) => {
         const p = ref.current
         const today = dayKey()
-        const xp = 10 + (perfect ? 5 : 0)
+        // Repetir una lección ya completada es práctica: poco XP, sin gemas ni piezas
+        const practice = !!p.completed[lessonId]
+        const xp = practice ? PRACTICE_XP : 10 + (perfect ? 5 : 0)
 
         // Racha diaria
         let streak = p.streak
@@ -335,8 +339,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         }
 
         // Pieza de traje de temporada
-        const piece = nextPiece(p.pieces)
-        const gems = piece ? 5 : 25
+        const piece = practice ? null : nextPiece(p.pieces)
+        const gems = practice ? 0 : piece ? 5 : 25
 
         update(() => ({
           ...bump(gainXp(p, xp), ...(perfect ? (['lessons', 'perfect'] as const) : (['lessons'] as const))),
@@ -350,6 +354,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         }))
 
         return {
+          practice,
           xp,
           gems,
           piece,
