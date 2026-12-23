@@ -75,11 +75,14 @@ export function TopBar() {
 
         <button
           onClick={() => toggle('goal')}
-          className="flex items-center rounded-xl p-1.5 hover:bg-[#F7F7F7]"
+          className="flex items-center gap-1 rounded-xl p-1.5 hover:bg-[#F7F7F7]"
           aria-label={`Meta diaria: ${Math.min(todayXp, progress.dailyGoal)} de ${progress.dailyGoal} XP${goalDone ? ', cumplida' : ''}`}
           title="Meta diaria"
         >
           <GoalRing value={todayXp / progress.dailyGoal} />
+          <span className={`text-sm font-extrabold ${goalDone ? 'text-[#58A700]' : 'text-[#6B6B6B]'}`} aria-hidden>
+            {Math.min(todayXp, progress.dailyGoal)}/{progress.dailyGoal}
+          </span>
         </button>
 
         <div className="flex items-center">

@@ -261,7 +261,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
       </div>
 
       {/* Ejercicio */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto max-w-2xl px-4 py-6">
           {review && pos < total && (
             <p className="mb-3 text-sm font-extrabold uppercase text-[#CC7700]">🔁 Repaso de tus errores</p>
