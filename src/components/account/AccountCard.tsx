@@ -1,8 +1,9 @@
-import { Cloud, CloudOff, LogOut, Mail } from 'lucide-react'
+import { Cloud, CloudOff, LogOut, Mail, Trash2 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { checkGoogleEnabled } from '../../lib/supabase'
 import { useAccount } from '../../store/useAccount'
 import { Button3D } from '../ui/Button3D'
+import { Modal } from '../ui/Modal'
 
 const STATUS = {
   idle: '',
@@ -18,7 +19,10 @@ export function AccountCard() {
   useEffect(() => {
     void checkGoogleEnabled().then(setGoogleEnabled)
   }, [])
-  const { enabled, user, status, signInWithEmail, signInWithGoogle, signOut } = useAccount()
+  const { enabled, user, status, signInWithEmail, signInWithGoogle, signOut, deleteAccount } = useAccount()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -44,6 +48,45 @@ export function AccountCard() {
           <LogOut size={16} /> Cerrar sesión
         </Button3D>
         <p className="mt-2 text-xs font-bold text-[#6B6B6B]">Al cerrar sesión tu progreso sigue en este dispositivo y en la nube.</p>
+        <button
+          onClick={() => (setConfirmDelete(true), setDeleteError(null))}
+          className="mt-3 flex items-center gap-1.5 rounded-lg px-1 text-sm font-extrabold text-[#EA2B2B] hover:underline"
+        >
+          <Trash2 size={15} /> Borrar mi cuenta
+        </button>
+        <Modal open={confirmDelete} onClose={() => !deleting && setConfirmDelete(false)}>
+          <div className="text-center">
+            <p className="text-5xl" aria-hidden>
+              ⚠️
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold text-[#4B4B4B]">¿Borrar tu cuenta?</h2>
+            <p className="mt-2 font-bold text-[#6B6B6B]">Se borran tu progreso, tu apodo y tu liga. No se puede deshacer.</p>
+            {deleteError && (
+              <p className="mt-2 text-sm font-extrabold text-[#EA2B2B]" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="mt-5 grid gap-2">
+              <Button3D
+                variant="danger"
+                full
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true)
+                  const err = await deleteAccount()
+                  setDeleting(false)
+                  if (err) setDeleteError(err)
+                  else setConfirmDelete(false)
+                }}
+              >
+                {deleting ? 'Borrando…' : 'Sí, borrar mi cuenta'}
+              </Button3D>
+              <Button3D variant="secondary" full disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                Cancelar
+              </Button3D>
+            </div>
+          </div>
+        </Modal>
       </div>
     )
   }

@@ -20,6 +20,8 @@ interface AccountApi {
   signInWithEmail: (email: string) => Promise<string | null>
   signInWithGoogle: () => Promise<string | null>
   signOut: () => Promise<void>
+  /** Borra la cuenta en Supabase (progreso, apodo, liga y avisos) y limpia este dispositivo. Devuelve un error o null. */
+  deleteAccount: () => Promise<string | null>
   resolveConflict: (keep: 'cloud' | 'local') => void
 }
 
@@ -34,7 +36,7 @@ const isFresh = (p: Progress) => !p.onboarded || (p.xp === 0 && Object.keys(p.co
 
 /** Cuenta (Supabase) y sincronización del progreso con la nube. */
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { progress, replaceProgress } = useProgress()
+  const { progress, replaceProgress, reset } = useProgress()
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<SyncStatus>('idle')
   const [conflict, setConflict] = useState<{ cloud: Progress; local: Progress } | null>(null)
@@ -129,6 +131,21 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await supabase?.auth.signOut()
       },
+      deleteAccount: async () => {
+        if (!supabase || !user) return 'No hay sesión.'
+        const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+        if (error) return 'No se pudo borrar la cuenta. Revisa tu conexión e inténtalo otra vez.'
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration()
+          await (await reg?.pushManager.getSubscription())?.unsubscribe()
+        } catch {
+          /* sin avisos que quitar */
+        }
+        await supabase.auth.signOut()
+        localStorage.removeItem('kiko-league-pending')
+        reset()
+        return null
+      },
       resolveConflict: (keep) => {
         if (!conflict || !user) return
         const chosen = keep === 'cloud' ? conflict.cloud : conflict.local
@@ -138,7 +155,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         void upload(user.id, chosen)
       },
     }),
-    [user, ready, status, conflict, replaceProgress, upload],
+    [user, ready, status, conflict, replaceProgress, upload, reset],
   )
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
