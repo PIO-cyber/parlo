@@ -20,7 +20,7 @@ export const enBasics = unit('en', 'beginner', 'Lo más básico', SUB, [
     title: 'Por favor y gracias',
     emoji: '🙏',
     exercises: [
-      mc('¿Cómo se dice «Gracias»?', ['Thank you', 'Please', 'Sorry', 'Hello'], 'Thank you', { speak: 'Thank you' }),
+      mc('¿Cómo se dice «Gracias»?', ['Thank you', 'Please', 'Sorry', 'Hello'], 'Thank you', { speak: 'Thank you', alt: ['Thanks', 'Thank you very much'] }),
       mc('¿Cómo se dice «Por favor»?', ['Please', 'Thank you', 'Goodbye', 'Yes'], 'Please', { speak: 'Please' }),
       mc('¿Qué significa «Sorry»?', ['Perdón', 'Gracias', 'Hola', 'Sí'], 'Perdón', { display: 'Sorry', speak: 'Sorry' }),
       mc('¿Qué significa «No»?', ['No', 'Sí', 'Agua', 'Perro'], 'No', { display: 'No', speak: 'No', why: '¡Esta es fácil! «No» se escribe igual en inglés.' }),
@@ -95,7 +95,7 @@ export const deBasics = unit('de', 'beginner', 'Lo más básico', SUB, [
     title: 'Por favor y gracias',
     emoji: '🙏',
     exercises: [
-      mc('¿Cómo se dice «Gracias»?', ['Danke', 'Bitte', 'Hallo', 'Nein'], 'Danke', { speak: 'Danke' }),
+      mc('¿Cómo se dice «Gracias»?', ['Danke', 'Bitte', 'Hallo', 'Nein'], 'Danke', { speak: 'Danke', alt: ['Danke schön', 'Danke sehr', 'Vielen Dank'] }),
       mc('¿Cómo se dice «Por favor»?', ['Bitte', 'Danke', 'Tschüss', 'Ja'], 'Bitte', { speak: 'Bitte' }),
       mc('¿Qué significa «Entschuldigung»?', ['Perdón', 'Gracias', 'Hola', 'Sí'], 'Perdón', { display: 'Entschuldigung', speak: 'Entschuldigung' }),
       mc('Alguien te dice «Danke». ¿Qué respondes («de nada»)?', ['Bitte', 'Nein', 'Tschüss', 'Hallo'], 'Bitte', { why: '«Bitte» sirve para «por favor» y también para «de nada».' }),

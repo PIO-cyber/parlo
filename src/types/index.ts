@@ -20,6 +20,8 @@ export type Exercise = ExerciseBase &
       speak?: string
       /** Escuchar y elegir: no se muestra el texto, solo el audio */
       listen?: boolean
+      /** Otras formas válidas de la respuesta, para los ejercicios de escribir (p. ej. «Danke schön») */
+      alt?: string[]
       options: string[]
       answer: string
     }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { wordsWithHints } from '../../data/glossary'
 import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
-import { matchesSpoken, normalize } from '../../lib/matching'
+import { checkWritten, matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
 import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
@@ -33,10 +33,8 @@ function isCorrect(ex: Exercise, pending: string[]): boolean {
       return ex.answer.includes(pending[0])
     case 'match':
       return pending[0] === 'done'
-    case 'write': {
-      const got = normalize(pending[0] ?? '')
-      return ex.answers.some((a) => normalize(a) === got)
-    }
+    case 'write':
+      return checkWritten(pending[0] ?? '', ex.answers).result !== 'wrong'
   }
 }
 
@@ -94,6 +92,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const [pos, setPos] = useState(0)
   const [pending, setPending] = useState<string[] | null>(null)
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle')
+  const [typoNote, setTypoNote] = useState<string | null>(null)
   const [done, setDone] = useState(0)
   const [attempts, setAttempts] = useState(0)
   const [mistakes, setMistakes] = useState(0)
@@ -114,6 +113,9 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const check = useCallback(() => {
     if (!pending || pending.length === 0 || status !== 'idle') return
     const ok = isCorrect(ex, pending)
+    // Escrito con un error pequeño: cuenta como bien, pero se avisa de la escritura correcta
+    const written = ex.kind === 'write' ? checkWritten(pending[0] ?? '', ex.answers) : null
+    setTypoNote(written?.result === 'typo' ? `¡Bien! Ojo con la escritura: «${written.answer}»` : null)
     setAttempts((a) => a + 1)
     if (ok) {
       sounds.correct()
@@ -347,6 +349,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
             status={status}
             correctText={correctText(ex)}
             explanation={ex.why}
+            note={status === 'correct' ? (typoNote ?? undefined) : undefined}
             onContinue={advance}
             speak={ex.kind === 'choice' && ex.speak && ex.speak === ex.answer ? { text: ex.speak, lang: course.speechLang } : undefined}
           />

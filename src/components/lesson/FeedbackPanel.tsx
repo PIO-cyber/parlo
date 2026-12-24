@@ -15,9 +15,11 @@ interface Props {
   onContinue: () => void
   /** Pronunciación de la respuesta: se reproduce al aparecer el panel */
   speak?: { text: string; lang: string }
+  /** Aviso al acertar (p. ej. «Ojo con la escritura») */
+  note?: string
 }
 
-export function FeedbackPanel({ status, correctText, explanation, onContinue, speak: say }: Props) {
+export function FeedbackPanel({ status, correctText, explanation, onContinue, speak: say, note }: Props) {
   const { speak } = useSpeak()
   useEffect(() => {
     if (say) speak(say.text, say.lang)
@@ -52,6 +54,7 @@ export function FeedbackPanel({ status, correctText, explanation, onContinue, sp
                 </button>
               )}
             </p>
+            {ok && note && <p className="font-bold text-[#58A700]">{note}</p>}
             {!ok && (
               <p className="font-bold text-[#EA2B2B]">
                 <HintText text={correctText} />

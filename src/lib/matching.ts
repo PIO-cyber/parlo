@@ -11,7 +11,7 @@ export function normalize(text: string): string {
     .trim()
 }
 
-function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   if (a === b) return 0
   const prev = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
@@ -24,6 +24,30 @@ function levenshtein(a: string, b: string): number {
     }
   }
   return prev[b.length]
+}
+
+/** Distancia de escritura: como levenshtein, pero dos letras cambiadas de sitio («Dnake») cuentan como un solo error. */
+export function typoDistance(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)))
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+    }
+  return d[a.length][b.length]
+}
+
+/**
+ * Respuesta escrita: exacta (sin contar mayúsculas, tildes ni signos), con un error pequeño
+ * (una letra de más, de menos, cambiada o dos letras al revés, en respuestas de 4 letras o más) o mal.
+ */
+export function checkWritten(text: string, answers: string[]): { result: 'exact' | 'typo' | 'wrong'; answer: string } {
+  const got = normalize(text)
+  const exact = answers.find((a) => normalize(a) === got)
+  if (exact) return { result: 'exact', answer: exact }
+  const near = answers.find((a) => normalize(a).replace(/\s/g, '').length >= 4 && typoDistance(normalize(a), got) === 1)
+  return near ? { result: 'typo', answer: near } : { result: 'wrong', answer: answers[0] }
 }
 
 export function similarity(a: string, b: string): number {

@@ -6,7 +6,7 @@ export const mc = (
   prompt: string,
   options: string[],
   answer: string,
-  extra: { display?: string; code?: boolean; speak?: string; why?: string } = {},
+  extra: { display?: string; code?: boolean; speak?: string; why?: string; alt?: string[] } = {},
 ): Exercise => ({ kind: 'choice', prompt, options, answer, ...extra })
 
 export const ord = (
@@ -68,10 +68,10 @@ function withRecall(exercises: Exercise[], target = 9): Exercise[] {
   )
   const noQ = (t: string) => t.replace(/\s*\?\s*$/, '')
   // Escribir en el idioma: lo que antes se elegía entre 4
-  const writeSay = sayIt.slice(0, 2).map((e) => escribe(noQ(e.prompt.replace('¿Cómo se dice', 'Escribe cómo se dice')), [e.answer]))
+  const writeSay = sayIt.slice(0, 2).map((e) => escribe(noQ(e.prompt.replace('¿Cómo se dice', 'Escribe cómo se dice')), [e.answer, ...(e.alt ?? [])]))
   // Escribir en español lo que significa
   const writeMeaning = meaning.slice(0, 1).map((e) =>
-    escribe(noQ(e.prompt.replace(/^¿Qué significa\??/, 'Escribe en español qué significa')), [e.answer], /«[^»]*»/.test(e.prompt) ? undefined : e.display),
+    escribe(noQ(e.prompt.replace(/^¿Qué significa\??/, 'Escribe en español qué significa')), [e.answer, ...(e.alt ?? [])], /«[^»]*»/.test(e.prompt) ? undefined : e.display),
   )
   // Escuchar sin ver el texto: elegir lo que oíste, o qué significa lo que oíste
   const listens: Exercise[] = [
