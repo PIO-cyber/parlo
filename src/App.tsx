@@ -5,7 +5,7 @@ import { LeagueBanner } from './components/league/LeagueBanner'
 import { LeagueScreen, RolloverModal } from './components/league/LeagueScreen'
 import { motion } from 'framer-motion'
 import { Home, Shield, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { GameScreen, type SavedGame } from './components/chess/GameScreen'
 import { KikoCard } from './components/chess/KikoCard'
 import { VideoCall } from './components/call/VideoCall'
@@ -26,7 +26,7 @@ import { CourseFlag } from './components/ui/CourseFlag'
 import { Modal } from './components/ui/Modal'
 import { Wardrobe } from './components/wardrobe/Wardrobe'
 import { SCENARIOS } from './data/chessGames'
-import { allLessons, COURSES, findExercise } from './data/course'
+import { allLessons, COURSES, findExercise, loadCourse, useCourseLoaded } from './data/course'
 import { useDailyReminder } from './hooks/useDailyReminder'
 import { usePushReminder } from './hooks/usePushReminder'
 import { DEV_MODE } from './lib/devMode'
@@ -65,6 +65,13 @@ export default function App() {
   // La liga solo aparece si la app tiene cuentas configuradas
   const tabs = account.enabled ? TABS : TABS.filter((t) => t.id !== 'league')
   const course = COURSES[progress.course]
+  // Cada curso se descarga al abrirlo; mientras tanto se muestra «Cargando…»
+  const courseReady = useCourseLoaded(progress.course)
+  const [loadFailed, setLoadFailed] = useState(false)
+  useEffect(() => {
+    setLoadFailed(false)
+    loadCourse(progress.course).catch(() => setLoadFailed(true))
+  }, [progress.course])
   const [tab, setTab] = useState<Tab>('learn')
   const [level, setLevel] = useState<LevelId>('beginner')
   const [scrollRequest, setScrollRequest] = useState<{ level: LevelId; n: number } | null>(null)
@@ -114,6 +121,33 @@ export default function App() {
       )
     return <Onboarding />
   }
+
+  if (!courseReady)
+    return (
+      <div className="min-h-screen bg-white">
+        <TopBar />
+        <div className="flex flex-col items-center justify-center gap-4 pt-24" role="status">
+          <Avatar size={110} slots={{}} pose="think" />
+          {loadFailed ? (
+            <>
+              <p className="text-lg font-extrabold text-[#6B6B6B]">No se pudo cargar el curso. Revisa tu conexión.</p>
+              <Button3D
+                onClick={() => {
+                  setLoadFailed(false)
+                  loadCourse(progress.course).catch(() => setLoadFailed(true))
+                }}
+              >
+                Reintentar
+              </Button3D>
+            </>
+          ) : (
+            <p className="text-lg font-extrabold text-[#6B6B6B]">
+              Cargando {course.name}…
+            </p>
+          )}
+        </div>
+      </div>
+    )
 
   const lessonsAll = course.units.flatMap((u) => u.lessons)
 

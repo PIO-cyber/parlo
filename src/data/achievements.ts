@@ -1,5 +1,5 @@
 import type { CourseId, Progress } from '../types'
-import { allLessons } from './course'
+import { allLessons, isCourseLoaded, LESSON_COUNT } from './course'
 import { ALL_PIECES } from './outfits'
 
 // ── Desafíos diarios ────────────────────────────────────────────────────────
@@ -61,7 +61,10 @@ export interface Achievement {
 }
 
 const startedCourse = (p: Progress, c: CourseId) => Object.keys(p.completed).some((id) => id.startsWith(`${c}-`))
-const finishedCourse = (p: Progress, c: CourseId) => allLessons(c).every((l) => p.completed[l.id])
+// Un curso sin cargar no cuenta como terminado (sin lecciones, every() daría true)
+const finishedCourse = (p: Progress, c: CourseId) => isCourseLoaded(c) && allLessons(c).every((l) => p.completed[l.id])
+const doneIn = (p: Progress, c: CourseId) =>
+  isCourseLoaded(c) ? allLessons(c).filter((l) => p.completed[l.id]).length : Object.keys(p.completed).filter((id) => id.startsWith(`${c}-`) && p.completed[id]).length
 const ALL_COURSES: CourseId[] = ['de', 'en', 'code', 'chess']
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -92,7 +95,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'grandmaster', emoji: '♚', title: 'Gran maestro', description: 'Termina todo el curso de ajedrez', gems: 150,
-    progress: (p) => [allLessons('chess').filter((l) => p.completed[l.id]).length, allLessons('chess').length],
+    progress: (p) => [Math.min(doneIn(p, 'chess'), LESSON_COUNT.chess), LESSON_COUNT.chess],
   },
   {
     id: 'graduate', emoji: '🏆', title: 'Graduado', description: 'Termina un curso completo', gems: 150,

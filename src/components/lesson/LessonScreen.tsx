@@ -83,6 +83,8 @@ interface Props {
   onStartReview?: () => void
 }
 
+const NO_NEW_WORDS = new Set<string>()
+
 export function LessonScreen({ lesson, unit, onExit, review = false, onStartReview }: Props) {
   const { progress, loseHeart, refillHearts, completeLesson, failLesson, recordMistake, completeReview, markHintTipSeen } = useProgress()
   const course = COURSES[progress.course]
@@ -279,7 +281,8 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               </button>
             </div>
           )}
-          <NewWords.Provider value={newWords}>
+          {/* «Palabra nueva» solo mientras respondes: al comprobar deja de marcarse */}
+          <NewWords.Provider value={status === 'idle' ? newWords : NO_NEW_WORDS}>
           <HintAnswers.Provider value={hidden}>
           <AnimatePresence mode="wait">
             <motion.div

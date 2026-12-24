@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { COURSES, LEVEL_LABEL } from '../../data/course'
+import { COURSES, LEVEL_LABEL, loadCourse } from '../../data/course'
 import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
 import { sounds } from '../../lib/sounds'
 import { GOALS, useProgress } from '../../store/useProgress'
@@ -53,14 +53,19 @@ export function Onboarding() {
     course ? COURSES[course].levelQuestion : '¿Cuánto sabes ya?',
     '¿Cuánto tiempo quieres practicar cada día?',
   ]
-  const canNext = [course, level, goal][step] !== null
+  const [starting, setStarting] = useState(false)
+  const canNext = [course, level, goal][step] !== null && !starting
 
   const next = () => {
     if (step < 2) return setStep(step + 1)
     if (!course || !level || !goal) return
     // El permiso se pide aquí, con el toque del usuario; si lo niega, se sigue sin recordatorio
     if (remind) void askNotificationPermission().then((ok) => ok && setReminder(remindAt))
-    finishOnboarding({ course, level, dailyGoal: goal })
+    // Las lecciones del curso tienen que estar cargadas para marcar los niveles anteriores
+    setStarting(true)
+    loadCourse(course)
+      .then(() => finishOnboarding({ course, level, dailyGoal: goal }))
+      .catch(() => setStarting(false))
   }
 
   return (

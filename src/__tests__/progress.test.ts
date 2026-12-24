@@ -100,3 +100,16 @@ describe('comparar respuestas', () => {
     expect(checkWritten('Ja', ['Je']).result).toBe('wrong') // menos de 4 letras: tiene que ser exacta
   })
 })
+
+describe('carga por curso', () => {
+  it('cada curso se carga aparte y LESSON_COUNT coincide con sus lecciones', async () => {
+    const { COURSES, LESSON_COUNT, allLessons, isCourseLoaded, loadCourse } = await import('../data/course')
+    expect(isCourseLoaded('chess')).toBe(false)
+    expect(COURSES.chess.units.length).toBe(0)
+    for (const c of ['de', 'en', 'code', 'chess'] as const) {
+      await loadCourse(c)
+      expect(isCourseLoaded(c)).toBe(true)
+      expect(allLessons(c).length).toBe(LESSON_COUNT[c])
+    }
+  })
+})
