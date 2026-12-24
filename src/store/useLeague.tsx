@@ -85,22 +85,34 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     if (user) void refresh()
   }, [user, refresh])
 
-  // Sube el XP ganado (y el que quedó pendiente sin conexión)
+  // Sube el XP ganado. El servidor limita cada suma (60 XP), pide 15 s entre sumas y pone un tope diario:
+  // lo que no entra por la espera queda pendiente y se reintenta; lo que pasa del tope diario se pierde.
   const send = useCallback(async (amount: number) => {
     if (!supabase) return
     const pending = Number(localStorage.getItem(PENDING_KEY) ?? 0) || 0
     let left = Math.min(amount + pending, 300)
     localStorage.removeItem(PENDING_KEY)
     while (left > 0) {
-      const chunk = Math.min(left, 100)
-      const { error } = await supabase.rpc('add_league_xp', { amount: chunk })
-      if (error) {
+      const chunk = Math.min(left, 60)
+      const { data, error } = await supabase.rpc('add_league_xp', { amount: chunk })
+      const res = (data ?? {}) as { added?: number; wait?: number }
+      if (error || res.wait) {
         localStorage.setItem(PENDING_KEY, String(left))
         return
       }
+      if ((res.added ?? chunk) < chunk) return // tope del día alcanzado
       left -= chunk
     }
   }, [])
+
+  // Reintentar lo pendiente cada 20 s
+  useEffect(() => {
+    if (!synced || !profile) return
+    const id = window.setInterval(() => {
+      if (Number(localStorage.getItem(PENDING_KEY) ?? 0) > 0) void send(0).then(() => refresh())
+    }, 20_000)
+    return () => window.clearInterval(id)
+  }, [synced, profile, send, refresh])
 
   useEffect(() => {
     const xp = progress.xp
