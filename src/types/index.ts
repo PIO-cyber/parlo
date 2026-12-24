@@ -75,6 +75,8 @@ export interface Lesson {
 
 export interface Unit {
   level: LevelId
+  /** Etapa del curso: 1 Fundamentos (por defecto) o 2 Avanzado */
+  stage?: 1 | 2
   title: string
   subtitle: string
   color: string

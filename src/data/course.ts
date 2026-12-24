@@ -3,6 +3,7 @@ import { mc, ord, unit, voz } from './builders'
 import { codeBasics, deBasics } from './courses/basics'
 import { chess } from './courses/chess'
 import { codeBeginner2, codeIntermediate2, deBeginner2, deIntermediate2 } from './courses/extra'
+import { deStage1Beginner, deStage1Intermediate, deStage2 } from './courses/stages'
 import { english } from './courses/english'
 
 export { LEVEL_LABEL } from './builders'
@@ -78,6 +79,7 @@ const german: Course = {
       },
     ]),
     deBeginner2,
+    ...deStage1Beginner,
     unit('de', 'intermediate', 'Vida diaria', 'Muévete por la ciudad, cuenta tu día y habla del pasado', [
       {
         title: 'En la ciudad',
@@ -135,6 +137,7 @@ const german: Course = {
       },
     ]),
     deIntermediate2,
+    ...deStage1Intermediate,
     unit('de', 'advanced', 'Alemán avanzado', 'Trabajo, opiniones, Konjunktiv II y viajes', [
       {
         title: 'Mundo laboral',
@@ -200,6 +203,7 @@ const german: Course = {
         ],
       },
     ]),
+    ...deStage2,
   ],
 }
 

@@ -1,5 +1,5 @@
 import { BookOpen } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { allLessons, COURSES, LEVEL_LABEL } from '../../data/course'
 import { useProgress } from '../../store/useProgress'
 import type { Lesson, LevelId, Unit } from '../../types'
@@ -11,6 +11,8 @@ import { LessonNode, type NodeState } from './LessonNode'
 const ZIGZAG = [0, 48, 80, 48, 0, -48, -80, -48]
 
 interface Props {
+  /** Etapa que se muestra (las unidades sin etapa son de la 1) */
+  stage?: 1 | 2
   scrollRequest: { level: LevelId; n: number } | null
   onVisibleLevel: (l: LevelId) => void
   onStart: (lesson: Lesson, unit: Unit) => void
@@ -18,9 +20,11 @@ interface Props {
   onPlayUnit?: (level: Unit['level']) => void
 }
 
-export function PathMap({ scrollRequest, onVisibleLevel, onStart, onPlayUnit }: Props) {
+export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onPlayUnit }: Props) {
   const { progress } = useProgress()
   const course = COURSES[progress.course]
+  // Unidades de esta etapa, con su número en todo el curso
+  const shown = useMemo(() => course.units.map((unit, ui) => ({ unit, ui })).filter(({ unit }) => (unit.stage ?? 1) === stage), [course, stage])
   const unitRefs = useRef<Partial<Record<LevelId, HTMLElement | null>>>({})
   const activeId = allLessons(course.id).find((l) => !progress.completed[l.id])?.id
 
@@ -41,8 +45,8 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart, onPlayUnit }: 
       frame = requestAnimationFrame(() => {
         // la última unidad cuya cabecera ya pasó el 40 % superior de la pantalla
         const line = window.innerHeight * 0.4
-        let current: LevelId = course.units[0].level
-        for (const u of course.units) {
+        let current: LevelId = shown[0].unit.level
+        for (const { unit: u } of shown) {
           const el = unitRefs.current[u.level]
           if (el && el.getBoundingClientRect().top <= line) current = u.level
         }
@@ -57,11 +61,11 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart, onPlayUnit }: 
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
-  }, [course, onVisibleLevel])
+  }, [shown, onVisibleLevel])
 
   return (
     <div className="space-y-10">
-      {course.units.map((unit, ui) => {
+      {shown.map(({ unit, ui }) => {
         const done = unit.lessons.filter((l) => progress.completed[l.id]).length
         return (
           <section
@@ -69,7 +73,7 @@ export function PathMap({ scrollRequest, onVisibleLevel, onStart, onPlayUnit }: 
             data-level={unit.level}
             ref={(el) => {
               // el selector de nivel lleva a la primera unidad de ese nivel
-              if (course.units.findIndex((u) => u.level === unit.level) === ui) unitRefs.current[unit.level] = el
+              if (shown.find((s) => s.unit.level === unit.level)?.ui === ui) unitRefs.current[unit.level] = el
             }}
           >
             <div

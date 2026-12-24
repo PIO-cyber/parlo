@@ -19,6 +19,7 @@ import { TopBar } from './components/hud/TopBar'
 import { LessonScreen } from './components/lesson/LessonScreen'
 import { LevelSelector } from './components/map/LevelSelector'
 import { PathMap } from './components/map/PathMap'
+import { StageSelector } from './components/map/StageSelector'
 import { Onboarding } from './components/onboarding/Onboarding'
 import { Button3D } from './components/ui/Button3D'
 import { CourseFlag } from './components/ui/CourseFlag'
@@ -67,6 +68,13 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('learn')
   const [level, setLevel] = useState<LevelId>('beginner')
   const [scrollRequest, setScrollRequest] = useState<{ level: LevelId; n: number } | null>(null)
+  // Etapas: la Etapa 2 se abre al terminar todas las lecciones de la Etapa 1
+  const unitsOfStage = (s: 1 | 2) => course.units.filter((u) => (u.stage ?? 1) === s)
+  const hasStages = course.units.some((u) => u.stage === 2)
+  const stage1Left = unitsOfStage(1).flatMap((u) => u.lessons).filter((l) => !progress.completed[l.id]).length
+  const [stagePick, setStagePick] = useState<{ course: string; stage: 1 | 2 } | null>(null)
+  const stage: 1 | 2 = hasStages ? (stagePick?.course === course.id ? stagePick.stage : stage1Left === 0 ? 2 : 1) : 1
+  const stageLevels = [...new Set(unitsOfStage(stage).map((u) => u.level))]
   const [active, setActive] = useState<{ lesson: Lesson; unit: Unit; review?: boolean } | null>(null)
   const [noHearts, setNoHearts] = useState(false)
   const [chessGame, setChessGame] = useState<{ scenarioId: string; fen?: string; resume?: SavedGame; n: number } | null>(null)
@@ -134,8 +142,43 @@ export default function App() {
             {course.id === 'chess' && (
               <KikoCard onPlay={(id) => playScenario(id)} onResume={(g) => setChessGame({ scenarioId: g.scenarioId, resume: g, n: Date.now() })} />
             )}
-            <LevelSelector current={level} onSelect={goToLevel} />
+            {hasStages && (
+              <StageSelector
+                stage={stage}
+                stage1Left={stage1Left}
+                onSelect={(s) => {
+                  setStagePick({ course: course.id, stage: s })
+                  setLevel(unitsOfStage(s)[0].level)
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+              />
+            )}
+            {stage === 2 && stage1Left > 0 ? (
+              <div className="rounded-2xl border-2 border-[#E5E5E5] p-5 text-center">
+                <p className="text-5xl" aria-hidden>🔒</p>
+                <h2 className="mt-2 text-xl font-extrabold text-[#4B4B4B]">La Etapa 2 se abre al terminar la Etapa 1</h2>
+                <p className="mt-1 font-bold text-[#6B6B6B]">
+                  Te {stage1Left === 1 ? 'falta 1 lección' : `faltan ${stage1Left} lecciones`}. Esto te espera:
+                </p>
+                <ul className="mt-4 space-y-2 text-left">
+                  {unitsOfStage(2).map((u) => (
+                    <li key={u.title} className="flex items-center gap-3 rounded-xl bg-[#F7F7F7] px-3 py-2 font-bold text-[#4B4B4B]">
+                      <span aria-hidden>{u.lessons[0].emoji}</span>
+                      <span>
+                        {u.title} <span className="text-sm text-[#6B6B6B]">· {u.subtitle}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Button3D className="mt-5" onClick={() => setStagePick({ course: course.id, stage: 1 })}>
+                  Seguir con la Etapa 1
+                </Button3D>
+              </div>
+            ) : (
+              <>
+            <LevelSelector current={level} levels={stageLevels} onSelect={goToLevel} />
             <PathMap
+              stage={stage}
               scrollRequest={scrollRequest}
               onVisibleLevel={setLevel}
               onStart={openLesson}
@@ -148,6 +191,8 @@ export default function App() {
                   : undefined
               }
             />
+              </>
+            )}
           </>
         )}
         {tab === 'league' && <LeagueScreen />}

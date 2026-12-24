@@ -8,11 +8,12 @@ const LEVELS: { id: LevelId; color: string; emoji: string }[] = [
   { id: 'advanced', color: '#CE82FF', emoji: '👑' },
 ]
 
-export function LevelSelector({ current, onSelect }: { current: LevelId; onSelect: (l: LevelId) => void }) {
+export function LevelSelector({ current, levels, onSelect }: { current: LevelId; levels?: LevelId[]; onSelect: (l: LevelId) => void }) {
+  const shown = LEVELS.filter((l) => !levels || levels.includes(l.id))
   return (
     <div className="mb-6">
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border-2 border-[#E5E5E5] p-1.5">
-        {LEVELS.map((l) => {
+      <div className="grid gap-2 rounded-2xl border-2 border-[#E5E5E5] p-1.5" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+        {shown.map((l) => {
           const active = l.id === current
           return (
             <button

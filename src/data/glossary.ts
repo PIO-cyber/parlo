@@ -681,6 +681,12 @@ export const glossaryKey = (word: string) =>
     .replace(/\(.*$/, '')
     .replace(/[^\p{L}\p{N}]/gu, '')
 
+/** Agrega pistas nuevas sin pisar las que ya existían */
+export function addGlossary(course: CourseId, entries: Record<string, string>) {
+  const g = GLOSSARY[course]
+  for (const [k, v] of Object.entries(entries)) if (k && !g[k]) g[k] = v
+}
+
 export function lookup(course: CourseId, word: string): string | undefined {
   const k = glossaryKey(word)
   if (!k) return undefined
