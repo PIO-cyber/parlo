@@ -111,7 +111,7 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
                   />
                 )
               })}
-              {onPlayUnit && !course.units.slice(ui + 1).some((u) => u.level === unit.level) && SCENARIOS.some((s) => s.level === unit.level) && (
+              {onPlayUnit && !shown.some((s) => s.ui > ui && s.unit.level === unit.level) && SCENARIOS.some((s) => s.level === unit.level) && (
                 <LessonNode
                   state={SCENARIOS.filter((s) => s.level === unit.level).every((s) => progress.chessWon.includes(s.id)) ? 'completed' : 'pending'}
                   color="#8E44C4"

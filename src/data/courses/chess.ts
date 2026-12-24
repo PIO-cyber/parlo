@@ -1,5 +1,6 @@
 import type { Course } from '../../types'
 import { chessBasics } from './basics'
+import { chessStage1Beginner, chessStage1Intermediate, chessStage2 } from './chessStages'
 import { EMPTY_FEN, mc, ord, START_FEN, tab, unit, voz } from '../builders'
 
 // ── ♟️ AJEDREZ ─────────────────────────────────────────────────────────────
@@ -79,6 +80,7 @@ export const chess: Course = {
         ],
       },
     ]),
+    ...chessStage1Beginner,
     unit('chess', 'intermediate', 'Tácticas', 'Notación, clavadas, horquillas y aperturas', [
       {
         title: 'Notación',
@@ -141,6 +143,7 @@ export const chess: Course = {
         ],
       },
     ]),
+    ...chessStage1Intermediate,
     unit('chess', 'advanced', 'Estrategia y finales', 'Estructuras, planes, finales y psicología', [
       {
         title: 'Estructura de peones',
@@ -191,5 +194,6 @@ export const chess: Course = {
         ],
       },
     ]),
+    ...chessStage2,
   ],
 }
