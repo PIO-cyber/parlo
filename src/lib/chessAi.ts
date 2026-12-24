@@ -274,15 +274,21 @@ export function judgeMove(i: number, san: string, fenBefore: string, loss: numbe
   let comment = 'Jugada correcta.'
   if (loss >= 250) {
     mark = 'mistake'
-    comment = `Esto te cuesta bastante. Mejor era ${best}.`
+    comment = `Esto te cuesta bastante. Mejor era ${sanEs(best)}.`
   } else if (kikoBlunder && loss >= 120) {
     mark = 'missed'
-    comment = `¡Me equivoqué y no lo aprovechaste! Con ${best} ganabas ventaja.`
+    comment = `¡Me equivoqué y no lo aprovechaste! Con ${sanEs(best)} ganabas ventaja.`
   } else if (loss <= 30) {
     mark = 'good'
     comment = san.endsWith('#') ? '¡Jaque mate! Perfecto.' : kikoBlunder ? '¡Bien visto! Castigaste mi error.' : '¡Buena jugada! Es de las mejores.'
   } else if (loss >= 120) {
-    comment = `Imprecisa: ${best} era algo mejor.`
+    comment = `Imprecisa: ${sanEs(best)} era algo mejor.`
   }
   return { index: i, san, fenBefore, mark, best, comment }
+}
+
+const ES_PIECE: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C' }
+/** Notación en español para mostrar: R rey, D dama, T torre, A alfil, C caballo (las columnas van en minúscula, así que no se confunden). */
+export function sanEs(san: string): string {
+  return san.replace(/[KQRBN]/g, (c) => ES_PIECE[c])
 }

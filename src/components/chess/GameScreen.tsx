@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Flag, Lightbulb, Undo2, X, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scenario as findScenario } from '../../data/chessGames'
-import { hangingWarning, KIKO_LEVELS, type ReviewedMove } from '../../lib/chessAi'
+import { hangingWarning, KIKO_LEVELS, type ReviewedMove, sanEs } from '../../lib/chessAi'
 import { engine } from '../../lib/engine'
 import { sounds } from '../../lib/sounds'
 import { useProgress } from '../../store/useProgress'
@@ -274,7 +274,8 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
   const bPts = points(game.taken.b)
   // Lista de jugadas en parejas (blancas, negras)
   const pairs: [string, string | undefined][] = []
-  const padded = whiteStarts ? game.sans : ['…', ...game.sans]
+  const shown = game.sans.map(sanEs)
+  const padded = whiteStarts ? shown : ['…', ...shown]
   for (let i = 0; i < padded.length; i += 2) pairs.push([padded[i], padded[i + 1]])
 
   return (
@@ -370,7 +371,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
                   ◀
                 </Button3D>
                 <span className="min-w-24 text-center font-mono font-extrabold text-[#4B4B4B]">
-                  {selected ? `${Math.floor((selected.index + (whiteStarts ? 0 : 1)) / 2) + 1}. ${selected.san}` : '—'}
+                  {selected ? `${Math.floor((selected.index + (whiteStarts ? 0 : 1)) / 2) + 1}. ${sanEs(selected.san)}` : '—'}
                 </span>
                 <Button3D variant="secondary" size="sm" disabled={selPos < 0 || selPos >= review.length - 1} onClick={() => setReviewSel(review[selPos + 1].index)} aria-label="Jugada siguiente">
                   ▶
@@ -385,12 +386,12 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
                     key={r.index}
                     onClick={() => setReviewSel(r.index)}
                     aria-pressed={reviewSel === r.index}
-                    aria-label={`Jugada ${Math.floor(r.index / 2) + 1}: ${r.san}${r.mark ? `, ${MARK_LABEL[r.mark]}` : ''}`}
+                    aria-label={`Jugada ${Math.floor(r.index / 2) + 1}: ${sanEs(r.san)}${r.mark ? `, ${MARK_LABEL[r.mark]}` : ''}`}
                     className={`rounded-xl border-2 px-2.5 py-1 font-mono text-sm font-extrabold ${
                       r.mark ? MARK_STYLE[r.mark] : 'border-[#E5E5E5] text-[#4B4B4B]'
                     } ${reviewSel === r.index ? 'ring-2 ring-[#1CB0F6] ring-offset-1' : ''}`}
                   >
-                    {Math.floor(r.index / 2) + 1}. {r.san}
+                    {Math.floor(r.index / 2) + 1}. {sanEs(r.san)}
                   </button>
                 ))}
               </div>
