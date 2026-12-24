@@ -154,7 +154,20 @@ export default function App() {
         {tab === 'call' && <VideoCall key={course.id} defaultLevel={currentLevel} />}
 
         <p className="mt-16 flex items-center justify-center gap-1.5 text-center text-xs font-bold text-[#6B6B6B]">
-          <Smartphone size={14} aria-hidden /> Tu progreso se guarda en este dispositivo y navegador.
+          {account.user ? (
+            <>☁️ Tu progreso se guarda en tu cuenta.</>
+          ) : account.enabled ? (
+            <>
+              <Smartphone size={14} aria-hidden /> Tu progreso está solo en este dispositivo.
+              <button onClick={() => setTab('goals')} className="font-extrabold text-[#1899D6] underline">
+                Crea una cuenta
+              </button>
+            </>
+          ) : (
+            <>
+              <Smartphone size={14} aria-hidden /> Tu progreso se guarda en este dispositivo y navegador.
+            </>
+          )}
         </p>
         {DEV_MODE && <DevTools onJumpAdvanced={() => goToLevel('advanced')} />}
       </main>
@@ -183,20 +196,6 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Botón flotante de videollamada: en pantallas grandes, fuera de la columna para no tapar a Kiko */}
-      {tab === 'learn' && (
-        <motion.button
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          whileHover={{ scale: 1.08 }}
-          onClick={() => setTab('call')}
-          className="fixed bottom-24 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full border-b-4 border-[#A568CC] bg-[#CE82FF] text-white shadow-lg lg:right-[calc(50%-22rem)]"
-          aria-label="Videollamada con Kiko"
-          title="Videollamada con Kiko"
-        >
-          <Video size={26} />
-        </motion.button>
-      )}
 
       {/* Sin vidas: se avisa antes de entrar en la lección */}
       <Modal open={noHearts} onClose={() => setNoHearts(false)}>

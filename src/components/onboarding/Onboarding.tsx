@@ -171,7 +171,7 @@ export function Onboarding() {
               )}
               {step === 2 && (
                 <p className="text-center text-sm font-bold text-[#6B6B6B]">
-                  Tu progreso se guarda en este dispositivo. Puedes cambiar la meta desde el anillo de arriba.
+                  Puedes cambiar la meta desde el anillo de arriba. Para no perder tu progreso, crea una cuenta en Logros.
                 </p>
               )}
             </motion.div>

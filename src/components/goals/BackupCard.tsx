@@ -37,7 +37,7 @@ export function BackupCard() {
   return (
     <div className="rounded-2xl border-2 border-[#E5E5E5] p-4">
       <p className="text-sm font-bold text-[#6B6B6B]">
-        Tu progreso se guarda solo en este dispositivo. Copia el código para llevarlo a otro celular o guardarlo por si acaso.
+        Copia el código para guardar una copia de tu progreso o llevarlo a otro celular (sirve aunque no tengas cuenta).
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Button3D variant="blue" size="sm" onClick={copy} className="flex items-center justify-center gap-2">
