@@ -3,7 +3,9 @@ import { Bell, BellOff, ChevronDown, Flame, FlaskConical, Gem, Heart, Zap } from
 import { useState } from 'react'
 import { COURSES } from '../../data/course'
 import { DEV_MODE } from '../../lib/devMode'
+import { pushSupported } from '../../lib/push'
 import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
+import { useAccount } from '../../store/useAccount'
 import { GOALS, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress, xpToday } from '../../store/useProgress'
 import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
@@ -41,6 +43,7 @@ function GoalRing({ value, size = 30 }: { value: number; size?: number }) {
 
 export function TopBar() {
   const { progress, setCourse, refillHearts, simulateStreakLoss, setDailyGoal, setReminder } = useProgress()
+  const account = useAccount()
   const todayXp = xpToday(progress)
   const goalDone = todayXp >= progress.dailyGoal
   const [notifyError, setNotifyError] = useState<string | null>(null)
@@ -219,7 +222,15 @@ export function TopBar() {
                         </Button3D>
                       )}
                       <p className="mt-2 text-xs font-bold text-[#6B6B6B]">
-                        Te avisa si aún no cumpliste la meta. Funciona mientras Kiko - Juega y aprende esté abierta, aunque sea en otra pestaña o instalada como app.
+                        Te avisa si aún no cumpliste la meta.{' '}
+                        {account.user && pushSupported()
+                          ? 'Te llega aunque la app esté cerrada.'
+                          : account.enabled
+                            ? 'Ahora solo llega con la app abierta. Crea una cuenta para recibir el recordatorio con la app cerrada.'
+                            : 'Funciona mientras la app esté abierta, aunque sea en otra pestaña.'}
+                      </p>
+                      <p className="mt-1 text-xs font-bold text-[#6B6B6B]">
+                        📱 En iPhone solo funciona si instalas la app: Compartir → «Añadir a pantalla de inicio».
                       </p>
                       {notifyError && <p className="mt-2 text-sm font-bold text-[#EA2B2B]">{notifyError}</p>}
                     </>

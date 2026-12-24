@@ -13,3 +13,22 @@ self.addEventListener('notificationclick', (event) => {
     }),
   )
 })
+
+// Recordatorio que llega con la app cerrada (Web Push, lo manda la función send-reminders de Supabase)
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { body: event.data ? event.data.text() : '' }
+  }
+  const icon = new URL('icon-192.png', self.registration.scope).href
+  event.waitUntil(
+    self.registration.showNotification(data.title || '🦊 Kiko te espera', {
+      body: data.body || 'Una lección y cumples tu meta de hoy.',
+      icon,
+      badge: icon,
+      tag: 'parlo-daily',
+    }),
+  )
+})

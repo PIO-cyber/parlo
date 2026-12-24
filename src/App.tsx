@@ -27,6 +27,7 @@ import { Wardrobe } from './components/wardrobe/Wardrobe'
 import { SCENARIOS } from './data/chessGames'
 import { allLessons, COURSES, findExercise } from './data/course'
 import { useDailyReminder } from './hooks/useDailyReminder'
+import { usePushReminder } from './hooks/usePushReminder'
 import { DEV_MODE } from './lib/devMode'
 import { shuffle } from './lib/matching'
 import { HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
@@ -71,6 +72,7 @@ export default function App() {
   const [chessGame, setChessGame] = useState<{ scenarioId: string; fen?: string; resume?: SavedGame; n: number } | null>(null)
   const playScenario = (scenarioId: string, fen?: string) => setChessGame((g) => ({ scenarioId, fen, n: (g?.n ?? 0) + 1 }))
   useDailyReminder()
+  usePushReminder()
 
   // Nivel de la primera lección pendiente: es el que se propone en la videollamada
   const nextLessonId = allLessons(course.id).find((l) => !progress.completed[l.id])?.id
