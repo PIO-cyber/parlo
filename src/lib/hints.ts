@@ -36,6 +36,8 @@ export function hintTexts(ex: Exercise, code: boolean): string[] {
       return [ex.prompt]
     case 'match':
       return []
+    case 'write':
+      return [...prompt, ...(ex.display ? [ex.display] : []), ...ex.answers]
   }
 }
 
@@ -43,7 +45,8 @@ export function hintTexts(ex: Exercise, code: boolean): string[] {
 /** Textos que se ven subrayados en pantalla: el enunciado (en idiomas, lo que va entre «») y el texto que lo acompaña. */
 function shownTexts(ex: Exercise, code: boolean): string[] {
   const prompt = code ? [ex.prompt] : (ex.prompt.match(/«[^»]*»/g) ?? [])
-  return ex.kind === 'choice' && ex.display ? [...prompt, ex.display] : prompt
+  if (ex.kind === 'choice' && ex.listen) return []
+  return (ex.kind === 'choice' || ex.kind === 'write') && ex.display ? [...prompt, ex.display] : prompt
 }
 
 /** Palabras nuevas de la lección en pantalla (claves del glosario): se marcan en morado. */

@@ -40,6 +40,12 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
   // Si el audio es la respuesta, se oye solo después de comprobar (en el panel de resultado)
   const speakText = exercise.speak && exercise.speak !== exercise.answer ? exercise.speak : undefined
 
+  // Escuchar y elegir: suena solo al empezar
+  useEffect(() => {
+    if (exercise.listen && exercise.speak) speak(exercise.speak, lang)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercise])
+
   // Atajos de teclado: 1, 2, 3, 4 eligen la opción con ese número
   useEffect(() => {
     if (disabled) return
@@ -62,6 +68,25 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
       <h2 className="mb-5 text-2xl font-extrabold text-[#4B4B4B]">
         <HintText text={exercise.prompt} quotedOnly />
       </h2>
+
+      {exercise.listen && exercise.speak && (
+        <div className="mb-6 flex justify-center gap-3">
+          <button
+            onClick={() => speak(exercise.speak!, lang)}
+            className="flex h-24 w-24 items-center justify-center rounded-3xl border-b-[6px] border-[#1899D6] bg-[#1CB0F6] text-white active:translate-y-1 active:border-b-0"
+            aria-label="Escuchar otra vez"
+          >
+            <Volume2 size={44} strokeWidth={2.5} />
+          </button>
+          <button
+            onClick={() => speak(exercise.speak!, lang, 0.6)}
+            className="flex h-24 w-16 items-center justify-center rounded-3xl border-2 border-b-[6px] border-[#E5E5E5] text-3xl active:translate-y-1"
+            aria-label="Escuchar despacio"
+          >
+            🐢
+          </button>
+        </div>
+      )}
 
       {exercise.display && exercise.code && <CodeBlock code={exercise.display} />}
 

@@ -18,8 +18,17 @@ export type Exercise = ExerciseBase &
       code?: boolean
       /** Texto que se puede escuchar con el botón de altavoz */
       speak?: string
+      /** Escuchar y elegir: no se muestra el texto, solo el audio */
+      listen?: boolean
       options: string[]
       answer: string
+    }
+  | {
+      kind: 'write'
+      prompt: string
+      display?: string
+      /** Respuestas aceptadas (se comparan sin mayúsculas, tildes ni signos) */
+      answers: string[]
     }
   | {
       kind: 'order'

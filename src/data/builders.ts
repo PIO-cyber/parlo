@@ -51,6 +51,42 @@ export const tab = (prompt: string, fen: string, mode: 'square' | 'move', answer
   why,
 })
 
+/** Escribir la respuesta */
+export const escribe = (prompt: string, answers: string[], display?: string): Exercise => ({ kind: 'write', prompt, answers, display })
+
+/**
+ * En los cursos de idiomas, cada lección se alarga con ejercicios de recordar (no solo reconocer):
+ * escribir la traducción y escuchar sin texto, sacados de sus propias preguntas.
+ * Van al final para no cambiar los ids de los ejercicios que ya existían.
+ */
+function withRecall(exercises: Exercise[], target = 9): Exercise[] {
+  const sayIt = exercises.filter(
+    (e): e is Extract<Exercise, { kind: 'choice' }> => e.kind === 'choice' && e.prompt.startsWith('¿Cómo se dice'),
+  )
+  const meaning = exercises.filter(
+    (e): e is Extract<Exercise, { kind: 'choice' }> => e.kind === 'choice' && e.prompt.startsWith('¿Qué significa') && !e.answer.includes('?'),
+  )
+  const noQ = (t: string) => t.replace(/\s*\?\s*$/, '')
+  // Escribir en el idioma: lo que antes se elegía entre 4
+  const writeSay = sayIt.slice(0, 2).map((e) => escribe(noQ(e.prompt.replace('¿Cómo se dice', 'Escribe cómo se dice')), [e.answer]))
+  // Escribir en español lo que significa
+  const writeMeaning = meaning.slice(0, 1).map((e) =>
+    escribe(noQ(e.prompt.replace(/^¿Qué significa\??/, 'Escribe en español qué significa')), [e.answer], /«[^»]*»/.test(e.prompt) ? undefined : e.display),
+  )
+  // Escuchar sin ver el texto: elegir lo que oíste, o qué significa lo que oíste
+  const listens: Exercise[] = [
+    ...[...sayIt].reverse().map((e): Exercise => ({ kind: 'choice', prompt: 'Escucha y elige lo que oíste', options: e.options, answer: e.answer, speak: e.answer, listen: true })),
+    ...meaning
+      .map((e) => ({ e, heard: e.prompt.match(/«([^»]*)»/)?.[1] ?? e.display }))
+      .filter(({ heard }) => !!heard && !/[¿?]/.test(heard!))
+      .map(({ e, heard }): Exercise => ({ kind: 'choice', prompt: 'Escucha: ¿qué significa?', options: e.options, answer: e.answer, speak: heard, listen: true })),
+  ]
+  // Orden de prioridad: así cada lección tiene al menos uno de escribir y uno de escuchar
+  const queue = [writeSay[0], listens[0], writeMeaning[0], writeSay[1], ...listens.slice(1)].filter((e): e is Exercise => !!e)
+  const extra = queue.slice(0, Math.max(0, target - exercises.length))
+  return [...exercises, ...extra]
+}
+
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'
 export const EMPTY_FEN = '8/8/8/8/8/8/8/8'
 
@@ -81,7 +117,8 @@ export const unit = (
   shadow: UNIT_STYLE[level].shadow,
   lessons: lessons.map((l, i) => {
     const id = `${course}-${key}-${i + 1}`
-    return { ...l, id, exercises: l.exercises.map((ex, j) => {
+    const base = course === 'de' || course === 'en' ? withRecall(l.exercises) : l.exercises
+    return { ...l, id, exercises: base.map((ex, j) => {
         const exId = `${id}-${j + 1}`
         return { ...ex, id: exId, why: ex.why ?? EXPLANATIONS[exId] }
       }) }

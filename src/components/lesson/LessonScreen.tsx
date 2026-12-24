@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { wordsWithHints } from '../../data/glossary'
 import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
-import { matchesSpoken } from '../../lib/matching'
+import { matchesSpoken, normalize } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
 import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
 import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
@@ -18,6 +18,7 @@ import { MatchPairs } from './MatchPairs'
 import { MultipleChoice } from './MultipleChoice'
 import { VoiceFlashcard } from './VoiceFlashcard'
 import { WordOrder } from './WordOrder'
+import { WriteAnswer } from './WriteAnswer'
 
 function isCorrect(ex: Exercise, pending: string[]): boolean {
   switch (ex.kind) {
@@ -31,6 +32,10 @@ function isCorrect(ex: Exercise, pending: string[]): boolean {
       return ex.answer.includes(pending[0])
     case 'match':
       return pending[0] === 'done'
+    case 'write': {
+      const got = normalize(pending[0] ?? '')
+      return ex.answers.some((a) => normalize(a) === got)
+    }
   }
 }
 
@@ -47,6 +52,8 @@ function answersOf(ex: Exercise): string[] {
       return []
     case 'match':
       return ex.pairs.flat()
+    case 'write':
+      return ex.answers
   }
 }
 
@@ -62,6 +69,8 @@ function correctText(ex: Exercise): string {
       return ex.mode === 'square' ? `Casilla ${ex.answer[0]}` : `${ex.answer[0].slice(0, 2)} → ${ex.answer[0].slice(2)}`
     case 'match':
       return ex.pairs.map(([a, b]) => `${a} = ${b}`).join(' · ')
+    case 'write':
+      return ex.answers[0]
   }
 }
 
@@ -291,6 +300,15 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               )}
               {ex.kind === 'board' && (
                 <ChessBoard exercise={ex} disabled={status !== 'idle'} onChange={(a) => setPending(a ? [a] : null)} />
+              )}
+              {ex.kind === 'write' && (
+                <WriteAnswer
+                  key={ex.id}
+                  exercise={ex}
+                  value={pending?.[0] ?? ''}
+                  disabled={status !== 'idle'}
+                  onChange={(t) => setPending(t.trim() ? [t] : null)}
+                />
               )}
               {ex.kind === 'match' && (
                 <MatchPairs exercise={ex} lang={course.speechLang} onMistake={matchMistake} onDone={() => setPending(['done'])} />
