@@ -299,7 +299,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
                 <WordOrder exercise={ex} disabled={status !== 'idle'} onChange={(t) => setPending(t.length ? t : null)} />
               )}
               {ex.kind === 'board' && (
-                <ChessBoard exercise={ex} disabled={status !== 'idle'} onChange={(a) => setPending(a ? [a] : null)} />
+                <ChessBoard exercise={ex} disabled={status !== 'idle'} wrong={status === 'wrong'} onChange={(a) => setPending(a ? [a] : null)} />
               )}
               {ex.kind === 'write' && (
                 <WriteAnswer

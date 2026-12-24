@@ -161,6 +161,8 @@ export interface Progress {
   hintTipSeen: boolean
   /** Nivel de Kiko en ajedrez (1–5) y racha de resultados: +2 sube, −2 baja */
   kiko: { level: number; streak: number }
+  /** Nivel de Kiko en cada mini partida (cada una se adapta por su cuenta) */
+  kikoBy?: Record<string, { level: number; streak: number }>
   /** Ids de mini partidas ya ganadas */
   chessWon: string[]
 }

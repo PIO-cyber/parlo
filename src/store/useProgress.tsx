@@ -179,6 +179,11 @@ function sanitize(raw: unknown): Partial<Progress> {
   }
   const kk = out.kiko as Progress['kiko'] | undefined
   if (kk && !(typeof kk.level === 'number' && typeof kk.streak === 'number' && kk.level >= 1 && kk.level <= 5)) delete out.kiko
+  if (isObj(out.kikoBy)) {
+    const ok = (v: unknown): v is { level: number; streak: number } =>
+      isObj(v) && typeof (v as { level: unknown }).level === 'number' && typeof (v as { streak: unknown }).streak === 'number' && (v as { level: number }).level >= 1 && (v as { level: number }).level <= 5
+    out.kikoBy = Object.fromEntries(Object.entries(out.kikoBy as Record<string, unknown>).filter(([, v]) => ok(v)))
+  } else delete out.kikoBy
   // Quien ya avanzó en un curso no tiene que repetir la unidad «Lo más básico» añadida después
   if (isObj(out.completed)) {
     const completed = { ...(out.completed as Record<string, boolean>) }
@@ -470,7 +475,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const xp = resigned ? 0 : GAME_XP + (win ? GAME_WIN_XP : 0)
         const gems = win ? GAME_WIN_GEMS : 0
         // Nivel adaptativo: dos victorias seguidas suben, dos derrotas bajan
-        let { level, streak } = p.kiko
+        let { level, streak } = kikoFor(p, scenarioId)
         if (result === 'win') streak = Math.max(0, streak) + 1
         else if (result === 'loss') streak = Math.min(0, streak) - 1
         let levelChange = 0
@@ -480,7 +485,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           ...(resigned ? p : bump(gainXp(touchStreak(p).next, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const)))),
           gems: p.gems + gems,
           pieces: piece ? [...p.pieces, piece.id] : p.pieces,
-          kiko: { level, streak },
+          kikoBy: { ...p.kikoBy, [scenarioId]: { level, streak } },
+          // Nivel de partida para las mini partidas que aún no jugaste: el último que alcanzaste
+          kiko: { level, streak: 0 },
           chessWon: win && !p.chessWon.includes(scenarioId) ? [...p.chessWon, scenarioId] : p.chessWon,
         }))
         return { xp, gems, piece, levelChange, level }
@@ -516,6 +523,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   )
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
+}
+
+/** Nivel de Kiko en una mini partida: el suyo, o el último alcanzado si aún no la jugaste */
+export function kikoFor(p: Progress, scenarioId: string): { level: number; streak: number } {
+  return p.kikoBy?.[scenarioId] ?? { level: p.kiko.level, streak: 0 }
 }
 
 export function useProgress() {

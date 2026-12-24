@@ -7,7 +7,7 @@ import { scenario as findScenario } from '../../data/chessGames'
 import { hangingWarning, KIKO_LEVELS, type ReviewedMove, sanEs } from '../../lib/chessAi'
 import { engine } from '../../lib/engine'
 import { sounds } from '../../lib/sounds'
-import { useProgress } from '../../store/useProgress'
+import { useProgress, kikoFor } from '../../store/useProgress'
 import type { GameResult, GameReward } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
@@ -75,7 +75,7 @@ const points = (l: string[]) => l.reduce((n, p) => n + POINTS[p], 0)
 /** Fila de piezas comidas con la ventaja de material */
 function Captured({ who, pieces, adv, white }: { who: string; pieces: string[]; adv: number; white: boolean }) {
   return (
-    <div className="flex min-h-7 items-center gap-2 text-sm font-extrabold text-[#6B6B6B]" aria-label={`${who} comió: ${pieces.map((p) => NAME[p]).join(', ') || 'nada'}`}>
+    <div className="flex min-h-7 items-center gap-2 text-sm font-extrabold text-[#6B6B6B]" aria-label={`${who.includes('Tú') ? 'Comiste' : 'Kiko comió'}: ${pieces.map((p) => NAME[p]).join(', ') || 'nada'}`}>
       <span className="w-14 shrink-0">{who}</span>
       <span className={`flex flex-wrap text-lg leading-none ${white ? 'text-[#3C3C3C]' : 'text-[#9A9A9A]'}`} aria-hidden>
         {sortTaken(pieces).map((p, i) => (
@@ -102,7 +102,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
   const { progress, finishChessGame, addXp } = useProgress()
   const sc = findScenario(scenarioId) ?? findScenario('full')!
   const startFen = resume?.startFen ?? fenProp ?? sc.fen
-  const [level] = useState(resume?.level ?? progress.kiko.level)
+  const [level] = useState(resume?.level ?? kikoFor(progress, sc.id).level)
   const [sans, setSans] = useState<string[]>(resume?.sans ?? [])
   const [thinking, setThinking] = useState(false)
   const [hint, setHint] = useState<{ from: string; to: string; stage: 1 | 2; fen: string } | null>(null)
@@ -252,7 +252,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
           ? reaction
           : hint
           ? hint.stage === 1
-            ? `Mueve la pieza de ${hint.from}.`
+            ? `Mueve tu ${NAME[chess.get(hint.from as Square)?.type ?? 'p']} de ${hint.from}.`
             : `Llévala a ${hint.to}.`
           : chess.inCheck() && playerToMove
             ? '¡Jaque! Protege a tu rey.'
@@ -300,17 +300,18 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl px-4 py-4">
           {/* Kiko */}
-          <div className="mb-4 flex items-center gap-3">
+          {/* Alto fijo: así el tablero no salta cuando cambia el mensaje (p. ej. mientras Kiko piensa) */}
+          <div className="mb-4 flex min-h-[5.5rem] items-center gap-3">
             <span className="text-4xl" aria-hidden>
               🦊
             </span>
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.p
                 key={review ? `r${reviewSel}` : kikoBubble}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 role="status"
-                className={`flex-1 rounded-2xl border-2 px-4 py-2 font-extrabold ${
+                className={`line-clamp-3 flex-1 rounded-2xl border-2 px-4 py-2 font-extrabold ${
                   warning && !review ? 'border-[#FF9600] bg-[#FFF3E0] text-[#B35F00]' : 'border-[#E5E5E5] text-[#4B4B4B]'
                 }`}
               >

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { LEVEL_LABEL } from '../../data/course'
 import { SCENARIOS } from '../../data/chessGames'
 import { KIKO_LEVELS } from '../../lib/chessAi'
-import { useProgress } from '../../store/useProgress'
+import { useProgress, kikoFor } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 import { loadSavedGame, type SavedGame } from './GameScreen'
@@ -42,7 +42,7 @@ export function KikoCard({ onPlay, onResume }: Props) {
       <Modal open={open} onClose={() => setOpen(false)}>
         <h2 className="pr-8 text-2xl font-extrabold text-[#4B4B4B]">♟️ Partidas con Kiko</h2>
         <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
-          Kiko está en el nivel {progress.kiko.level} ({info.text.toLowerCase()}). Si le ganas dos seguidas sube un nivel; si pierdes dos, baja.
+          Cada partida tiene su propio nivel de Kiko: si le ganas dos seguidas en esa partida, sube; si pierdes dos, baja. Las nuevas empiezan en el nivel {progress.kiko.level} ({info.text.toLowerCase()}).
           Ganar da +50 XP y 5 💎, y la primera victoria del día, una pieza del traje.
         </p>
         <div className="mt-4 grid gap-2">
@@ -65,7 +65,7 @@ export function KikoCard({ onPlay, onResume }: Props) {
                 <span className="flex-1">
                   <span className="block font-extrabold text-[#4B4B4B]">{s.title}</span>
                   <span className="block text-xs font-bold text-[#6B6B6B]">
-                    {s.level ? `${LEVEL_LABEL[s.level]} · ` : ''}
+                    Kiko nv. {kikoFor(progress, s.id).level} · {s.level ? `${LEVEL_LABEL[s.level]} · ` : ''}
                     {s.description}
                   </span>
                 </span>

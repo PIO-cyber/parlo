@@ -191,11 +191,12 @@ export function kikoMove(fen: string, level: number, seen: string[] = []): Move 
   const moves = chess.moves({ verbose: true })
   if (!moves.length) return null
   if (level <= 1) {
-    // Se come las piezas que quedan colgadas; si no, mueve al azar
+    // Primero el mate; si no, se come las piezas que quedan colgadas; si no, mueve al azar
+    const mate = moves.find((m) => m.san.endsWith('#'))
+    if (mate) return mate
     const free = moves.filter((m) => m.captured && (VALUE[m.captured] >= VALUE[m.piece] || !isDefended(chess, m.to, m.color)))
     if (free.length) return free.sort((a, b) => VALUE[b.captured!] - VALUE[a.captured!])[0]
-    const mate = moves.find((m) => m.san.endsWith('#'))
-    return mate ?? pick(moves)
+    return pick(moves)
   }
   const depth = [0, 0, 1, 2, 3, 4][level]
   const time = [0, 0, 400, 900, 1500, 2500][level]

@@ -34,12 +34,14 @@ export const pieceName = (p: string) => {
 interface Props {
   exercise: BoardExercise
   disabled: boolean
+  /** Tras un error se marca en verde la casilla (o jugada) correcta */
+  wrong?: boolean
   /** Respuesta: casilla («e4») o jugada («e2e4»); null si aún no hay */
   onChange: (answer: string | null) => void
 }
 
 /** Tablero de ajedrez para tocar una casilla o mover una pieza. */
-export function ChessBoard({ exercise, disabled, onChange }: Props) {
+export function ChessBoard({ exercise, disabled, wrong = false, onChange }: Props) {
   const pieces = parseFen(exercise.fen)
   const [from, setFrom] = useState<string | null>(null)
   const [to, setTo] = useState<string | null>(null)
@@ -85,17 +87,18 @@ export function ChessBoard({ exercise, disabled, onChange }: Props) {
             const light = (i + Math.floor(i / 8)) % 2 === 0
             const p = shown[sq]
             const sel = sq === from || sq === to
+            const good = wrong && (exercise.mode === 'square' ? sq === exercise.answer[0] : sq === exercise.answer[0].slice(0, 2) || sq === exercise.answer[0].slice(2, 4))
             return (
               <button
                 key={sq}
                 type="button"
                 onClick={() => tap(sq)}
                 disabled={disabled}
-                aria-label={`${sq}${p ? `, ${pieceName(p)}` : ''}`}
+                aria-label={`${sq}${p ? `, ${pieceName(p)}` : ''}${good ? ', respuesta correcta' : ''}`}
                 aria-pressed={sel}
                 className={`relative flex aspect-square items-center justify-center text-[min(9vw,36px)] leading-none ${
                   light ? 'bg-[#F0D9B5]' : 'bg-[#B58863]'
-                } ${sel ? 'ring-4 ring-inset ring-[#1CB0F6]' : ''} ${disabled ? '' : 'hover:brightness-110'}`}
+                } ${good ? 'ring-4 ring-inset ring-[#58CC02] after:absolute after:inset-0 after:bg-[#58CC02]/35' : sel ? `ring-4 ring-inset ${wrong ? 'ring-[#FF4B4B]' : 'ring-[#1CB0F6]'}` : ''} ${disabled ? '' : 'hover:brightness-110'}`}
               >
                 {p && (
                   <span
