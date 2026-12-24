@@ -2,7 +2,6 @@ import { Check, Lock, Play } from 'lucide-react'
 import { useState } from 'react'
 import { LEVEL_LABEL } from '../../data/course'
 import { SCENARIOS } from '../../data/chessGames'
-import { KIKO_LEVELS } from '../../lib/chessAi'
 import { useProgress, kikoFor } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
@@ -18,7 +17,6 @@ export function KikoCard({ onPlay, onResume }: Props) {
   const { progress } = useProgress()
   const [open, setOpen] = useState(false)
   const saved = loadSavedGame()
-  const info = KIKO_LEVELS[progress.kiko.level - 1]
   const fullUnlocked = progress.chessWon.some((id) => id !== 'full')
 
   return (
@@ -31,7 +29,7 @@ export function KikoCard({ onPlay, onResume }: Props) {
           <p className="text-xs font-extrabold uppercase tracking-widest opacity-90">Partidas</p>
           <h3 className="text-xl font-extrabold">Juega contra Kiko</h3>
           <p className="text-sm font-bold opacity-95">
-            Nivel {progress.kiko.level}: {info.name}. {saved ? 'Tienes una partida a medias.' : 'Sin vidas en juego.'}
+            {saved ? 'Tienes una partida a medias.' : 'Cada partida tiene su propio nivel. Sin vidas en juego.'}
           </p>
         </div>
         <Button3D variant="gold" size="sm" onClick={() => (saved ? onResume(saved) : setOpen(true))} className="flex items-center gap-1">
@@ -42,7 +40,7 @@ export function KikoCard({ onPlay, onResume }: Props) {
       <Modal open={open} onClose={() => setOpen(false)}>
         <h2 className="pr-8 text-2xl font-extrabold text-[#4B4B4B]">♟️ Partidas con Kiko</h2>
         <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
-          Cada partida tiene su propio nivel de Kiko: si le ganas dos seguidas en esa partida, sube; si pierdes dos, baja. Las nuevas empiezan en el nivel {progress.kiko.level} ({info.text.toLowerCase()}).
+          Cada partida tiene su propio nivel de Kiko: si le ganas dos seguidas en esa partida, sube; si pierdes dos, baja. Las que aún no jugaste empiezan en el nivel 1.
           Ganar da +50 XP y 5 💎, y la primera victoria del día, una pieza del traje.
         </p>
         <div className="mt-4 grid gap-2">

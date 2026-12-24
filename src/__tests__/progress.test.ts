@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanEs } from '../lib/chessAi'
 import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
-import { checkStreak, dayKey, gameRewardOf, initialProgress, lessonRewardOf, touchStreak } from '../store/useProgress'
+import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, lessonRewardOf, touchStreak } from '../store/useProgress'
 import type { Progress } from '../types'
 
 const base = (over: Partial<Progress> = {}): Progress => ({ ...initialProgress(), onboarded: true, ...over })
@@ -33,6 +33,14 @@ describe('premios de partidas', () => {
     const twice = gameRewardOf(base({ kikoBy: { promote: { level: once.level, streak: once.streak } } }), 'win', 'promote')
     expect(twice.levelChange).toBe(1)
     expect(twice.level).toBe(2)
+  })
+})
+
+describe('nivel de Kiko', () => {
+  it('una partida que no has jugado empieza en nivel 1, aunque hayas subido en otra', () => {
+    const p = base({ kiko: { level: 4, streak: 0 }, kikoBy: { promote: { level: 4, streak: 0 } } })
+    expect(kikoFor(p, 'mate3').level).toBe(1)
+    expect(kikoFor(p, 'promote').level).toBe(4)
   })
 })
 

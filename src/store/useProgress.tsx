@@ -533,9 +533,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }
 
-/** Nivel de Kiko en una mini partida: el suyo, o el último alcanzado si aún no la jugaste */
+/** Nivel de Kiko en una mini partida: el suyo; una partida que aún no jugaste empieza en el nivel 1 */
 export function kikoFor(p: Progress, scenarioId: string): { level: number; streak: number } {
-  return p.kikoBy?.[scenarioId] ?? { level: p.kiko.level, streak: 0 }
+  return p.kikoBy?.[scenarioId] ?? { level: 1, streak: 0 }
 }
 
 export function useProgress() {

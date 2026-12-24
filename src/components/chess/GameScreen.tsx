@@ -254,7 +254,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
           : hint
           ? hint.stage === 1
             ? `Mueve tu ${NAME[chess.get(hint.from as Square)?.type ?? 'p']} de ${hint.from}.`
-            : `Llévala a ${hint.to}.`
+            : `${['q', 'r'].includes(chess.get(hint.from as Square)?.type ?? '') ? 'Llévala' : 'Llévalo'} a ${hint.to}.`
           : chess.inCheck() && playerToMove
             ? '¡Jaque! Protege a tu rey.'
             : sans.length === 0
