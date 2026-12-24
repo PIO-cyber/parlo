@@ -59,9 +59,33 @@ export function similarity(a: string, b: string): number {
  * ¿Alguna de las transcripciones coincide con alguna respuesta aceptada?
  * Tolera pequeñas diferencias de reconocimiento y palabras de relleno alrededor.
  */
+// El reconocimiento de voz a veces escribe cifras («5») o confunde palabras cortas que suenan igual («five» → «fight»)
+const NUMBER_WORDS: Record<string, string[]> = {
+  '0': ['zero', 'null'], '1': ['one', 'eins'], '2': ['two', 'zwei'], '3': ['three', 'drei'], '4': ['four', 'vier'],
+  '5': ['five', 'funf'], '6': ['six', 'sechs'], '7': ['seven', 'sieben'], '8': ['eight', 'acht'], '9': ['nine', 'neun'],
+  '10': ['ten', 'zehn'], '11': ['eleven', 'elf'], '12': ['twelve', 'zwolf'], '20': ['twenty', 'zwanzig'], '100': ['hundred', 'one hundred', 'hundert'],
+}
+const SOUNDS_LIKE: Record<string, string[]> = {
+  five: ['fight', 'fife', 'fine', 'fives', 'hive'], two: ['to', 'too'], four: ['for', 'fore'], eight: ['ate'],
+  one: ['won'], three: ['tree', 'free'], six: ['sex', 'sticks', 'sicks'], nine: ['night', 'nein'], ten: ['tan', 'then'],
+  hi: ['high'], bye: ['by', 'buy'], eins: ['ein'], drei: ['dry'], sechs: ['sex'],
+}
+/** Cambia las cifras por palabras para comparar «5» con «five» */
+const spellNumbers = (h: string) => h.replace(/\d+/g, (d) => NUMBER_WORDS[d]?.[0] ?? d)
+
 export function matchesSpoken(transcripts: string[], answers: string[]): boolean {
-  const heard = transcripts.map(normalize).filter(Boolean)
-  const valid = answers.map(normalize)
+  const valid0 = answers.map(normalize)
+  // Las variantes (cifras y palabras que suenan igual) se prueban como si fueran lo oído
+  const heard = transcripts
+    .map(normalize)
+    .filter(Boolean)
+    .flatMap((h) => {
+      const out = [h, spellNumbers(h)]
+      for (const d of h.match(/\d+/g) ?? []) for (const w of NUMBER_WORDS[d] ?? []) out.push(h.replace(d, w))
+      for (const v of valid0) if ((SOUNDS_LIKE[v] ?? []).some((s) => ` ${h} `.includes(` ${s} `))) out.push(v)
+      return out
+    })
+  const valid = valid0
   return heard.some((h) =>
     valid.some((v) => {
       if (h === v) return true

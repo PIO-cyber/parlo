@@ -113,3 +113,14 @@ describe('carga por curso', () => {
     }
   })
 })
+
+describe('voz: palabras que suenan igual', () => {
+  it('«fight» y «5» valen por «five», pero «four» no', async () => {
+    const { matchesSpoken } = await import('../lib/matching')
+    expect(matchesSpoken(['fight'], ['five'])).toBe(true)
+    expect(matchesSpoken(['5'], ['five'])).toBe(true)
+    expect(matchesSpoken(['Fünf'], ['fünf'])).toBe(true)
+    expect(matchesSpoken(['four'], ['five'])).toBe(false)
+    expect(matchesSpoken(['to'], ['two'])).toBe(true)
+  })
+})
