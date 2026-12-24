@@ -51,7 +51,7 @@ function bump(p: Progress, ...keys: Counter[]): Progress {
   return { ...p, daily, stats }
 }
 
-const initialProgress = (): Progress => ({
+export const initialProgress = (): Progress => ({
   course: 'de',
   xp: 0,
   gems: 100,
@@ -86,7 +86,7 @@ export const xpToday = (p: Progress) => (p.today.day === dayKey() ? p.today.xp :
 
 /** Suma XP al total y al contador del día. */
 /** Cualquier práctica del día (lección, repaso, partida, videollamada) mantiene o sube la racha. */
-function touchStreak(p: Progress): { next: Progress; increased: boolean } {
+export function touchStreak(p: Progress): { next: Progress; increased: boolean } {
   const today = dayKey()
   let streak = p.streak
   let increased = false
@@ -118,7 +118,7 @@ function regenHearts(p: Progress, now = Date.now()): Progress {
  * Si pasó más de un día sin practicar: si hay protectores suficientes, se gastan y la racha
  * sigue; si no, la racha se pierde y se activa el evento de rescate.
  */
-function checkStreak(p: Progress): Progress {
+export function checkStreak(p: Progress): Progress {
   if (!p.lastActiveDay || p.streak === 0) return p
   const missed = daysBetween(p.lastActiveDay, dayKey()) - 1
   if (missed < 1) return p
@@ -296,6 +296,33 @@ export function progressFromData(data: unknown): Progress | null {
   return fromSaved(data)
 }
 
+const nextPiece = (owned: string[]) => ALL_PIECES.find((p) => !owned.includes(p.id)) ?? null
+
+/** Premio de una lección: repetirla es práctica (5 XP, sin gemas ni pieza); nueva da 10 XP (+5 si es perfecta), gemas y la siguiente pieza del evento. */
+export function lessonRewardOf(p: Progress, lessonId: string, perfect: boolean) {
+  const practice = !!p.completed[lessonId]
+  const xp = practice ? PRACTICE_XP : 10 + (perfect ? 5 : 0)
+  const piece = practice ? null : nextPiece(p.pieces)
+  const gems = practice ? 0 : piece ? 5 : 25
+  return { practice, xp, gems, piece }
+}
+
+/** Premio de una partida contra Kiko y nuevo nivel de Kiko en esa partida (dos victorias seguidas suben, dos derrotas bajan). */
+export function gameRewardOf(p: Progress, result: GameResult, scenarioId: string, resigned = false) {
+  const win = result === 'win'
+  const piece = win && dailyOf(p).wins === 0 ? nextPiece(p.pieces) : null
+  // Rendirse no da XP ni cuenta como partida jugada (para el desafío diario)
+  const xp = resigned ? 0 : GAME_XP + (win ? GAME_WIN_XP : 0)
+  const gems = win ? GAME_WIN_GEMS : 0
+  let { level, streak } = kikoFor(p, scenarioId)
+  if (result === 'win') streak = Math.max(0, streak) + 1
+  else if (result === 'loss') streak = Math.min(0, streak) - 1
+  let levelChange = 0
+  if (streak >= 2 && level < 5) (level++, (streak = 0), (levelChange = 1))
+  else if (streak <= -2 && level > 1) (level--, (streak = 0), (levelChange = -1))
+  return { win, xp, gems, piece, level, streak, levelChange }
+}
+
 const Ctx = createContext<ProgressApi | null>(null)
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
@@ -333,8 +360,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id)
   }, [update])
 
-  const nextPiece = (owned: string[]) => ALL_PIECES.find((p) => !owned.includes(p.id)) ?? null
-
   const api = useMemo<ProgressApi>(
     () => ({
       progress,
@@ -359,8 +384,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const p = ref.current
         const today = dayKey()
         // Repetir una lección ya completada es práctica: poco XP, sin gemas ni piezas
-        const practice = !!p.completed[lessonId]
-        const xp = practice ? PRACTICE_XP : 10 + (perfect ? 5 : 0)
+        const { practice, xp, gems, piece } = lessonRewardOf(p, lessonId, perfect)
 
         // Racha diaria
         const touched = touchStreak(p)
@@ -384,10 +408,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             repair = { active: true, progress }
           }
         }
-
-        // Pieza de traje de temporada
-        const piece = practice ? null : nextPiece(p.pieces)
-        const gems = practice ? 0 : piece ? 5 : 25
 
         update(() => ({
           ...bump(gainXp(p, xp), ...(perfect ? (['lessons', 'perfect'] as const) : (['lessons'] as const))),
@@ -468,19 +488,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       dismissAchievement: () => setNewAchievements((q) => q.slice(1)),
       finishChessGame: (result, scenarioId, resigned = false) => {
         const p = ref.current
-        const win = result === 'win'
-        const firstWinToday = win && dailyOf(p).wins === 0
-        const piece = firstWinToday ? nextPiece(p.pieces) : null
-        // Rendirse no da XP ni cuenta como partida jugada (para el desafío diario)
-        const xp = resigned ? 0 : GAME_XP + (win ? GAME_WIN_XP : 0)
-        const gems = win ? GAME_WIN_GEMS : 0
-        // Nivel adaptativo: dos victorias seguidas suben, dos derrotas bajan
-        let { level, streak } = kikoFor(p, scenarioId)
-        if (result === 'win') streak = Math.max(0, streak) + 1
-        else if (result === 'loss') streak = Math.min(0, streak) - 1
-        let levelChange = 0
-        if (streak >= 2 && level < 5) (level++, (streak = 0), (levelChange = 1))
-        else if (streak <= -2 && level > 1) (level--, (streak = 0), (levelChange = -1))
+        const { win, xp, gems, piece, level, streak, levelChange } = gameRewardOf(p, result, scenarioId, resigned)
         update(() => ({
           ...(resigned ? p : bump(gainXp(touchStreak(p).next, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const)))),
           gems: p.gems + gems,

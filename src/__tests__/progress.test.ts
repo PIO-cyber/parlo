@@ -1,0 +1,94 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sanEs } from '../lib/chessAi'
+import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
+import { checkStreak, dayKey, gameRewardOf, initialProgress, lessonRewardOf, touchStreak } from '../store/useProgress'
+import type { Progress } from '../types'
+
+const base = (over: Partial<Progress> = {}): Progress => ({ ...initialProgress(), onboarded: true, ...over })
+
+describe('premios de lecciones', () => {
+  it('una lección nueva da XP, gemas y pieza', () => {
+    const r = lessonRewardOf(base(), 'de-basics-1', true)
+    expect(r.practice).toBe(false)
+    expect(r.xp).toBe(15)
+    expect(r.gems).toBeGreaterThan(0)
+  })
+  it('repetir una lección da 5 XP y 0 gemas, sin pieza', () => {
+    const r = lessonRewardOf(base({ completed: { 'de-basics-1': true } }), 'de-basics-1', true)
+    expect(r).toMatchObject({ practice: true, xp: 5, gems: 0, piece: null })
+  })
+})
+
+describe('premios de partidas', () => {
+  it('rendirse da 0 XP', () => {
+    expect(gameRewardOf(base(), 'loss', 'promote', true).xp).toBe(0)
+  })
+  it('ganar da XP y gemas', () => {
+    const r = gameRewardOf(base(), 'win', 'promote')
+    expect(r.xp).toBe(50)
+    expect(r.gems).toBe(5)
+  })
+  it('dos victorias seguidas suben el nivel de esa partida', () => {
+    const once = gameRewardOf(base(), 'win', 'promote')
+    const twice = gameRewardOf(base({ kikoBy: { promote: { level: once.level, streak: once.streak } } }), 'win', 'promote')
+    expect(twice.levelChange).toBe(1)
+    expect(twice.level).toBe(2)
+  })
+})
+
+describe('racha', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-24T12:00:00'))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('un repaso (cualquier práctica) sube la racha de 0 a 1', () => {
+    const r = touchStreak(base())
+    expect(r.next.streak).toBe(1)
+    expect(r.increased).toBe(true)
+  })
+  it('practicar al día siguiente suma un día', () => {
+    expect(touchStreak(base({ streak: 3, lastActiveDay: '2026-12-23' })).next.streak).toBe(4)
+  })
+  it('un día sin practicar y sin protectores: se pierde la racha', () => {
+    const p = checkStreak(base({ streak: 5, lastActiveDay: '2026-12-22', freezes: 0 }))
+    expect(p.streak).toBe(0)
+    expect(p.lostStreak).toBe(5)
+    expect(p.repair.active).toBe(true)
+  })
+  it('un día sin practicar con un protector: se gasta y la racha sigue', () => {
+    const p = checkStreak(base({ streak: 5, lastActiveDay: '2026-12-22', freezes: 1 }))
+    expect(p.streak).toBe(5)
+    expect(p.freezes).toBe(0)
+    expect(p.lastActiveDay).toBe('2026-12-23')
+    expect(dayKey()).toBe('2026-12-24')
+  })
+})
+
+describe('notación española', () => {
+  it('traduce las piezas', () => {
+    expect(sanEs('Nf3')).toBe('Cf3')
+    expect(sanEs('e8=Q+')).toBe('e8=D+')
+    expect(sanEs('Kxe2')).toBe('Rxe2')
+    expect(sanEs('O-O')).toBe('O-O')
+  })
+})
+
+describe('comparar respuestas', () => {
+  it('normalize quita tildes, mayúsculas y signos', () => {
+    expect(normalize('¡Buenos DÍAS!')).toBe('buenos dias')
+    expect(normalize('Tschüß')).toBe('tschuss')
+  })
+  it('matchesSpoken acepta lo dicho sin importar tildes ni mayúsculas', () => {
+    expect(matchesSpoken(['GUTEN MORGEN'], ['Guten Morgen'])).toBe(true)
+    expect(matchesSpoken(['adios'], ['Adiós'])).toBe(true)
+    expect(matchesSpoken(['gato'], ['Adiós'])).toBe(false)
+  })
+  it('escribir: un error pequeño pasa con aviso; dos no', () => {
+    expect(checkWritten('Dnake', ['Danke']).result).toBe('typo')
+    expect(checkWritten('Danke schön', ['Danke', 'Danke schön']).result).toBe('exact')
+    expect(checkWritten('Dnk', ['Danke']).result).toBe('wrong')
+    expect(checkWritten('Ja', ['Je']).result).toBe('wrong') // menos de 4 letras: tiene que ser exacta
+  })
+})
