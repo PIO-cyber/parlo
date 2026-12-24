@@ -12,22 +12,65 @@ export const slotsForOutfit = (outfitId: string | null): AvatarSlots => {
   return Object.fromEntries(outfit.pieces.map((p) => [p.slot, outfit.id]))
 }
 
+/** Pose de Kiko: cada una trae su cara (saludar sonríe, celebrar cierra los ojos de alegría, pensar mira arriba…) */
+export type KikoPose = 'idle' | 'wave' | 'cheer' | 'think' | 'sad'
+
 interface Props {
   slots?: AvatarSlots
   size?: number
   speaking?: boolean
   listening?: boolean
+  pose?: KikoPose
   className?: string
 }
 
+/** Ángulo de cada brazo (0 = colgando; el izquierdo gira hacia fuera con +, el derecho con −) y vaivén animado */
+const ARMS: Record<KikoPose, { left: [number, number]; right: [number, number]; front?: boolean }> = {
+  idle: { left: [18, 0], right: [-18, 0] },
+  wave: { left: [18, 0], right: [-140, 18] },
+  cheer: { left: [145, 10], right: [-145, 10] },
+  think: { left: [18, 0], right: [152, 0], front: true },
+  sad: { left: [4, 0], right: [-4, 0] },
+}
+
+const SHOULDER_Y = 152
+
+/** Brazo con manga del color del traje y pata oscura de zorro */
+function Arm({ x, angle, swing, sleeve, stroke, fur }: { x: number; angle: number; swing: number; sleeve: string; stroke: string; fur: string }) {
+  return (
+    <g transform={`rotate(${angle} ${x} ${SHOULDER_Y})`}>
+      <motion.g
+        style={{ transformBox: 'view-box', transformOrigin: `${x}px ${SHOULDER_Y}px` }}
+        animate={swing ? { rotate: [0, swing, 0, swing, 0] } : { rotate: 0 }}
+        transition={swing ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : undefined}
+      >
+        <path
+          d={`M${x - 11} ${SHOULDER_Y - 4} Q${x} ${SHOULDER_Y - 12} ${x + 11} ${SHOULDER_Y - 4} L${x + 9} ${SHOULDER_Y + 22} Q${x} ${SHOULDER_Y + 27} ${x - 9} ${SHOULDER_Y + 22} Z`}
+          fill={sleeve}
+          stroke={stroke}
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        <rect x={x - 7.5} y={SHOULDER_Y + 19} width="15" height="12" rx="6" fill={fur} />
+        <circle cx={x} cy={SHOULDER_Y + 35} r="10" fill="#5A2E0E" />
+        <circle cx={x - 3} cy={SHOULDER_Y + 32} r="2.4" fill="#7A4420" />
+      </motion.g>
+    </g>
+  )
+}
+
 /** Kiko, el zorro mascota de Kiko - Juega y aprende, dibujado por capas en SVG. */
-export function Avatar({ slots = {}, size = 160, speaking = false, listening = false, className = '' }: Props) {
+export function Avatar({ slots = {}, size = 160, speaking = false, listening = false, pose = 'idle', className = '' }: Props) {
   const uid = useId().replace(/:/g, '')
   const clip = `clip-${uid}`
   const bg = slots.background
   const shirt = slots.shirt
   const helmet = slots.helmet
   const accessory = slots.accessory
+  const arms = ARMS[pose]
+  const sleeve = shirt === 'explorer' ? ['#C8A96A', '#A88A4E'] : shirt === 'astronaut' ? ['#F4F4F4', '#D6D6D6'] : ['#58CC02', '#58A700']
+  const armL = <Arm x={58} angle={arms.left[0]} swing={arms.left[1]} sleeve={sleeve[0]} stroke={sleeve[1]} fur={`url(#fur-${uid})`} />
+  const armR = <Arm x={142} angle={arms.right[0]} swing={-arms.right[1]} sleeve={sleeve[0]} stroke={sleeve[1]} fur={`url(#fur-${uid})`} />
 
   return (
     <svg viewBox="0 0 200 200" width={size} height={size} className={className} role="img" aria-label="Kiko, el zorro">
@@ -153,12 +196,17 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           </g>
         )}
 
-        {/* ── Cabeza de Kiko (se balancea un poco, junto con el casco) ── */}
+        {/* ── Brazos ── */}
+        {armL}
+        {!arms.front && armR}
+
+        {/* ── Cabeza de Kiko: más grande, estilo caricatura; se balancea un poco, junto con el casco ── */}
         <motion.g
           style={{ transformBox: 'view-box', transformOrigin: '100px 130px' }}
-          animate={{ rotate: [-2, 2, -2] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+          animate={pose === 'sad' ? { rotate: 0, y: 4 } : pose === 'cheer' ? { rotate: [-4, 4, -4], y: [0, -3, 0] } : { rotate: [-2, 2, -2] }}
+          transition={{ duration: pose === 'cheer' ? 1.2 : 5, repeat: pose === 'sad' ? 0 : Infinity, ease: 'easeInOut' }}
         >
+        <g transform="translate(100 130) scale(1.1) translate(-100 -130)">
           {/* orejas (la derecha es la izquierda en espejo) */}
           {[false, true].map((mirror) => (
             <g key={String(mirror)} transform={mirror ? 'translate(200 0) scale(-1 1)' : undefined}>
@@ -192,7 +240,17 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
 
           {/* cejas */}
           <g stroke="#B85A10" strokeWidth="3" strokeLinecap="round" fill="none">
-            {listening ? (
+            {pose === 'sad' ? (
+              <>
+                <path d="M74 62 L90 58" />
+                <path d="M126 62 L110 58" />
+              </>
+            ) : pose === 'think' ? (
+              <>
+                <path d="M74 63 Q82 60 90 63" />
+                <path d="M126 58 Q118 53 110 57" />
+              </>
+            ) : listening ? (
               <>
                 <path d="M73 63 L90 66" />
                 <path d="M127 63 L110 66" />
@@ -205,19 +263,43 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             )}
           </g>
 
-          {/* ojos grandes y brillantes, con parpadeo */}
-          <motion.g
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-            animate={{ scaleY: [1, 1, 0.1, 1] }}
-            transition={{ duration: 4, times: [0, 0.92, 0.96, 1], repeat: Infinity }}
-          >
-            <ellipse cx="82" cy="78" rx="7.5" ry="9" fill="#2B2B2B" />
-            <ellipse cx="118" cy="78" rx="7.5" ry="9" fill="#2B2B2B" />
-            <circle cx="85" cy="74" r="3" fill="white" />
-            <circle cx="121" cy="74" r="3" fill="white" />
-            <circle cx="79.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
-            <circle cx="115.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
-          </motion.g>
+          {/* ojos: grandes y brillantes, con parpadeo; cambian con la pose */}
+          {pose === 'cheer' ? (
+            <g stroke="#2B2B2B" strokeWidth="3.5" strokeLinecap="round" fill="none">
+              <path d="M75 80 Q82 70 89 80" />
+              <path d="M111 80 Q118 70 125 80" />
+            </g>
+          ) : pose === 'wave' ? (
+            <g>
+              <ellipse cx="82" cy="78" rx="7.5" ry="9" fill="#2B2B2B" />
+              <circle cx="85" cy="74" r="3" fill="white" />
+              <circle cx="79.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
+              {/* guiño */}
+              <path d="M111 79 Q118 84 125 79" stroke="#2B2B2B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+            </g>
+          ) : (
+            <motion.g
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+              animate={{ scaleY: [1, 1, 0.1, 1] }}
+              transition={{ duration: 4, times: [0, 0.92, 0.96, 1], repeat: Infinity }}
+            >
+              <ellipse cx="82" cy="78" rx="7.5" ry={pose === 'sad' ? 7.5 : 9} fill="#2B2B2B" />
+              <ellipse cx="118" cy="78" rx="7.5" ry={pose === 'sad' ? 7.5 : 9} fill="#2B2B2B" />
+              {/* al pensar mira hacia arriba */}
+              <circle cx={pose === 'think' ? 84 : 85} cy={pose === 'think' ? 72 : 74} r="3" fill="white" />
+              <circle cx={pose === 'think' ? 120 : 121} cy={pose === 'think' ? 72 : 74} r="3" fill="white" />
+              <circle cx="79.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
+              <circle cx="115.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
+            </motion.g>
+          )}
+          {pose === 'sad' && (
+            <motion.path
+              d="M124 88 Q121 94 124 97 Q127 94 124 88 Z"
+              fill="#6FC3F7"
+              animate={{ y: [0, 6, 0], opacity: [1, 0.4, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+          )}
 
           {/* nariz */}
           <path d="M92.5 92 Q100 87.5 107.5 92 Q104.5 99.5 100 100.5 Q95.5 99.5 92.5 92 Z" fill="#2B2B2B" />
@@ -236,6 +318,15 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
               />
               <ellipse cx="100" cy="112" rx="4" ry="2" fill="#FF7A90" />
             </g>
+          ) : pose === 'cheer' || pose === 'wave' ? (
+            <g>
+              <path d="M88 104 Q100 120 112 104 Z" fill="#7A1F2B" stroke="#2B2B2B" strokeWidth="2.2" strokeLinejoin="round" />
+              <ellipse cx="100" cy="112" rx="5" ry="2.5" fill="#FF7A90" />
+            </g>
+          ) : pose === 'sad' ? (
+            <path d="M100 100.5 L100 104 M91 111 Q100 103 109 111" fill="none" stroke="#2B2B2B" strokeWidth="2.6" strokeLinecap="round" />
+          ) : pose === 'think' ? (
+            <path d="M100 100.5 L100 104 M93 108 Q100 106 108 109" fill="none" stroke="#2B2B2B" strokeWidth="2.6" strokeLinecap="round" />
           ) : (
             <path
               d="M100 100.5 L100 104 M90 104 Q95 110 100 104 Q105 110 110 104"
@@ -261,8 +352,10 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             <path d="M58 60 Q66 34 92 26" fill="none" stroke="white" strokeWidth="6" strokeLinecap="round" opacity="0.7" />
           </g>
         )}
+        </g>
         </motion.g>
 
+        {arms.front && armR}
       </g>
 
       {/* ── Accesorio flotante (planeta) ── */}

@@ -79,7 +79,7 @@ export function Onboarding() {
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-xl px-4 py-6">
           <div className="mb-6 flex items-end gap-3">
-            <Avatar size={96} slots={{}} speaking />
+            <Avatar size={96} slots={{}} pose="wave" />
             <AnimatePresence mode="wait">
               <motion.p
                 key={step}

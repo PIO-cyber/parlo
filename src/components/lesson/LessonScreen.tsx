@@ -19,6 +19,7 @@ import { MultipleChoice } from './MultipleChoice'
 import { VoiceFlashcard } from './VoiceFlashcard'
 import { WordOrder } from './WordOrder'
 import { WriteAnswer } from './WriteAnswer'
+import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 
 function isCorrect(ex: Exercise, pending: string[]): boolean {
   switch (ex.kind) {
@@ -355,8 +356,8 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
       {/* Sin vidas */}
       <Modal open={outOfHearts}>
         <div className="text-center">
-          <p className="text-6xl">💔</p>
-          <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">Te quedaste sin vidas</h2>
+          <Avatar size={120} slots={slotsForOutfit(progress.equippedOutfit)} pose="sad" className="mx-auto" />
+          <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">💔 Te quedaste sin vidas</h2>
           <p className="mt-2 font-bold text-[#6B6B6B]">
             Recuperas una vida cada {HEART_REGEN_MS / 60000} minutos. También puedes ganar una gratis repasando tus errores, o recargarlas
             con gemas.

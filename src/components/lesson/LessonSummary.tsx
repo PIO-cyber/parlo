@@ -63,7 +63,7 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col items-center px-4 py-8 text-center">
       <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', damping: 10 }}>
-        <Avatar size={150} slots={previewSlots} speaking />
+        <Avatar size={150} slots={previewSlots} pose={accuracy >= 60 ? 'cheer' : 'idle'} />
       </motion.div>
       <h1 className="mt-4 text-3xl font-extrabold text-[#FFC800]">{reward.practice ? '¡Buena práctica!' : '¡Lección completada!'}</h1>
       {reward.practice && (

@@ -1,4 +1,5 @@
 import { Chess, type Square } from 'chess.js'
+import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import confetti from 'canvas-confetti'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Flag, Lightbulb, Undo2, X, Zap } from 'lucide-react'
@@ -302,8 +303,12 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
           {/* Kiko */}
           {/* Alto fijo: así el tablero no salta cuando cambia el mensaje (p. ej. mientras Kiko piensa) */}
           <div className="mb-4 flex min-h-[5.5rem] items-center gap-3">
-            <span className="text-4xl" aria-hidden>
-              🦊
+            <span aria-hidden className="shrink-0">
+              <Avatar
+                size={72}
+                slots={slotsForOutfit(progress.equippedOutfit)}
+                pose={thinking ? 'think' : result ? (result.result === 'loss' ? 'wave' : result.result === 'win' ? 'sad' : 'idle') : 'idle'}
+              />
             </span>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.p

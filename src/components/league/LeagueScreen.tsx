@@ -123,7 +123,7 @@ export function LeagueScreen() {
   if (!user)
     return (
       <div className="text-center">
-        <Avatar size={120} slots={{}} className="mx-auto" />
+        <Avatar size={120} slots={{}} pose="wave" className="mx-auto" />
         <h1 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">Liga semanal</h1>
         <p className="mx-auto mt-1 max-w-sm font-bold text-[#6B6B6B]">
           Compite cada semana por XP con otros jugadores. Los 3 primeros suben de liga: Bronce, Plata, Oro, Zafiro y Diamante.
