@@ -4,6 +4,7 @@ import { codeBasics, deBasics } from './courses/basics'
 import { chess } from './courses/chess'
 import { codeBeginner2, codeIntermediate2, deBeginner2, deIntermediate2 } from './courses/extra'
 import { deStage1Beginner, deStage1Intermediate, deStage2 } from './courses/stages'
+import { codeStage1Beginner, codeStage1Intermediate, codeStage2 } from './courses/codeStages'
 import { english } from './courses/english'
 
 export { LEVEL_LABEL } from './builders'
@@ -276,6 +277,7 @@ const programming: Course = {
       },
     ]),
     codeBeginner2,
+    ...codeStage1Beginner,
     unit('code', 'intermediate', 'Construyendo programas', 'Funciones, arrays, objetos y depuración', [
       {
         title: 'Funciones',
@@ -335,6 +337,7 @@ const programming: Course = {
       },
     ]),
     codeIntermediate2,
+    ...codeStage1Intermediate,
     unit('code', 'advanced', 'Nivel profesional', 'Asincronía, Big-O, recursión y Git', [
       {
         title: 'Asincronía',
@@ -387,6 +390,7 @@ const programming: Course = {
         ],
       },
     ]),
+    ...codeStage2,
   ],
 }
 
