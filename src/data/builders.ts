@@ -115,12 +115,26 @@ export const unit = (
   subtitle,
   color: UNIT_STYLE[level].color,
   shadow: UNIT_STYLE[level].shadow,
-  lessons: lessons.map((l, i) => {
-    const id = `${course}-${key}-${i + 1}`
-    const base = course === 'de' || course === 'en' ? withRecall(l.exercises) : l.exercises
-    return { ...l, id, exercises: base.map((ex, j) => {
-        const exId = `${id}-${j + 1}`
-        return { ...ex, id: exId, why: ex.why ?? EXPLANATIONS[exId] }
-      }) }
-  }),
+  lessons: (() => {
+    const lang = course === 'de' || course === 'en'
+    const ids = lessons.map((_, i) => `${course}-${key}-${i + 1}`)
+    // Lo propio de cada lección, con su id (los repasos se cuelgan al final y no cambian estos ids)
+    const own = lessons.map((l, i) => {
+      const base = lang ? withRecall(l.exercises) : l.exercises
+      return base.map((ex, j) => ({ ...ex, id: `${ids[i]}-${j + 1}`, why: ex.why ?? EXPLANATIONS[`${ids[i]}-${j + 1}`] }))
+    })
+    return lessons.map((l, i) => {
+      const target = lang ? 12 : 8
+      const mine = own[i]
+      // Repaso: lo de la lección anterior de la unidad (en la primera, sus propias preguntas otra vez)
+      const from = (i > 0 ? own[i - 1].slice(0, lessons[i - 1].exercises.length) : mine).filter((e) => e.kind !== 'voice')
+      const extra = from.slice(0, Math.max(0, target - mine.length)).map((ex, k): Exercise => {
+        const id = `${ids[i]}-${mine.length + k + 1}`
+        const prompt = `🔁 Repaso: ${ex.prompt}`
+        if (ex.kind === 'choice') return { ...ex, id, prompt, options: [...ex.options.slice(1), ex.options[0]] }
+        return { ...ex, id, prompt } as Exercise
+      })
+      return { ...l, id: ids[i], exercises: [...mine, ...extra] }
+    })
+  })(),
 })
