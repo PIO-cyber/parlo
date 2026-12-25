@@ -7,10 +7,11 @@ import { AccountCard } from '../account/AccountCard'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 import { Avatar } from '../wardrobe/Avatar'
+import { FriendsPanel } from './FriendsPanel'
 
 const AVATAR_COLORS = ['#58CC02', '#1CB0F6', '#FF9600', '#CE82FF', '#FF4B4B', '#00CD9C', '#FFC800', '#2B70C9']
 /** Círculo con la inicial del apodo; el color sale del apodo, así cada jugador tiene siempre el mismo */
-function NickAvatar({ nick }: { nick: string }) {
+export function NickAvatar({ nick }: { nick: string }) {
   let h = 0
   for (const c of nick) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return (
@@ -271,6 +272,8 @@ export function LeagueScreen() {
         <h2 className="mb-3 text-center text-2xl font-extrabold text-[#4B4B4B]">Cambiar apodo</h2>
         <NicknameForm initial={profile.nickname} onDone={() => setEditing(false)} />
       </Modal>
+
+      <FriendsPanel />
 
     </div>
   )

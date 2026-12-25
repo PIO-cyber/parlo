@@ -72,7 +72,8 @@ export default function App() {
     setLoadFailed(false)
     loadCourse(progress.course).catch(() => setLoadFailed(true))
   }, [progress.course])
-  const [tab, setTab] = useState<Tab>('learn')
+  // Quien llega con un enlace de invitación abre directamente la pestaña de la liga y los amigos
+  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('kiko-invite-code') ? 'league' : 'learn'))
   const [level, setLevel] = useState<LevelId>('beginner')
   const [scrollRequest, setScrollRequest] = useState<{ level: LevelId; n: number } | null>(null)
   // Etapas: la Etapa 2 se abre al terminar todas las lecciones de la Etapa 1
