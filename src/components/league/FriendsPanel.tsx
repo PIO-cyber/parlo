@@ -16,12 +16,8 @@ interface Friend {
 }
 
 /** Código que llegó en un enlace de invitación (?amigo=ABC123) */
-const INVITE_KEY = 'kiko-invite-code'
-const CODE_RE = /^[A-Z2-9]{6}$/
-export function rememberInvite() {
-  const c = new URLSearchParams(location.search).get('amigo')?.toUpperCase()
-  if (c && CODE_RE.test(c)) sessionStorage.setItem(INVITE_KEY, c)
-}
+import { CODE_RE, INVITE_KEY } from '../../lib/invite'
+export { rememberInvite } from '../../lib/invite'
 
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000)
 /** La racha guardada vale solo si practicó hoy o ayer */

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, Heart, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { wordsWithHints } from '../../data/glossary'
 import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
@@ -11,7 +11,6 @@ import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 import { ProgressBar } from '../ui/ProgressBar'
-import { ChessBoard } from './ChessBoard'
 import { FeedbackPanel } from './FeedbackPanel'
 import { LessonSummary } from './LessonSummary'
 import { MatchPairs } from './MatchPairs'
@@ -84,6 +83,9 @@ interface Props {
 }
 
 const NO_NEW_WORDS = new Set<string>()
+
+// El tablero (con chess.js) solo se descarga en lecciones de ajedrez
+const ChessBoard = lazy(() => import('./ChessBoard').then((m) => ({ default: m.ChessBoard })))
 
 export function LessonScreen({ lesson, unit, onExit, review = false, onStartReview }: Props) {
   const { progress, loseHeart, refillHearts, completeLesson, failLesson, recordMistake, completeReview, markHintTipSeen } = useProgress()
@@ -305,7 +307,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
                 <WordOrder exercise={ex} disabled={status !== 'idle'} onChange={(t) => setPending(t.length ? t : null)} />
               )}
               {ex.kind === 'board' && (
-                <ChessBoard exercise={ex} disabled={status !== 'idle'} wrong={status === 'wrong'} onChange={(a) => setPending(a ? [a] : null)} />
+                <Suspense fallback={<div className="mx-auto aspect-square w-full max-w-sm animate-pulse rounded-xl bg-[#E5E5E5]" />}><ChessBoard exercise={ex} disabled={status !== 'idle'} wrong={status === 'wrong'} onChange={(a) => setPending(a ? [a] : null)} /></Suspense>
               )}
               {ex.kind === 'write' && (
                 <WriteAnswer

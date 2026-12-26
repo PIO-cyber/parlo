@@ -5,7 +5,7 @@ import { SCENARIOS } from '../../data/chessGames'
 import { useProgress, kikoFor } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
-import { loadSavedGame, type SavedGame } from './GameScreen'
+import { loadSavedGame, type SavedGame } from './savedGame'
 
 interface Props {
   onPlay: (scenarioId: string) => void

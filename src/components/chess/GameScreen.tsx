@@ -14,28 +14,8 @@ import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 import { GameBoard } from './GameBoard'
 
-// ── Partida guardada (para seguir donde quedaste) ──────────────────────────
-const SAVE_KEY = 'parlo-chess-game-v1'
-export interface SavedGame {
-  scenarioId: string
-  startFen: string
-  sans: string[]
-  level: number
-}
-export function loadSavedGame(): SavedGame | null {
-  try {
-    const g = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
-    if (g && typeof g.scenarioId === 'string' && typeof g.startFen === 'string' && Array.isArray(g.sans) && typeof g.level === 'number') {
-      new Chess(g.startFen) // lanza si el FEN no es válido
-      return g
-    }
-  } catch {
-    /* partida dañada: se ignora */
-  }
-  return null
-}
-const saveGame = (g: SavedGame) => localStorage.setItem(SAVE_KEY, JSON.stringify(g))
-export const clearSavedGame = () => localStorage.removeItem(SAVE_KEY)
+import { clearSavedGame, saveGame, type SavedGame } from './savedGame'
+export type { SavedGame }
 
 /** Repite las jugadas desde la posición inicial; descarta las que no sean legales. */
 function replay(startFen: string, sans: string[]) {

@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
 import App from './App'
-import { rememberInvite } from './components/league/FriendsPanel'
+import { rememberInvite } from './lib/invite'
 import './index.css'
 import { AccountProvider } from './store/useAccount'
 import { LeagueProvider } from './store/useLeague'
@@ -12,6 +13,8 @@ rememberInvite()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {/* Si el celular pide menos movimiento, las animaciones se suavizan */}
+    <MotionConfig reducedMotion="user">
     <ProgressProvider>
       <AccountProvider>
         <LeagueProvider>
@@ -19,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
         </LeagueProvider>
       </AccountProvider>
     </ProgressProvider>
+  </MotionConfig>
   </StrictMode>,
 )
 

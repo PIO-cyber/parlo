@@ -2,21 +2,18 @@ import { useAccount } from './store/useAccount'
 import { Avatar } from './components/wardrobe/Avatar'
 import { ConflictModal } from './components/account/ConflictModal'
 import { LeagueBanner } from './components/league/LeagueBanner'
-import { LeagueScreen, RolloverModal } from './components/league/LeagueScreen'
+import { RolloverModal } from './components/league/RolloverModal'
 import { motion } from 'framer-motion'
 import { Home, Shield, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
-import { GameScreen, type SavedGame } from './components/chess/GameScreen'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import type { SavedGame } from './components/chess/savedGame'
 import { KikoCard } from './components/chess/KikoCard'
-import { VideoCall } from './components/call/VideoCall'
 import { DevTools } from './components/dev/DevTools'
 import { FreezeNotice } from './components/events/FreezeNotice'
 import { SeasonBanner } from './components/events/SeasonBanner'
 import { StreakRepairBanner } from './components/events/StreakRepairBanner'
 import { AchievementToast } from './components/goals/AchievementToast'
-import { GoalsScreen } from './components/goals/GoalsScreen'
 import { TopBar } from './components/hud/TopBar'
-import { LessonScreen } from './components/lesson/LessonScreen'
 import { LevelSelector } from './components/map/LevelSelector'
 import { PathMap } from './components/map/PathMap'
 import { StageSelector } from './components/map/StageSelector'
@@ -24,7 +21,6 @@ import { Onboarding } from './components/onboarding/Onboarding'
 import { Button3D } from './components/ui/Button3D'
 import { CourseFlag } from './components/ui/CourseFlag'
 import { Modal } from './components/ui/Modal'
-import { Wardrobe } from './components/wardrobe/Wardrobe'
 import { SCENARIOS } from './data/chessGames'
 import { allLessons, COURSES, findExercise, loadCourse, useCourseLoaded } from './data/course'
 import { useDailyReminder } from './hooks/useDailyReminder'
@@ -33,6 +29,29 @@ import { DEV_MODE } from './lib/devMode'
 import { shuffle } from './lib/matching'
 import { HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
+
+// Pantallas que se descargan al abrirlas (así la app abre antes)
+const loadLesson = () => import('./components/lesson/LessonScreen')
+const LessonScreen = lazy(() => loadLesson().then((m) => ({ default: m.LessonScreen })))
+const GameScreen = lazy(() => import('./components/chess/GameScreen').then((m) => ({ default: m.GameScreen })))
+const LeagueScreen = lazy(() => import('./components/league/LeagueScreen').then((m) => ({ default: m.LeagueScreen })))
+const GoalsScreen = lazy(() => import('./components/goals/GoalsScreen').then((m) => ({ default: m.GoalsScreen })))
+const Wardrobe = lazy(() => import('./components/wardrobe/Wardrobe').then((m) => ({ default: m.Wardrobe })))
+const VideoCall = lazy(() => import('./components/call/VideoCall').then((m) => ({ default: m.VideoCall })))
+// Tras abrir, se adelanta la lección en segundo plano para que empezar sea inmediato
+if (typeof window !== 'undefined') {
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500))
+  idle(() => void loadLesson())
+}
+
+function ScreenLoading() {
+  return (
+    <div role="status" className="flex flex-col items-center py-16">
+      <Avatar size={110} pose="think" />
+      <p className="mt-3 font-extrabold text-[#6B6B6B]">Cargando…</p>
+    </div>
+  )
+}
 
 type Tab = 'learn' | 'league' | 'goals' | 'wardrobe' | 'call'
 
@@ -230,10 +249,12 @@ export default function App() {
             )}
           </>
         )}
-        {tab === 'league' && <LeagueScreen />}
-        {tab === 'goals' && <GoalsScreen />}
-        {tab === 'wardrobe' && <Wardrobe />}
-        {tab === 'call' && <VideoCall key={course.id} defaultLevel={currentLevel} />}
+        <Suspense fallback={<ScreenLoading />}>
+          {tab === 'league' && <LeagueScreen />}
+          {tab === 'goals' && <GoalsScreen />}
+          {tab === 'wardrobe' && <Wardrobe />}
+          {tab === 'call' && <VideoCall key={course.id} defaultLevel={currentLevel} />}
+        </Suspense>
 
         <p className="mt-16 flex items-center justify-center gap-1.5 text-center text-xs font-bold text-[#6B6B6B]">
           {account.user ? (
@@ -308,6 +329,7 @@ export default function App() {
         </div>
       </Modal>
 
+      <Suspense fallback={<div className="fixed inset-0 z-40 flex items-center justify-center bg-white"><ScreenLoading /></div>}>
       {chessGame && (
         <GameScreen
           key={chessGame.n}
@@ -329,6 +351,7 @@ export default function App() {
           onStartReview={startReview}
         />
       )}
+      </Suspense>
     </div>
   )
 }
