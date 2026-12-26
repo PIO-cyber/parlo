@@ -5,7 +5,8 @@ import { CALL_SCRIPTS } from '../../data/conversation'
 import { COURSES, LEVEL_LABEL } from '../../data/course'
 import { useSpeak } from '../../hooks/useSpeak'
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition'
-import { askLlm, buildSystemPrompt, llmEnabled, llmModel, type ChatMessage } from '../../lib/llm'
+import { askLlm, llmAvailable, LlmLimitError, type ChatMessage } from '../../lib/llm'
+import { useAccount } from '../../store/useAccount'
 import { DEV_MODE } from '../../lib/devMode'
 import { containsKeyword, nearKeyword } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
@@ -40,7 +41,10 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
   const [busy, setBusy] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [text, setText] = useState('')
-  const [useLlm, setUseLlm] = useState(llmEnabled)
+  const { user } = useAccount()
+  const aiReady = llmAvailable && !!user
+  const [useLlm, setUseLlm] = useState(aiReady)
+  useEffect(() => setUseLlm(aiReady), [aiReady])
   const [completed, setCompleted] = useState(false)
   const [earned, setEarned] = useState(0)
 
@@ -152,7 +156,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
           historyRef.current.push({ role: 'user', content: clean })
           userTurnsRef.current += 1
           try {
-            const reply = await askLlm(historyRef.current)
+            const reply = await askLlm(course.id, level, historyRef.current)
             reward() // con LLM, cada respuesta completa cuenta
             historyRef.current.push({ role: 'assistant', content: reply.reply })
             await aiSay(reply.reply, reply.translation)
@@ -160,9 +164,16 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
               await aiSay(script.goodbye, script.goodbyeTranslation)
               if (activeRef.current) endCall(true)
             }
-          } catch {
+          } catch (e) {
+            historyRef.current.pop()
             setUseLlm(false)
-            push({ from: 'note', text: 'No se pudo conectar con la IA: sigo en modo práctica sin conexión.' })
+            push({
+              from: 'note',
+              text:
+                e instanceof LlmLimitError
+                  ? 'Hoy ya usaste tus mensajes con Kiko IA. Mañana hay más: sigo en modo práctica.'
+                  : 'No se pudo conectar con la IA: sigo en modo práctica sin conexión.',
+            })
             await respondOffline(clean)
           }
         } else {
@@ -195,10 +206,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
     if (!activeRef.current) return
     setPhase('live')
     const first = script.turns[0]
-    historyRef.current = [
-      { role: 'system', content: buildSystemPrompt({ persona: script.persona, style: course.llmStyle, levelLabel: LEVEL_LABEL[level] }) },
-      { role: 'assistant', content: first.ask },
-    ]
+    historyRef.current = [{ role: 'assistant', content: first.ask }]
     await aiSay(first.ask, first.translation)
     setBusy(false)
   }
@@ -253,8 +261,11 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
 
         <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F7] px-3 py-1 text-xs font-extrabold text-[#6B6B6B]">
           <Bot size={14} />
-          {useLlm ? `IA conectada: ${llmModel}` : 'Práctica sin conexión'}
+          {useLlm ? 'Kiko IA: conversación libre' : 'Práctica sin conexión'}
         </p>
+        {llmAvailable && !user && (
+          <p className="mt-2 text-xs font-bold text-[#6B6B6B]">Crea una cuenta (en Logros) para conversar libremente con Kiko IA.</p>
+        )}
 
         <div className="mt-6">
           <Button3D size="lg" onClick={startCall} className="inline-flex items-center gap-2">

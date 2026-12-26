@@ -62,23 +62,19 @@ Otros comandos:
 El progreso se guarda en el navegador (`localStorage`, clave `parlo-progress-v1`): si borras los datos del navegador
 o cambias de dispositivo, empiezas de cero.
 
-## Conectar un LLM a la videollamada (opcional)
+## Kiko IA en la videollamada (opcional)
 
 Sin configuración, la videollamada usa un **modo offline**: guiones con detección de palabras clave, pistas y ejemplos.
 
-Para respuestas libres con un modelo de lenguaje, copia `.env.example` como `.env.local` y rellénalo
-(funciona con cualquier API compatible con `/chat/completions` de OpenAI):
+Con una cuenta iniciada, Kiko conversa libremente usando Claude (modelo `claude-haiku-5-5`) a través de la
+función de Supabase `supabase/functions/kiko-chat`. La clave de Claude nunca llega al navegador:
 
-```bash
-VITE_LLM_API_KEY=tu-clave
-VITE_LLM_BASE_URL=https://api.openai.com/v1
-VITE_LLM_MODEL=gpt-4o-mini
-```
+1. Ejecuta `supabase/ai_limits.sql` en el SQL Editor (máximo 40 mensajes por persona y día).
+2. Guarda la clave como secreto `ANTHROPIC_API_KEY` en **Edge Functions → Secrets**
+   (opcional: `KIKO_MODEL` para usar otro modelo).
+3. Publica la función `kiko-chat` con «Verify JWT» activado.
 
-Reinicia `npm run dev`. Si la API falla, la llamada sigue en modo offline.
-
-> ⚠️ Las variables `VITE_*` se incrustan en el código que llega al navegador. Usa la clave **solo en local**:
-> no publiques una versión compilada con tu clave dentro. `.env.local` ya está en `.gitignore`.
+Si la IA falla o se acaba el límite del día, la llamada sigue en modo offline.
 
 ## Voz
 

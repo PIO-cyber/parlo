@@ -1,52 +1,33 @@
-// Cliente opcional para un LLM compatible con /chat/completions (OpenAI y similares).
-// Si no hay clave configurada, la videollamada usa el motor offline.
+// Kiko con IA en la videollamada: se habla con la función kiko-chat de Supabase,
+// que guarda la clave de Claude. Hace falta tener sesión; sin ella se usa la práctica sin conexión.
+import { supabase } from './supabase'
+import type { CourseId, LevelId } from '../types'
 
-const API_KEY = import.meta.env.VITE_LLM_API_KEY || import.meta.env.VITE_OPENAI_API_KEY || ''
-const BASE_URL = (import.meta.env.VITE_LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '')
-const MODEL = import.meta.env.VITE_LLM_MODEL || 'gpt-4o-mini'
-
-export const llmEnabled = API_KEY.length > 0
-export const llmModel = MODEL
+export const llmAvailable = !!supabase
+export const llmModel = 'Kiko IA'
 
 export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant'
+  role: 'user' | 'assistant'
   content: string
 }
 
 export interface LlmReply {
   reply: string
   translation?: string
+  /** Mensajes con IA que quedan hoy */
+  left?: number
 }
 
-export function buildSystemPrompt(opts: { persona: string; style: string; levelLabel: string }): string {
-  const lang = opts.style.replace('{level}', opts.levelLabel)
-  return [
-    `Eres ${opts.persona} en una videollamada para practicar.`,
-    lang,
-    'Responde en 1-2 frases cortas y naturales (se leerán en voz alta), reacciona a lo que dijo el estudiante,',
-    'corrige con suavidad si hay un error y termina siempre con UNA pregunta nueva y sencilla.',
-    'Devuelve EXCLUSIVAMENTE JSON válido con la forma {"reply": "...", "translation": "..."}.',
-  ].join(' ')
-}
+export class LlmLimitError extends Error {}
 
-export async function askLlm(messages: ChatMessage[], signal?: AbortSignal): Promise<LlmReply> {
-  const res = await fetch(`${BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${API_KEY}` },
-    body: JSON.stringify({ model: MODEL, messages, temperature: 0.7, max_tokens: 200 }),
-    signal,
-  })
-  if (!res.ok) throw new Error(`LLM ${res.status}`)
-  const data = await res.json()
-  const content: string = data?.choices?.[0]?.message?.content ?? ''
-  const jsonText = content.match(/\{[\s\S]*\}/)?.[0]
-  if (jsonText) {
-    try {
-      const parsed = JSON.parse(jsonText)
-      if (typeof parsed.reply === 'string') return { reply: parsed.reply, translation: parsed.translation || undefined }
-    } catch {
-      /* cae al texto plano */
-    }
+export async function askLlm(course: CourseId, level: LevelId, messages: ChatMessage[]): Promise<LlmReply> {
+  if (!supabase) throw new Error('sin servidor')
+  const { data, error } = await supabase.functions.invoke('kiko-chat', { body: { course, level, messages } })
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status
+    if (status === 429) throw new LlmLimitError('límite diario')
+    throw error
   }
-  return { reply: content.trim() }
+  if (!data || typeof data.reply !== 'string' || !data.reply) throw new Error('respuesta vacía')
+  return { reply: data.reply, translation: data.translation || undefined, left: typeof data.left === 'number' ? data.left : undefined }
 }
