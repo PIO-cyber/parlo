@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bot, Lightbulb, Mic, PhoneOff, Send, Square, Video, Wand2, Zap } from 'lucide-react'
+import { Bot, Lightbulb, Mic, PhoneOff, Repeat, Send, Snail, Square, Video, Wand2, Zap } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CALL_SCRIPTS } from '../../data/conversation'
 import { COURSES, LEVEL_LABEL } from '../../data/course'
@@ -47,6 +47,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
   useEffect(() => setUseLlm(aiReady), [aiReady])
   const [completed, setCompleted] = useState(false)
   const [earned, setEarned] = useState(0)
+  const [hintShown, setHintShown] = useState(-1)
 
   const turnRef = useRef(0)
   const attemptsRef = useRef(0)
@@ -196,6 +197,7 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
     turnRef.current = 0
     attemptsRef.current = 0
     userTurnsRef.current = 0
+    setHintShown(-1)
     activeRef.current = true
     setPhase('ringing')
     setBusy(true)
@@ -379,6 +381,45 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
       <p className="mt-2 min-h-[24px] text-center text-sm font-bold text-[#6B6B6B]">
         {rec.error ?? (rec.listening ? rec.interim || 'Te escucho…' : busy ? (speaking ? 'Kiko está hablando…' : 'Kiko está pensando…') : 'Pulsa el micrófono para responder')}
       </p>
+
+      {/* Ayudas: repetir, despacio y pista (gratis, no quitan XP) */}
+      {phase === 'live' && lastAi && (
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={() => void speak(lastAi.text, script.lang)}
+            disabled={speaking}
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-[#E5E5E5] px-3 py-1.5 text-sm font-extrabold text-[#1899D6] disabled:opacity-40"
+          >
+            <Repeat size={16} /> Repetir
+          </button>
+          <button
+            onClick={() => void speak(lastAi.text, script.lang, 0.6)}
+            disabled={speaking}
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-[#E5E5E5] px-3 py-1.5 text-sm font-extrabold text-[#1899D6] disabled:opacity-40"
+          >
+            <Snail size={16} /> Despacio
+          </button>
+          {!useLlm && currentTurn && (
+            <button
+              onClick={() => setHintShown(turnRef.current)}
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-[#E5E5E5] px-3 py-1.5 text-sm font-extrabold text-[#CC9A00]"
+            >
+              <Lightbulb size={16} /> Pista
+            </button>
+          )}
+        </div>
+      )}
+      {phase === 'live' && !useLlm && currentTurn && hintShown === turnRef.current && (
+        <div className="mx-auto mt-2 max-w-sm rounded-2xl bg-[#FFF5D6] px-4 py-2 text-center text-sm font-bold text-[#A07800]">
+          <p>{currentTurn.hint}</p>
+          <button
+            onClick={() => void speak(currentTurn.sample, script.lang)}
+            className="mt-1 font-extrabold underline decoration-dotted"
+          >
+            🔊 Ejemplo: «{currentTurn.sample}»
+          </button>
+        </div>
+      )}
 
       {/* Respuesta escrita de respaldo */}
       <form

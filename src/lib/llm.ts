@@ -3,7 +3,8 @@
 import { supabase } from './supabase'
 import type { CourseId, LevelId } from '../types'
 
-export const llmAvailable = !!supabase
+// Apagado hasta configurar la clave de Claude en Supabase y poner VITE_KIKO_AI=true al publicar
+export const llmAvailable = !!supabase && import.meta.env.VITE_KIKO_AI === 'true'
 export const llmModel = 'Kiko IA'
 
 export interface ChatMessage {

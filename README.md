@@ -73,6 +73,7 @@ función de Supabase `supabase/functions/kiko-chat`. La clave de Claude nunca ll
 2. Guarda la clave como secreto `ANTHROPIC_API_KEY` en **Edge Functions → Secrets**
    (opcional: `KIKO_MODEL` para usar otro modelo).
 3. Publica la función `kiko-chat` con «Verify JWT» activado.
+4. Enciéndela en la app: añade `VITE_KIKO_AI: 'true'` al `env` del paso de build en `.github/workflows/deploy.yml`.
 
 Si la IA falla o se acaba el límite del día, la llamada sigue en modo offline.
 
