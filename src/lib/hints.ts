@@ -54,6 +54,14 @@ export const NewWords = createContext<Set<string>>(new Set())
 
 const firstSeen = new Map<CourseId, Map<string, string>>()
 
+/** Cuántas palabras del curso ya se vieron en lecciones terminadas. */
+export function learnedWordCount(course: CourseId, completed: Record<string, true>): number {
+  newWordsOf(course, '')
+  let n = 0
+  for (const id of firstSeen.get(course)!.values()) if (completed[id]) n++
+  return n
+}
+
 /** Palabras con pista que aparecen por primera vez en esta lección (en el orden del curso). */
 export function newWordsOf(course: CourseId, lessonId: string): Set<string> {
   let map = firstSeen.get(course)

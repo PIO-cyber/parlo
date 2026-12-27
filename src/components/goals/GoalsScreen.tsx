@@ -8,6 +8,7 @@ import { ProgressBar } from '../ui/ProgressBar'
 import { useAccount } from '../../store/useAccount'
 import { AccountCard } from '../account/AccountCard'
 import { BackupCard } from './BackupCard'
+import { StatsCard } from './StatsCard'
 
 function SectionTitle({ children, aside }: { children: string; aside?: string }) {
   return (
@@ -37,6 +38,7 @@ export function GoalsScreen() {
 
   return (
     <div>
+      <StatsCard />
       {/* ── Desafíos diarios ── */}
       <SectionTitle aside={`Se renuevan en ${hoursLeft} h`}>Desafíos de hoy</SectionTitle>
       <div className="grid gap-3">

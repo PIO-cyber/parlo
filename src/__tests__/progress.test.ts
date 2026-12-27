@@ -141,3 +141,14 @@ describe('tienda', () => {
     expect(boostActive(p, 3000)).toBe(false)
   })
 })
+
+describe('estadísticas', () => {
+  it('cuenta las palabras vistas en lecciones terminadas', async () => {
+    const { loadCourse, COURSES } = await import('../data/course')
+    await loadCourse('de')
+    const { learnedWordCount } = await import('../lib/hints')
+    expect(learnedWordCount('de', {})).toBe(0)
+    const done = Object.fromEntries(COURSES.de.units[0].lessons.map((l) => [l.id, true as const]))
+    expect(learnedWordCount('de', done)).toBeGreaterThan(0)
+  })
+})
