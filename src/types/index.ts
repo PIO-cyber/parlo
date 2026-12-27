@@ -31,6 +31,8 @@ export type Exercise = ExerciseBase &
       display?: string
       /** Respuestas aceptadas (se comparan sin mayúsculas, tildes ni signos) */
       answers: string[]
+      /** Dictado: se escucha este texto (sin verlo) y hay que escribirlo */
+      speak?: string
     }
   | {
       kind: 'order'

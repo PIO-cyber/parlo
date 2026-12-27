@@ -313,6 +313,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
                 <WriteAnswer
                   key={ex.id}
                   exercise={ex}
+                  lang={course.speechLang}
                   value={pending?.[0] ?? ''}
                   disabled={status !== 'idle'}
                   onChange={(t) => setPending(t.trim() ? [t] : null)}

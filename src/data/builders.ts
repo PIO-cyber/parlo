@@ -131,10 +131,51 @@ export const unit = (
       const extra = from.slice(0, Math.max(0, target - mine.length)).map((ex, k): Exercise => {
         const id = `${ids[i]}-${mine.length + k + 1}`
         const prompt = `🔁 Repaso: ${ex.prompt}`
-        if (ex.kind === 'choice') return { ...ex, id, prompt, options: [...ex.options.slice(1), ex.options[0]] }
-        return { ...ex, id, prompt } as Exercise
+        return varied(ex, id, prompt, k, lang)
       })
       return { ...l, id: ids[i], exercises: [...mine, ...extra] }
     })
   })(),
 })
+
+const clean = (t: string) => t.replace(/[«»"]/g, '').trim()
+
+/**
+ * Los repasos no repiten la pregunta tal cual: según toque, se convierten en
+ * completar el hueco (frases para ordenar), dictado (escuchar y escribir) o
+ * verdadero o falso (preguntas de opciones).
+ */
+function varied(ex: Exercise, id: string, prompt: string, k: number, lang: boolean): Exercise {
+  if (ex.kind === 'order' && !ex.code && ex.answer.length >= 3 && ex.distractors.length >= 1) {
+    const at = (k * 7 + 1) % ex.answer.length
+    const word = ex.answer[at]
+    const others = [...new Set(ex.distractors.filter((d) => d !== word))].slice(0, 3)
+    if (others.length >= 1) {
+      const gap = ex.answer.map((w, i) => (i === at ? '____' : w)).join(' ')
+      return { kind: 'choice', id, why: ex.why, prompt: `✏️ Completa la frase («${clean(ex.display)}»)`, display: gap, options: [word, ...others], answer: word }
+    }
+  }
+  if (ex.kind === 'choice' && !ex.code && !ex.listen) {
+    // Dictado: la respuesta es una palabra o frase del idioma que se puede escuchar
+    if (lang && ex.speak && ex.speak === ex.answer && k % 2 === 0) {
+      return { kind: 'write', id, why: ex.why, prompt: '🎧 Escucha y escribe lo que oyes', speak: ex.speak, answers: [ex.answer, ...(ex.alt ?? [])] }
+    }
+    if (ex.options.length >= 2 && ex.answer.length <= 40) {
+      const truth = k % 2 === 1
+      const wrong = ex.options.find((o) => o !== ex.answer)!
+      const shown = truth ? ex.answer : wrong
+      const q = clean(ex.prompt.replace(/^🔁 Repaso: /, ''))
+      return {
+        kind: 'choice',
+        id,
+        why: truth ? ex.why : `La respuesta correcta es «${ex.answer}».${ex.why ? ' ' + ex.why : ''}`,
+        prompt: '✅ ¿Verdadero o falso?',
+        display: `${q} → ${shown}`,
+        options: ['Verdadero', 'Falso'],
+        answer: truth ? 'Verdadero' : 'Falso',
+      }
+    }
+    return { ...ex, id, prompt, options: [...ex.options.slice(1), ex.options[0]] }
+  }
+  return { ...ex, id, prompt } as Exercise
+}
