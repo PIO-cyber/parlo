@@ -12,7 +12,7 @@ const ZIGZAG = [0, 48, 80, 48, 0, -48, -80, -48]
 
 interface Props {
   /** Etapa que se muestra (las unidades sin etapa son de la 1) */
-  stage?: 1 | 2
+  stage?: 1 | 2 | 3
   scrollRequest: { level: LevelId; n: number } | null
   onVisibleLevel: (l: LevelId) => void
   onStart: (lesson: Lesson, unit: Unit) => void

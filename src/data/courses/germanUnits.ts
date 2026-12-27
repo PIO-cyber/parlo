@@ -2,7 +2,7 @@ import type { Unit } from '../../types'
 import { mc, ord, unit, voz } from '../builders'
 import { deBasics } from './basics'
 import { deBeginner2, deIntermediate2 } from './extra'
-import { deStage1Beginner, deStage1Intermediate, deStage2 } from './stages'
+import { deStage1Beginner, deStage1Intermediate, deStage2, deStage3 } from './stages'
 
 // Lecciones del curso (se cargan solo al abrir el curso)
 
@@ -188,4 +188,5 @@ export const units: Unit[] = [
       },
     ]),
     ...deStage2,
+    ...deStage3,
   ]

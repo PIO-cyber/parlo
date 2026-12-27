@@ -5,7 +5,7 @@ import type { LevelId } from '../../types'
 
 export interface VocabUnit {
   key: string
-  stage: 1 | 2
+  stage: 1 | 2 | 3
   level: LevelId
   title: string
   subtitle: string

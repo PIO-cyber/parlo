@@ -3,6 +3,15 @@ import type { Exercise, Unit } from '../../types'
 import { addGlossary, glossaryKey } from '../glossary'
 import { match, mc, ord, unit } from '../builders'
 import { STAGE1_BEGINNER, STAGE1_INTERMEDIATE, STAGE2, type VocabUnit } from './stagesData'
+import { STAGE1_MORE_BEGINNER, STAGE1_MORE_INTERMEDIATE } from './stagesMore1'
+import { STAGE2_MORE } from './stagesMore2'
+import { STAGE3_A } from './stagesMore3a'
+import { STAGE3_B } from './stagesMore3b'
+
+const S1B = [...STAGE1_BEGINNER, ...STAGE1_MORE_BEGINNER]
+const S1I = [...STAGE1_INTERMEDIATE, ...STAGE1_MORE_INTERMEDIATE]
+const S2 = [...STAGE2.filter((u) => u.level === 'intermediate'), ...STAGE2_MORE.filter((u) => u.level === 'intermediate'), ...STAGE2.filter((u) => u.level !== 'intermediate'), ...STAGE2_MORE.filter((u) => u.level !== 'intermediate')]
+const S3 = [...STAGE3_A, ...STAGE3_B]
 
 type Lang = 'de' | 'en'
 interface Item {
@@ -61,7 +70,7 @@ function build(list: VocabUnit[], lang: Lang): Unit[] {
 // Pistas al tocar las palabras nuevas (solo las de una palabra; no pisa las que ya existían)
 for (const lang of ['de', 'en'] as const) {
   const entries: Record<string, string> = {}
-  for (const u of [...STAGE1_BEGINNER, ...STAGE1_INTERMEDIATE, ...STAGE2])
+  for (const u of [...S1B, ...S1I, ...S2, ...S3])
     for (const l of u.lessons)
       for (const { es, t } of parse(l.words, lang)) {
         const bare = t.replace(ARTICLES, '')
@@ -70,9 +79,11 @@ for (const lang of ['de', 'en'] as const) {
   addGlossary(lang, entries)
 }
 
-export const deStage1Beginner = build(STAGE1_BEGINNER, 'de')
-export const deStage1Intermediate = build(STAGE1_INTERMEDIATE, 'de')
-export const deStage2 = build(STAGE2, 'de')
-export const enStage1Beginner = build(STAGE1_BEGINNER, 'en')
-export const enStage1Intermediate = build(STAGE1_INTERMEDIATE, 'en')
-export const enStage2 = build(STAGE2, 'en')
+export const deStage1Beginner = build(S1B, 'de')
+export const deStage1Intermediate = build(S1I, 'de')
+export const deStage2 = build(S2, 'de')
+export const deStage3 = build(S3, 'de')
+export const enStage1Beginner = build(S1B, 'en')
+export const enStage1Intermediate = build(S1I, 'en')
+export const enStage2 = build(S2, 'en')
+export const enStage3 = build(S3, 'en')

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { units as de } from '../data/courses/germanUnits'
 import { units as code } from '../data/courses/codeUnits'
+import { units as en } from '../data/courses/englishUnits'
 
-const all = [...de, ...code].flatMap((u) => u.lessons.flatMap((l) => l.exercises))
+const all = [...de, ...en, ...code].flatMap((u) => u.lessons.flatMap((l) => l.exercises))
 
 describe('repasos variados', () => {
   it('hay ejercicios de completar, dictado y verdadero o falso', () => {

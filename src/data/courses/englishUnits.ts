@@ -2,7 +2,7 @@
 import { mc, ord, unit, voz } from '../builders'
 import { enBasics } from './basics'
 import { enBeginner2, enIntermediate2 } from './extra'
-import { enStage1Beginner, enStage1Intermediate, enStage2 } from './stages'
+import { enStage1Beginner, enStage1Intermediate, enStage2, enStage3 } from './stages'
 import type { Unit } from '../../types'
 
 export const units: Unit[] = [
@@ -201,4 +201,5 @@ export const units: Unit[] = [
       },
     ]),
     ...enStage2,
+    ...enStage3,
   ]

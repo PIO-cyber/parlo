@@ -49,7 +49,7 @@ const LOADERS: Record<CourseId, () => Promise<{ units: Unit[] }>> = {
   chess: () => import('./courses/chessUnits'),
 }
 /** Lecciones de cada curso, para logros y barras de progreso cuando el curso aún no se cargó */
-export const LESSON_COUNT: Record<CourseId, number> = { de: 90, en: 90, code: 90, chess: 90 }
+export const LESSON_COUNT: Record<CourseId, number> = { de: 242, en: 242, code: 90, chess: 90 }
 
 const loaded = new Set<CourseId>()
 const pending = new Map<CourseId, Promise<void>>()
