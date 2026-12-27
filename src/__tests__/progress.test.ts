@@ -152,3 +152,16 @@ describe('estadísticas', () => {
     expect(learnedWordCount('de', done)).toBeGreaterThan(0)
   })
 })
+
+describe('piezas de traje', () => {
+  it('sale una pieza cada 2 o 3 lecciones nuevas', async () => {
+    const { pieceDue } = await import('../store/useProgress')
+    const due = Array.from({ length: 10 }, (_, i) => i + 1).filter(pieceDue)
+    expect(due).toEqual([2, 5, 7, 10])
+  })
+  it('hay 8 trajes con 4 piezas cada uno', async () => {
+    const { OUTFITS } = await import('../data/outfits')
+    expect(OUTFITS).toHaveLength(8)
+    for (const o of OUTFITS) expect(o.pieces).toHaveLength(4)
+  })
+})

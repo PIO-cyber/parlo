@@ -5,7 +5,7 @@ import { Flame, Gem, Target, Zap } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { isOutfitComplete, SEASON } from '../../data/outfits'
 import { sounds } from '../../lib/sounds'
-import { boostActive, REPAIR_TARGET, useProgress } from '../../store/useProgress'
+import { boostActive, nextPiece, pieceDue, REPAIR_TARGET, useProgress } from '../../store/useProgress'
 import type { LessonReward } from '../../types'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import { Button3D } from '../ui/Button3D'
@@ -33,6 +33,10 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
   const { progress } = useProgress()
   // Con doble XP la lección vale el doble
   const xp = boostActive(progress) ? reward.xp * 2 : reward.xp
+  // Cuántas lecciones nuevas faltan para la siguiente pieza
+  const done = Object.keys(progress.completed).length
+  let lessonsToPiece = 1
+  while (!pieceDue(done + lessonsToPiece)) lessonsToPiece++
 
   const played = useRef(false)
 
@@ -133,8 +137,12 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
           {outfitDone && <p className="mt-2 font-extrabold text-[#A568CC]">✨ ¡Traje completo! Equípalo en el Armario.</p>}
         </motion.div>
       )}
-      {!reward.piece && (
-        <p className="mt-4 font-bold text-[#6B6B6B]">Ya tienes todas las piezas de la temporada: ¡ganaste gemas extra!</p>
+      {!reward.piece && !reward.practice && (
+        <p className="mt-4 font-bold text-[#6B6B6B]">
+          {nextPiece(progress.pieces)
+            ? `Próxima pieza de traje en ${lessonsToPiece} ${lessonsToPiece === 1 ? 'lección' : 'lecciones'} nuevas.`
+            : 'Ya tienes todas las piezas de traje: ¡ganaste gemas extra!'}
+        </p>
       )}
 
       <div className="mt-8 w-full">

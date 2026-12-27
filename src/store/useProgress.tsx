@@ -328,13 +328,18 @@ export function progressFromData(data: unknown): Progress | null {
   return fromSaved(data)
 }
 
+/** ¿Toca pieza en la lección nueva número n? Una cada 2 o 3, alternando. */
+export const pieceDue = (n: number) => n % 5 === 2 || n % 5 === 0
+
 export const nextPiece = (owned: string[]) => ALL_PIECES.find((p) => !owned.includes(p.id)) ?? null
 
 /** Premio de una lección: repetirla es práctica (5 XP, sin gemas ni pieza); nueva da 10 XP (+5 si es perfecta), gemas y la siguiente pieza del evento. */
 export function lessonRewardOf(p: Progress, lessonId: string, perfect: boolean) {
   const practice = !!p.completed[lessonId]
   const xp = practice ? PRACTICE_XP : 10 + (perfect ? 5 : 0)
-  const piece = practice ? null : nextPiece(p.pieces)
+  // Una pieza cada 2 o 3 lecciones nuevas (alternando: en la 2.ª, 5.ª, 7.ª, 10.ª…)
+  const n = Object.keys(p.completed).length + 1
+  const piece = practice || !pieceDue(n) ? null : nextPiece(p.pieces)
   const gems = practice ? 0 : piece ? 5 : 25
   return { practice, xp, gems, piece }
 }

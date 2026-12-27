@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useId } from 'react'
 import { OUTFITS } from '../../data/outfits'
 import type { Slot } from '../../types'
+import { EXTRA_BACK, EXTRA_BG, EXTRA_CHEST, EXTRA_FLOAT, EXTRA_HAT, EXTRA_SHIRT, EXTRA_SLEEVE } from './outfitArt'
 
 /** Para cada hueco, el id del traje cuya pieza se muestra. */
 export type AvatarSlots = Partial<Record<Slot, string>>
@@ -68,7 +69,7 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
   const helmet = slots.helmet
   const accessory = slots.accessory
   const arms = ARMS[pose]
-  const sleeve = shirt === 'explorer' ? ['#C8A96A', '#A88A4E'] : shirt === 'astronaut' ? ['#F4F4F4', '#D6D6D6'] : ['#58CC02', '#58A700']
+  const sleeve = shirt && EXTRA_SLEEVE[shirt] ? EXTRA_SLEEVE[shirt] : shirt === 'explorer' ? ['#C8A96A', '#A88A4E'] : shirt === 'astronaut' ? ['#F4F4F4', '#D6D6D6'] : ['#58CC02', '#58A700']
   const armL = <Arm x={58} angle={arms.left[0]} swing={arms.left[1]} sleeve={sleeve[0]} stroke={sleeve[1]} fur={`url(#fur-${uid})`} />
   const armR = <Arm x={142} angle={arms.right[0]} swing={-arms.right[1]} sleeve={sleeve[0]} stroke={sleeve[1]} fur={`url(#fur-${uid})`} />
 
@@ -137,6 +138,8 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
               />
             ))}
           </g>
+        ) : bg && EXTRA_BG[bg] ? (
+          EXTRA_BG[bg]
         ) : (
           <g>
             <rect width="200" height="200" fill="#DDF4FF" />
@@ -153,6 +156,8 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           <path d="M138 198 C160 184 186 156 178 124 C174 108 160 108 162 124 C165 146 148 170 128 186 Z" fill={`url(#fur-${uid})`} />
           <path d="M178 124 C174 108 160 108 162 124 C167 119 173 119 178 124 Z" fill="#FFF8EE" />
         </motion.g>
+
+        {accessory && EXTRA_BACK[accessory]}
 
         {/* ── Cuello con pelo blanco ── */}
         <ellipse cx="100" cy="134" rx="30" ry="24" fill={`url(#fur-${uid})`} />
@@ -177,6 +182,8 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             <circle cx="113" cy="173" r="3" fill="#58CC02" />
             <ellipse cx="100" cy="144" rx="44" ry="9" fill="#CFCFCF" />
           </g>
+        ) : shirt && EXTRA_SHIRT[shirt] ? (
+          EXTRA_SHIRT[shirt]
         ) : (
           <g>
             <ellipse cx="100" cy="195" rx="62" ry="52" fill="#58CC02" />
@@ -195,6 +202,8 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             <circle cx="112" cy="158" r="5.5" fill="#6FC3F7" />
           </g>
         )}
+
+        {accessory && EXTRA_CHEST[accessory]}
 
         {/* ── Brazos ── */}
         {armL}
@@ -352,6 +361,7 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             <path d="M58 60 Q66 34 92 26" fill="none" stroke="white" strokeWidth="6" strokeLinecap="round" opacity="0.7" />
           </g>
         )}
+        {helmet && EXTRA_HAT[helmet]}
         </g>
         </motion.g>
 
@@ -366,6 +376,7 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           <ellipse cx="166" cy="40" rx="25" ry="6" fill="none" stroke="#FFD166" strokeWidth="3" transform="rotate(-20 166 40)" />
         </motion.g>
       )}
+      {accessory && EXTRA_FLOAT[accessory]}
     </svg>
   )
 }

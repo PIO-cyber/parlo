@@ -43,7 +43,7 @@ export function Wardrobe() {
               : 'Kiko con su ropa de siempre'}
         </p>
         <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
-          Piezas de temporada: {progress.pieces.length}/{totalPieces} · ganas 1 por lección completada
+          Piezas de temporada: {progress.pieces.length}/{totalPieces} · ganas 1 cada 2 o 3 lecciones nuevas
         </p>
       </div>
 

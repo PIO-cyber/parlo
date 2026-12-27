@@ -28,7 +28,7 @@ export function SeasonBanner({ onOpen }: { onOpen: () => void }) {
         </span>
         <span className="block text-lg font-extrabold text-[#4B4B4B]">{SEASON.short}</span>
         <span className="mb-1.5 block text-sm font-bold text-[#6B6B6B]">
-          {owned >= total ? '¡Tienes todas las piezas de la temporada!' : `Gana 1 pieza de traje por lección · ${owned}/${total}`}
+          {owned >= total ? '¡Tienes todas las piezas de la temporada!' : `Gana 1 pieza de traje cada 2 o 3 lecciones · ${owned}/${total}`}
         </span>
         <ProgressBar value={owned / total} color="#CE82FF" height={10} />
       </span>
