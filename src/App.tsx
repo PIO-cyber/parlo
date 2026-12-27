@@ -19,6 +19,8 @@ import { PathMap } from './components/map/PathMap'
 import { StageSelector } from './components/map/StageSelector'
 import { Onboarding } from './components/onboarding/Onboarding'
 import { Button3D } from './components/ui/Button3D'
+import { StoriesCard } from './components/stories/StoriesCard'
+import { STORIES } from './data/stories'
 import { CourseFlag } from './components/ui/CourseFlag'
 import { Modal } from './components/ui/Modal'
 import { SCENARIOS } from './data/chessGames'
@@ -33,6 +35,7 @@ import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 // Pantallas que se descargan al abrirlas (así la app abre antes)
 const loadLesson = () => import('./components/lesson/LessonScreen')
 const LessonScreen = lazy(() => loadLesson().then((m) => ({ default: m.LessonScreen })))
+const StoryScreen = lazy(() => import('./components/stories/StoryScreen').then((m) => ({ default: m.StoryScreen })))
 const GameScreen = lazy(() => import('./components/chess/GameScreen').then((m) => ({ default: m.GameScreen })))
 const LeagueScreen = lazy(() => import('./components/league/LeagueScreen').then((m) => ({ default: m.LeagueScreen })))
 const GoalsScreen = lazy(() => import('./components/goals/GoalsScreen').then((m) => ({ default: m.GoalsScreen })))
@@ -104,6 +107,7 @@ export default function App() {
   const stageLevels = [...new Set(unitsOfStage(stage).map((u) => u.level))]
   const [active, setActive] = useState<{ lesson: Lesson; unit: Unit; review?: boolean } | null>(null)
   const [noHearts, setNoHearts] = useState(false)
+  const [storyId, setStoryId] = useState<string | null>(null)
   const [chessGame, setChessGame] = useState<{ scenarioId: string; fen?: string; resume?: SavedGame; n: number } | null>(null)
   const playScenario = (scenarioId: string, fen?: string) => setChessGame((g) => ({ scenarioId, fen, n: (g?.n ?? 0) + 1 }))
   useDailyReminder()
@@ -196,6 +200,7 @@ export default function App() {
             {course.id === 'chess' && (
               <KikoCard onPlay={(id) => playScenario(id)} onResume={(g) => setChessGame({ scenarioId: g.scenarioId, resume: g, n: Date.now() })} />
             )}
+            <StoriesCard onOpen={setStoryId} />
             {hasStages && (
               <StageSelector
                 stage={stage}
@@ -330,6 +335,15 @@ export default function App() {
       </Modal>
 
       <Suspense fallback={<div className="fixed inset-0 z-40 flex items-center justify-center bg-white"><ScreenLoading /></div>}>
+      {storyId && (course.id === 'de' || course.id === 'en') && (
+        <StoryScreen
+          key={storyId}
+          story={STORIES[course.id].find((s) => s.id === storyId)!}
+          lang={course.speechLang}
+          onExit={() => setStoryId(null)}
+        />
+      )}
+
       {chessGame && (
         <GameScreen
           key={chessGame.n}

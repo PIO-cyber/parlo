@@ -23,6 +23,7 @@ export const MAX_FREEZES = 2
 export const BOOST_COST = 100
 export const BOOST_MS = 15 * 60 * 1000
 export const PIECE_COST = 150
+export const STORY_XP = 15
 /** Gemas extra por completar los tres desafíos del día */
 export const ALL_CHALLENGES_GEMS = 30
 export const GAME_XP = 20
@@ -114,9 +115,18 @@ export function chestGems(day: string): number {
   return 10 + (h % 31)
 }
 
+/** Suma XP al registro diario (se guardan los últimos 60 días). */
+function addHistory(h: Record<string, number> | undefined, day: string, xp: number): Record<string, number> {
+  const next = { ...(h ?? {}), [day]: (h?.[day] ?? 0) + xp }
+  const keys = Object.keys(next).sort()
+  for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete next[k]
+  return next
+}
+
 function gainXp(p: Progress, xp: number): Progress {
   if (boostActive(p)) xp *= 2
-  return { ...p, xp: p.xp + xp, today: { day: dayKey(), xp: xpToday(p) + xp } }
+  const day = dayKey()
+  return { ...p, xp: p.xp + xp, today: { day, xp: xpToday(p) + xp }, history: addHistory(p.history, day, xp) }
 }
 
 /** Regenera corazones según el tiempo transcurrido. */
@@ -269,6 +279,8 @@ interface ProgressApi {
   buyPiece: () => string | null
   /** Abre el cofre de la meta diaria; devuelve las gemas (0 si no toca) */
   claimChest: () => number
+  /** Termina una historia: XP (menos si ya se había hecho) y cuenta para la racha */
+  finishStory: (id: string) => number
   dismissFreezeNotice: () => void
   /** Cobra un desafío diario cumplido (o el bonus 'all') */
   claimChallenge: (id: string) => void
@@ -498,6 +510,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const gems = chestGems(day)
         update((q) => ({ ...q, gems: q.gems + gems, chestDay: day }))
         return gems
+      },
+      finishStory: (id) => {
+        const xp = ref.current.storiesDone?.includes(id) ? PRACTICE_XP : STORY_XP
+        update((p) => ({ ...gainXp(touchStreak(p).next, xp), storiesDone: [...new Set([...(p.storiesDone ?? []), id])] }))
+        return xp
       },
       dismissFreezeNotice: () => update((p) => ({ ...p, freezeNotice: 0 })),
       claimChallenge: (id) =>

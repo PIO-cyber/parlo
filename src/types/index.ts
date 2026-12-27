@@ -175,6 +175,10 @@ export interface Progress {
   boostUntil?: number
   /** Día en que se abrió el cofre de la meta diaria */
   chestDay?: string
+  /** Historias ya terminadas */
+  storiesDone?: string[]
+  /** XP ganada cada día ("AAAA-MM-DD" → XP), últimos 60 días */
+  history?: Record<string, number>
 }
 
 export type GameResult = 'win' | 'loss' | 'draw'

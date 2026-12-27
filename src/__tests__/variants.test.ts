@@ -17,3 +17,18 @@ describe('repasos variados', () => {
     for (const e of all) if (e.kind === 'choice') expect(new Set(e.options).size).toBe(e.options.length)
   })
 })
+
+describe('historias', () => {
+  it('cada pregunta tiene la respuesta entre opciones distintas', async () => {
+    const { STORIES } = await import('../data/stories')
+    for (const list of Object.values(STORIES))
+      for (const s of list) {
+        expect(s.steps[0].type).toBe('line')
+        for (const st of s.steps)
+          if (st.type === 'q') {
+            expect(st.options).toContain(st.answer)
+            expect(new Set(st.options).size).toBe(st.options.length)
+          }
+      }
+  })
+})
