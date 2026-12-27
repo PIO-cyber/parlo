@@ -93,13 +93,13 @@ export function StatsCard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-2xl border-2 border-[#E5E5E5] p-3">
+        {tiles.map((t, i) => (
+          <motion.div key={t.label} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 8) * 0.05, type: 'spring', stiffness: 260, damping: 22 }} className="rounded-2xl border-2 border-[#E5E5E5] p-3">
             <p className="text-2xl font-extrabold text-[#4B4B4B]">
               <span aria-hidden><Sticker e={t.emoji} size={26} /></span> {t.value}
             </p>
             <p className="text-xs font-bold text-[#6B6B6B]">{t.label}</p>
-          </div>
+          </motion.div>
         ))}
       </div>
     </div>

@@ -43,12 +43,12 @@ export function GoalsScreen() {
       {/* ── Desafíos diarios ── */}
       <SectionTitle aside={`Se renuevan en ${hoursLeft} h`}>Desafíos de hoy</SectionTitle>
       <div className="grid gap-3">
-        {challenges.map((c) => {
+        {challenges.map((c, ci) => {
           const value = Math.min(c.target, c.value({ ...progress, daily }, todayXp))
           const done = value >= c.target
           const claimed = daily.claimed.includes(c.id)
           return (
-            <div key={c.id} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
+            <motion.div key={c.id} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (ci % 8) * 0.05, type: 'spring', stiffness: 260, damping: 22 }} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
               <span className="text-3xl" aria-hidden>
                 <Sticker e={c.emoji} size={34} />
               </span>
@@ -80,7 +80,7 @@ export function GoalsScreen() {
                   +{c.gems} <Gem size={14} />
                 </Button3D>
               )}
-            </div>
+            </motion.div>
           )
         })}
 
@@ -145,12 +145,13 @@ export function GoalsScreen() {
       {/* ── Logros ── */}
       <SectionTitle aside={`${unlocked}/${ACHIEVEMENTS.length}`}>Logros</SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {ACHIEVEMENTS.map((a) => {
+        {ACHIEVEMENTS.map((a, ai) => {
           const has = progress.achievements.includes(a.id)
           const [v, t] = a.progress(progress)
           return (
-            <div
+            <motion.div
               key={a.id}
+              initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (ai % 8) * 0.05, type: 'spring', stiffness: 260, damping: 22 }}
               className={`flex items-center gap-3 rounded-2xl border-2 p-3 ${has ? 'border-[#FFC800] bg-[#FFFBEA]' : 'border-[#E5E5E5]'}`}
             >
               <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-2xl ${has ? 'bg-[#FFC800]' : 'bg-[#F0F0F0] grayscale'}`}>
@@ -172,7 +173,7 @@ export function GoalsScreen() {
               <span className={`shrink-0 text-xs font-extrabold ${has ? 'text-[#A07800]' : 'text-[#6B6B6B]'}`}>
                 {has ? '✓' : <StickerText text={`+${a.gems} 💎`} size={16} />}
               </span>
-            </div>
+            </motion.div>
           )
         })}
       </div>

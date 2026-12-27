@@ -183,7 +183,7 @@ export default function App() {
       <ConflictModal />
       <RolloverModal />
 
-      <main className="mx-auto max-w-xl px-4 pt-6 pb-32">
+      <motion.main key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }} className="mx-auto max-w-xl px-4 pt-6 pb-32">
         {tab === 'learn' && (
           <>
             <FreezeNotice />
@@ -279,7 +279,7 @@ export default function App() {
           )}
         </p>
         {DEV_MODE && <DevTools onJumpAdvanced={() => goToLevel('advanced')} />}
-      </main>
+      </motion.main>
 
       {/* Navegación inferior */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#E5E5E5] bg-white" aria-label="Secciones">

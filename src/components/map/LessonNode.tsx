@@ -24,9 +24,13 @@ export function LessonNode({ state, color, shadow, emoji, title, offset, onClick
         : { background: '#E5E5E5', borderColor: '#C4C4C4', color: '#4B4B4B' }
 
   return (
-    <div
+    <motion.div
       className={`relative flex flex-col items-center ${state === 'active' ? 'mt-12' : ''}`}
-      style={{ transform: `translateX(${offset}px)` }}
+      style={{ x: offset }}
+      initial={{ opacity: 0, scale: 0.6 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ type: 'spring', stiffness: 260, damping: 18 }}
     >
       {state === 'active' && (
         <motion.div
@@ -58,9 +62,13 @@ export function LessonNode({ state, color, shadow, emoji, title, offset, onClick
           aria-label={`${title}: ${state === 'completed' ? 'completada' : state === 'active' ? 'siguiente lección' : 'pendiente'}`}
         >
           {state === 'completed' ? (
-            <Check size={34} strokeWidth={4.5} />
+            <motion.span initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}>
+              <Check size={34} strokeWidth={4.5} />
+            </motion.span>
           ) : state === 'active' ? (
-            <Star size={32} fill="white" strokeWidth={2} />
+            <motion.span animate={{ rotate: [0, 12, -12, 0], scale: [1, 1.1, 1] }} transition={{ duration: 1.8, repeat: Infinity }}>
+              <Star size={32} fill="white" strokeWidth={2} />
+            </motion.span>
           ) : (
             <span className="grayscale-[35%]" aria-hidden>
               <Sticker e={emoji} size={36} />
@@ -71,6 +79,6 @@ export function LessonNode({ state, color, shadow, emoji, title, offset, onClick
       <p className={`mt-2 max-w-[130px] text-center text-xs font-extrabold ${state === 'pending' ? 'text-[#6B6B6B]' : 'text-[#4B4B4B]'}`} aria-hidden>
         {state === 'pending' ? title : `${emoji} ${title}`}
       </p>
-    </div>
+    </motion.div>
   )
 }

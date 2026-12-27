@@ -11,6 +11,7 @@ import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
 import { Sticker } from '../ui/Sticker'
+import { AnimatedNumber } from '../ui/AnimatedNumber'
 
 type Panel = 'course' | 'hearts' | 'streak' | 'goal' | null
 
@@ -98,8 +99,8 @@ export function TopBar() {
             title="Racha"
             aria-label={`Racha: ${progress.streak} ${progress.streak === 1 ? 'día' : 'días'}`}
           >
-            <Sticker e="🔥" size={26} className={progress.streak > 0 ? '' : 'opacity-40 grayscale'} />
-            {progress.streak}
+            <Sticker e="🔥" size={26} anim={progress.streak > 0 ? 'flicker' : undefined} className={progress.streak > 0 ? '' : 'opacity-40 grayscale'} />
+            <AnimatedNumber value={progress.streak} />
           </button>
           {DEV_MODE && (
             <button
@@ -115,12 +116,12 @@ export function TopBar() {
 
         <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#1CB0F6]" title="Gemas" role="img" aria-label={`Gemas: ${progress.gems}`}>
           <Sticker e="💎" size={24} />
-          {progress.gems}
+          <AnimatedNumber value={progress.gems} />
         </div>
 
         <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#E5A500]" title="XP total" role="img" aria-label={`XP total: ${progress.xp}`}>
           <Sticker e="⚡" size={24} />
-          {progress.xp}
+          <AnimatedNumber value={progress.xp} />
         </div>
 
         <button
@@ -129,8 +130,8 @@ export function TopBar() {
           title="Vidas"
           aria-label={`Vidas: ${progress.hearts} de ${MAX_HEARTS}`}
         >
-          <Sticker e="❤️" size={26} />
-          {progress.hearts}
+          <Sticker e="❤️" size={26} anim={progress.hearts <= 1 ? 'pulse' : undefined} />
+          <AnimatedNumber value={progress.hearts} />
         </button>
       </div>
 
@@ -241,7 +242,7 @@ export function TopBar() {
 
               {panel === 'streak' && (
                 <div className="flex items-center gap-4">
-                  <Sticker e="🔥" size={56} className={progress.streak ? '' : 'opacity-40 grayscale'} />
+                  <Sticker e="🔥" size={56} anim={progress.streak ? 'flicker' : undefined} className={progress.streak ? '' : 'opacity-40 grayscale'} />
                   <div>
                     <p className="text-xl font-extrabold text-[#4B4B4B]">
                       {progress.streak} {progress.streak === 1 ? 'día' : 'días'} de racha

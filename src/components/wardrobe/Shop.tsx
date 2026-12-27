@@ -1,3 +1,4 @@
+import confetti from 'canvas-confetti'
 import { motion } from 'framer-motion'
 import { Sticker, StickerText } from '../ui/Sticker'
 import { useEffect, useState } from 'react'
@@ -40,6 +41,7 @@ export function Shop() {
 
   const done = (text: string) => {
     sounds.correct()
+    void confetti({ particleCount: 60, spread: 70, origin: { y: 0.4 }, colors: ['#1CB0F6', '#FFC800', '#CE82FF', '#58CC02'] })
     setNote(text)
   }
 
@@ -121,13 +123,13 @@ export function Shop() {
         <span className="font-extrabold text-[#1CB0F6]"><Sticker e="💎" size={18} /> {progress.gems}</span>
       </div>
       {note && (
-        <p role="status" className="mb-3 rounded-2xl bg-[#D7FFB8] px-4 py-2 text-center font-extrabold text-[#58A700]">
+        <motion.p key={note} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} role="status" className="mb-3 rounded-2xl bg-[#D7FFB8] px-4 py-2 text-center font-extrabold text-[#58A700]">
           <StickerText text={note} />
-        </p>
+        </motion.p>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {items.map((it) => (
-          <div key={it.name} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
+        {items.map((it, i) => (
+          <motion.div key={it.name} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 8) * 0.05, type: 'spring', stiffness: 260, damping: 22 }} whileHover={{ scale: 1.02 }} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
             <span className="text-4xl" aria-hidden>
               <Sticker e={it.emoji} size={40} />
             </span>
@@ -138,7 +140,7 @@ export function Shop() {
             <Button3D variant="blue" size="sm" disabled={!!it.off || progress.gems < it.cost} onClick={it.buy}>
               {it.off ?? <StickerText text={`${it.cost} 💎`} size={18} />}
             </Button3D>
-          </div>
+          </motion.div>
         ))}
       </div>
       <p className="mt-2 text-center text-xs font-bold text-[#6B6B6B]">Ganas gemas con lecciones nuevas, desafíos, partidas y el cofre del día.</p>

@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { STORIES } from '../../data/stories'
 import { Sticker } from '../ui/Sticker'
 import { useProgress } from '../../store/useProgress'
@@ -17,8 +18,13 @@ export function StoriesCard({ onOpen }: { onOpen: (id: string) => void }) {
         </span>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1">
-        {list.map((s) => (
-          <button
+        {list.map((s, i) => (
+          <motion.button
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.07 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.95 }}
             key={s.id}
             onClick={() => onOpen(s.id)}
             className="flex w-28 shrink-0 flex-col items-center gap-1 rounded-2xl border-2 border-b-4 border-[#E5E5E5] p-3 active:translate-y-0.5"
@@ -28,7 +34,7 @@ export function StoriesCard({ onOpen }: { onOpen: (id: string) => void }) {
             </span>
             <span className="text-center text-xs font-extrabold text-[#4B4B4B]">{s.title}</span>
             {done.includes(s.id) && <span className="text-xs font-extrabold text-[#58CC02]">✓ Leída</span>}
-          </button>
+          </motion.button>
         ))}
       </div>
     </div>

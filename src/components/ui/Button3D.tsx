@@ -22,12 +22,12 @@ export function Button3D({ variant = 'primary', full, size = 'md', className = '
   const sizes = { sm: 'px-4 py-2 text-sm', md: 'px-6 py-3 text-base', lg: 'px-8 py-4 text-lg' }
   const look = disabled
     ? 'bg-[#E5E5E5] text-[#AFAFAF] border-[#CFCFCF]'
-    : `${VARIANTS[variant]} active:translate-y-1 active:border-b-0 active:mb-1`
+    : `${VARIANTS[variant]} hover:-translate-y-0.5 active:translate-y-1 active:border-b-0 active:mb-1`
   return (
     <button
       {...rest}
       disabled={disabled}
-      className={`${sizes[size]} ${full ? 'w-full' : ''} rounded-2xl border-b-4 font-extrabold uppercase tracking-wide transition-colors select-none ${look} ${className}`}
+      className={`${sizes[size]} ${full ? 'w-full' : ''} rounded-2xl border-b-4 font-extrabold uppercase tracking-wide transition-[color,background-color,transform] duration-100 select-none ${look} ${className}`}
     />
   )
 }

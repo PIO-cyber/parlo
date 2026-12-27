@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { Volume2 } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useSpeak } from '../../hooks/useSpeak'
@@ -121,8 +122,12 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
               ? 'selected'
               : 'idle'
           return (
-            <button
+            <motion.button
               key={opt}
+              initial={{ opacity: 0, y: 10 }}
+              animate={look === 'wrong' ? { opacity: 1, y: 0, x: [0, -8, 8, -5, 5, 0] } : look === 'right' && disabled ? { opacity: 1, y: 0, scale: [1, 1.04, 1] } : { opacity: 1, y: 0 }}
+              transition={{ delay: disabled ? 0 : i * 0.05, duration: 0.35 }}
+              whileTap={disabled ? undefined : { scale: 0.97 }}
               disabled={disabled}
               onClick={() => {
                 sounds.click()
@@ -137,7 +142,7 @@ export function MultipleChoice({ exercise, lang, selected, status, onSelect }: P
                 {i + 1}
               </span>
               {opt}
-            </button>
+            </motion.button>
           )
         })}
       </div>

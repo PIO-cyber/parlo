@@ -1,3 +1,4 @@
+import { motion, type TargetAndTransition, type Transition } from 'framer-motion'
 import type { ReactNode } from 'react'
 
 // ── Iconos propios de Kiko ──
@@ -663,13 +664,33 @@ const keyOf = (e: string) => e.replace(/\uFE0F/g, '')
 export const hasSticker = (e: string) => keyOf(e) in ICONS
 
 /** Icono propio de Kiko para un emoji; si no hay dibujo, muestra el emoji al mismo tamaño. */
-export function Sticker({ e, size = 32, label, className = '' }: { e: string; size?: number; label?: string; className?: string }) {
+/** Movimiento opcional del icono: latir, balancearse, flotar o titilar como una llama. */
+export type StickerAnim = 'pulse' | 'wiggle' | 'float' | 'flicker'
+
+const ANIM: Record<StickerAnim, { animate: TargetAndTransition; transition: Transition }> = {
+  pulse: { animate: { scale: [1, 1.12, 1] }, transition: { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } },
+  wiggle: { animate: { rotate: [0, -10, 10, -6, 0] }, transition: { duration: 0.8, repeat: Infinity, repeatDelay: 1.6 } },
+  float: { animate: { y: [0, -4, 0] }, transition: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } },
+  flicker: { animate: { scaleY: [1, 1.08, 0.96, 1.05, 1], scaleX: [1, 0.96, 1.03, 0.98, 1] }, transition: { duration: 1.2, repeat: Infinity } },
+}
+
+export function Sticker({ e, size = 32, label, className = '', anim }: { e: string; size?: number; label?: string; className?: string; anim?: StickerAnim }) {
   const icon = ICONS[keyOf(e)]
   if (!icon)
     return (
       <span className={`inline-block leading-none ${className}`} style={{ fontSize: size * 0.85 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
         {e}
       </span>
+    )
+  if (anim)
+    return (
+      <motion.span
+        className={`inline-block shrink-0 align-middle ${className}`}
+        style={{ width: size, height: size, transformOrigin: anim === 'flicker' ? '50% 100%' : '50% 50%' }}
+        {...ANIM[anim]}
+      >
+        <Sticker e={e} size={size} label={label} />
+      </motion.span>
     )
   return (
     <svg
