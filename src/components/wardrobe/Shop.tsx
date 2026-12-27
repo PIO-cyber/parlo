@@ -1,0 +1,146 @@
+import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { sounds } from '../../lib/sounds'
+import {
+  BOOST_COST,
+  BOOST_MS,
+  boostActive,
+  dayKey,
+  FREEZE_COST,
+  MAX_FREEZES,
+  MAX_HEARTS,
+  nextPiece,
+  PIECE_COST,
+  REFILL_COST,
+  useProgress,
+  xpToday,
+} from '../../store/useProgress'
+import { Button3D } from '../ui/Button3D'
+
+/** Tienda: en qué gastar las gemas, y el cofre de la meta diaria. */
+export function Shop() {
+  const { progress, buyFreeze, buyBoost, buyPiece, refillHearts, claimChest } = useProgress()
+  const [note, setNote] = useState<string | null>(null)
+  const [, tick] = useState(0)
+
+  // Cuenta atrás del doble XP
+  const boosting = boostActive(progress)
+  useEffect(() => {
+    if (!boosting) return
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [boosting])
+  const left = Math.max(0, (progress.boostUntil ?? 0) - Date.now())
+  const mmss = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`
+
+  const goalMet = xpToday(progress) >= progress.dailyGoal
+  const chestOpen = progress.chestDay === dayKey()
+  const piece = nextPiece(progress.pieces)
+
+  const done = (text: string) => {
+    sounds.correct()
+    setNote(text)
+  }
+
+  const items = [
+    {
+      emoji: '🛡️',
+      name: 'Protector de racha',
+      info: `Salva tu racha si un día no practicas (${progress.freezes}/${MAX_FREEZES}).`,
+      cost: FREEZE_COST,
+      off: progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : null,
+      buy: () => buyFreeze() && done('🛡️ ¡Protector guardado!'),
+    },
+    {
+      emoji: '⚡',
+      name: 'Doble XP',
+      info: `Todo lo que ganes vale el doble durante ${BOOST_MS / 60000} minutos.`,
+      cost: BOOST_COST,
+      off: boosting ? `Activo · ${mmss}` : null,
+      buy: () => buyBoost() && done('⚡ ¡Doble XP activado por 15 minutos!'),
+    },
+    {
+      emoji: '❤️',
+      name: 'Recargar vidas',
+      info: `Vuelves a tener ${MAX_HEARTS} vidas al momento.`,
+      cost: REFILL_COST,
+      off: progress.hearts >= MAX_HEARTS ? 'Vidas llenas' : null,
+      buy: () => refillHearts(true) && done('❤️ ¡Vidas llenas!'),
+    },
+    {
+      emoji: piece?.emoji ?? '👕',
+      name: 'Pieza de traje',
+      info: piece ? `Consigue «${piece.name}» para el Armario sin esperar.` : 'Ya tienes todas las piezas.',
+      cost: PIECE_COST,
+      off: piece ? null : 'Completo',
+      buy: () => {
+        const name = buyPiece()
+        if (name) done(`🎁 ¡Conseguiste ${name}!`)
+      },
+    },
+  ]
+
+  return (
+    <div className="mb-6">
+      {/* Cofre de la meta diaria */}
+      <div className="mb-4 flex items-center gap-4 rounded-3xl border-2 border-[#FFC800] bg-[#FFF8DB] p-4">
+        <motion.span
+          className="text-5xl"
+          animate={goalMet && !chestOpen ? { rotate: [0, -8, 8, -8, 0] } : {}}
+          transition={{ repeat: Infinity, repeatDelay: 1.5, duration: 0.6 }}
+          aria-hidden
+        >
+          {chestOpen ? '🪙' : '🎁'}
+        </motion.span>
+        <div className="flex-1">
+          <p className="font-extrabold text-[#4B4B4B]">Cofre del día</p>
+          <p className="text-sm font-bold text-[#6B6B6B]">
+            {chestOpen
+              ? 'Ya lo abriste hoy. ¡Vuelve mañana!'
+              : goalMet
+                ? '¡Cumpliste tu meta! Ábrelo.'
+                : `Cumple tu meta diaria para abrirlo (${xpToday(progress)}/${progress.dailyGoal} XP).`}
+          </p>
+        </div>
+        <Button3D
+          variant="gold"
+          size="sm"
+          disabled={!goalMet || chestOpen}
+          onClick={() => {
+            const g = claimChest()
+            if (g) done(`🎁 ¡El cofre tenía ${g} 💎!`)
+          }}
+        >
+          Abrir
+        </Button3D>
+      </div>
+
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xl font-extrabold text-[#4B4B4B]">🛒 Tienda</h2>
+        <span className="font-extrabold text-[#1CB0F6]">💎 {progress.gems}</span>
+      </div>
+      {note && (
+        <p role="status" className="mb-3 rounded-2xl bg-[#D7FFB8] px-4 py-2 text-center font-extrabold text-[#58A700]">
+          {note}
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {items.map((it) => (
+          <div key={it.name} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
+            <span className="text-4xl" aria-hidden>
+              {it.emoji}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-extrabold text-[#4B4B4B]">{it.name}</p>
+              <p className="text-xs font-bold text-[#6B6B6B]">{it.info}</p>
+            </div>
+            <Button3D variant="blue" size="sm" disabled={!!it.off || progress.gems < it.cost} onClick={it.buy}>
+              {it.off ?? `${it.cost} 💎`}
+            </Button3D>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-xs font-bold text-[#6B6B6B]">Ganas gemas con lecciones nuevas, desafíos, partidas y el cofre del día.</p>
+    </div>
+  )
+}

@@ -20,6 +20,9 @@ export const GOALS = [
 export const REVIEW_XP = 5
 export const FREEZE_COST = 200
 export const MAX_FREEZES = 2
+export const BOOST_COST = 100
+export const BOOST_MS = 15 * 60 * 1000
+export const PIECE_COST = 150
 /** Gemas extra por completar los tres desafíos del día */
 export const ALL_CHALLENGES_GEMS = 30
 export const GAME_XP = 20
@@ -101,7 +104,18 @@ export function touchStreak(p: Progress): { next: Progress; increased: boolean }
   return { next: { ...p, streak, lastActiveDay: today }, increased }
 }
 
+/** ¿Está activo el doble XP? */
+export const boostActive = (p: Progress, now = Date.now()) => (p.boostUntil ?? 0) > now
+
+/** Gemas del cofre del día (entre 10 y 40, fijas para cada día). */
+export function chestGems(day: string): number {
+  let h = 0
+  for (const c of day) h = (h * 31 + c.charCodeAt(0)) % 1000
+  return 10 + (h % 31)
+}
+
 function gainXp(p: Progress, xp: number): Progress {
+  if (boostActive(p)) xp *= 2
   return { ...p, xp: p.xp + xp, today: { day: dayKey(), xp: xpToday(p) + xp } }
 }
 
@@ -249,6 +263,12 @@ interface ProgressApi {
   /** Videollamada terminada (cuenta para desafíos y logros) */
   recordCall: () => void
   buyFreeze: () => boolean
+  /** Doble XP durante 15 minutos */
+  buyBoost: () => boolean
+  /** Compra una pieza de traje que falte; devuelve su nombre */
+  buyPiece: () => string | null
+  /** Abre el cofre de la meta diaria; devuelve las gemas (0 si no toca) */
+  claimChest: () => number
   dismissFreezeNotice: () => void
   /** Cobra un desafío diario cumplido (o el bonus 'all') */
   claimChallenge: (id: string) => void
@@ -296,7 +316,7 @@ export function progressFromData(data: unknown): Progress | null {
   return fromSaved(data)
 }
 
-const nextPiece = (owned: string[]) => ALL_PIECES.find((p) => !owned.includes(p.id)) ?? null
+export const nextPiece = (owned: string[]) => ALL_PIECES.find((p) => !owned.includes(p.id)) ?? null
 
 /** Premio de una lección: repetirla es práctica (5 XP, sin gemas ni pieza); nueva da 10 XP (+5 si es perfecta), gemas y la siguiente pieza del evento. */
 export function lessonRewardOf(p: Progress, lessonId: string, perfect: boolean) {
@@ -457,6 +477,27 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         if (p.gems < FREEZE_COST || p.freezes >= MAX_FREEZES) return false
         update((q) => ({ ...q, gems: q.gems - FREEZE_COST, freezes: q.freezes + 1 }))
         return true
+      },
+      buyBoost: () => {
+        const p = ref.current
+        if (p.gems < BOOST_COST || boostActive(p)) return false
+        update((q) => ({ ...q, gems: q.gems - BOOST_COST, boostUntil: Date.now() + BOOST_MS }))
+        return true
+      },
+      buyPiece: () => {
+        const p = ref.current
+        const piece = nextPiece(p.pieces)
+        if (!piece || p.gems < PIECE_COST) return null
+        update((q) => ({ ...q, gems: q.gems - PIECE_COST, pieces: [...q.pieces, piece.id] }))
+        return piece.name
+      },
+      claimChest: () => {
+        const p = ref.current
+        const day = dayKey()
+        if (p.chestDay === day || xpToday(p) < p.dailyGoal) return 0
+        const gems = chestGems(day)
+        update((q) => ({ ...q, gems: q.gems + gems, chestDay: day }))
+        return gems
       },
       dismissFreezeNotice: () => update((p) => ({ ...p, freezeNotice: 0 })),
       claimChallenge: (id) =>

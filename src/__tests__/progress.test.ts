@@ -124,3 +124,20 @@ describe('voz: palabras que suenan igual', () => {
     expect(matchesSpoken(['to'], ['two'])).toBe(true)
   })
 })
+
+describe('tienda', () => {
+  it('el cofre da entre 10 y 40 gemas y siempre lo mismo el mismo día', async () => {
+    const { chestGems } = await import('../store/useProgress')
+    for (const d of ['2026-12-26', '2027-01-01', '2027-06-15']) {
+      expect(chestGems(d)).toBeGreaterThanOrEqual(10)
+      expect(chestGems(d)).toBeLessThanOrEqual(40)
+      expect(chestGems(d)).toBe(chestGems(d))
+    }
+  })
+  it('el doble XP solo cuenta mientras dura', async () => {
+    const { boostActive } = await import('../store/useProgress')
+    const p = { ...initialProgress(), boostUntil: 2000 }
+    expect(boostActive(p, 1000)).toBe(true)
+    expect(boostActive(p, 3000)).toBe(false)
+  })
+})

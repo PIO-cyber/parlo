@@ -4,7 +4,7 @@ import { Flame, Gem, Target, Zap } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { isOutfitComplete, SEASON } from '../../data/outfits'
 import { sounds } from '../../lib/sounds'
-import { REPAIR_TARGET, useProgress } from '../../store/useProgress'
+import { boostActive, REPAIR_TARGET, useProgress } from '../../store/useProgress'
 import type { LessonReward } from '../../types'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import { Button3D } from '../ui/Button3D'
@@ -30,6 +30,8 @@ function Stat({ label, value, color, icon }: { label: string; value: string; col
 
 export function LessonSummary({ reward, accuracy, onContinue }: Props) {
   const { progress } = useProgress()
+  // Con doble XP la lección vale el doble
+  const xp = boostActive(progress) ? reward.xp * 2 : reward.xp
 
   const played = useRef(false)
 
@@ -67,11 +69,11 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
       </motion.div>
       <h1 className="mt-4 text-3xl font-extrabold text-[#FFC800]">{reward.practice ? '¡Buena práctica!' : '¡Lección completada!'}</h1>
       {reward.practice && (
-        <p className="mt-2 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">Práctica: +{reward.xp} XP</p>
+        <p className="mt-2 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">Práctica: +{xp} XP</p>
       )}
 
       <div className="mt-6 grid w-full grid-cols-3 gap-3">
-        <Stat label="XP total" value={`+${reward.xp}`} color="#FFC800" icon={<Zap size={20} fill="currentColor" />} />
+        <Stat label="XP total" value={`+${xp}${xp !== reward.xp ? ' ⚡' : ''}`} color="#FFC800" icon={<Zap size={20} fill="currentColor" />} />
         <Stat label="Precisión" value={`${accuracy}%`} color="#58CC02" icon={<Target size={20} />} />
         <Stat label="Gemas" value={`+${reward.gems}`} color="#1CB0F6" icon={<Gem size={20} />} />
       </div>

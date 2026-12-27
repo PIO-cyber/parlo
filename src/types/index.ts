@@ -171,6 +171,10 @@ export interface Progress {
   kikoBy?: Record<string, { level: number; streak: number }>
   /** Ids de mini partidas ya ganadas */
   chessWon: string[]
+  /** Doble XP activo hasta esta hora (ms) */
+  boostUntil?: number
+  /** Día en que se abrió el cofre de la meta diaria */
+  chestDay?: string
 }
 
 export type GameResult = 'win' | 'loss' | 'draw'

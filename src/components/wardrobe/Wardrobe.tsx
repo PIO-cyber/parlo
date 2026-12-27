@@ -7,6 +7,7 @@ import type { Slot } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Avatar, slotsForOutfit, type AvatarSlots } from './Avatar'
+import { Shop } from './Shop'
 
 const SLOT_LABEL: Record<Slot, string> = {
   helmet: 'Casco',
@@ -27,6 +28,7 @@ export function Wardrobe() {
 
   return (
     <div>
+      <Shop />
       <div className="mb-6 rounded-3xl border-2 border-[#E5E5E5] p-5 text-center">
         <p className="text-xs font-extrabold uppercase tracking-widest text-[#CE82FF]">{SEASON.name}</p>
         <motion.div key={JSON.stringify(slots)} initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="my-4 flex justify-center">
