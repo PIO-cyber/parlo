@@ -3,6 +3,10 @@ import { mc, ord, unit, voz } from '../builders'
 import { codeBasics } from './basics'
 import { codeBeginner2, codeIntermediate2 } from './extra'
 import { codeStage1Beginner, codeStage1Intermediate, codeStage2 } from './codeStages'
+import { codeMore1Beginner, codeMore1Intermediate, codeMore2 } from './codeMore1'
+import { codeStage3 } from './codeMore3'
+
+const byLevel = (list: typeof codeStage2, adv: boolean) => list.filter((u) => (u.level === 'advanced') === adv)
 
 // Lecciones del curso (se cargan solo al abrir el curso)
 
@@ -62,6 +66,7 @@ export const units: Unit[] = [
     ]),
     codeBeginner2,
     ...codeStage1Beginner,
+    ...codeMore1Beginner,
     unit('code', 'intermediate', 'Construyendo programas', 'Funciones, arrays, objetos y depuración', [
       {
         title: 'Funciones',
@@ -122,6 +127,7 @@ export const units: Unit[] = [
     ]),
     codeIntermediate2,
     ...codeStage1Intermediate,
+    ...codeMore1Intermediate,
     unit('code', 'advanced', 'Nivel profesional', 'Asincronía, Big-O, recursión y Git', [
       {
         title: 'Asincronía',
@@ -174,5 +180,9 @@ export const units: Unit[] = [
         ],
       },
     ]),
-    ...codeStage2,
+    ...byLevel(codeStage2, false),
+    ...byLevel(codeMore2, false),
+    ...byLevel(codeStage2, true),
+    ...byLevel(codeMore2, true),
+    ...codeStage3,
   ]
