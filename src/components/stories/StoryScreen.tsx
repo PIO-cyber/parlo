@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { Volume2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Story } from '../../data/stories'
@@ -55,8 +56,8 @@ export function StoryScreen({ story, lang, onExit }: { story: Story; lang: strin
   if (xp !== null)
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white p-6 text-center">
-        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-7xl" aria-hidden>
-          {story.emoji}
+        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} aria-hidden>
+          <Sticker e={story.emoji} size={96} />
         </motion.span>
         <h2 className="text-3xl font-extrabold text-[#58CC02]">¡Historia terminada!</h2>
         <p className="text-lg font-bold text-[#4B4B4B]">
@@ -80,7 +81,7 @@ export function StoryScreen({ story, lang, onExit }: { story: Story; lang: strin
 
       <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto px-4 py-6">
         <h1 className="mb-6 text-center text-2xl font-extrabold text-[#4B4B4B]">
-          {story.emoji} {story.title}
+          <Sticker e={story.emoji} size={30} /> {story.title}
         </h1>
         <div className="flex flex-col gap-3">
           <AnimatePresence initial={false}>
@@ -88,7 +89,7 @@ export function StoryScreen({ story, lang, onExit }: { story: Story; lang: strin
               s.type === 'line' ? (
                 <motion.div key={i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-3">
                   <span className="text-3xl" aria-hidden>
-                    {s.emoji}
+                    <Sticker e={s.emoji} size={36} />
                   </span>
                   <div className="flex-1 rounded-2xl border-2 border-[#E5E5E5] px-4 py-2">
                     <p className="text-xs font-extrabold text-[#6B6B6B]">{s.who}</p>

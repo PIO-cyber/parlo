@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker, StickerText } from '../ui/Sticker'
 import { Check, Gem, Lock, Shield } from 'lucide-react'
 import { ACHIEVEMENTS, ALL_DONE_ID, challengesFor } from '../../data/achievements'
 import { sounds } from '../../lib/sounds'
@@ -49,7 +50,7 @@ export function GoalsScreen() {
           return (
             <div key={c.id} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
               <span className="text-3xl" aria-hidden>
-                {c.emoji}
+                <Sticker e={c.emoji} size={34} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold text-[#4B4B4B]">{c.title}</p>
@@ -89,12 +90,12 @@ export function GoalsScreen() {
           }`}
         >
           <span className="text-3xl" aria-hidden>
-            🎁
+            <Sticker e="🎁" size={34} />
           </span>
           <div className="flex-1">
             <p className="font-extrabold text-[#4B4B4B]">Cofre del día</p>
             <p className="text-sm font-bold text-[#6B6B6B]">
-              Completa los 3 desafíos: +{ALL_CHALLENGES_GEMS} 💎 y un protector de racha 🧊
+              Completa los 3 desafíos: +{ALL_CHALLENGES_GEMS} <Sticker e="💎" size={18} /> y un protector de racha <Sticker e="🧊" size={18} />
             </p>
           </div>
           {bonusClaimed ? (
@@ -127,7 +128,7 @@ export function GoalsScreen() {
           </div>
           <p className="flex-1 text-sm font-bold text-[#4B4B4B]">
             Si un día no practicas, un protector se gasta solo y tu racha de{' '}
-            <span className="font-extrabold text-[#FF9600]">🔥 {progress.streak}</span> sigue viva. Puedes guardar hasta {MAX_FREEZES}.
+            <span className="font-extrabold text-[#FF9600]"><Sticker e="🔥" size={18} /> {progress.streak}</span> sigue viva. Puedes guardar hasta {MAX_FREEZES}.
           </p>
         </div>
         <Button3D
@@ -137,7 +138,7 @@ export function GoalsScreen() {
           disabled={progress.freezes >= MAX_FREEZES || progress.gems < FREEZE_COST}
           onClick={buyFreeze}
         >
-          {progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : `Comprar por ${FREEZE_COST} 💎 (tienes ${progress.gems})`}
+          {progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : <StickerText text={`Comprar por ${FREEZE_COST} 💎 (tienes ${progress.gems})`} size={18} />}
         </Button3D>
       </div>
 
@@ -153,7 +154,7 @@ export function GoalsScreen() {
               className={`flex items-center gap-3 rounded-2xl border-2 p-3 ${has ? 'border-[#FFC800] bg-[#FFFBEA]' : 'border-[#E5E5E5]'}`}
             >
               <span className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-2xl ${has ? 'bg-[#FFC800]' : 'bg-[#F0F0F0] grayscale'}`}>
-                <span aria-hidden>{a.emoji}</span>
+                <span aria-hidden><Sticker e={a.emoji} size={34} /></span>
                 {!has && <Lock size={14} className="absolute -bottom-0.5 -right-0.5 rounded-full bg-white p-0.5 text-[#6B6B6B]" />}
               </span>
               <div className="min-w-0 flex-1">
@@ -169,7 +170,7 @@ export function GoalsScreen() {
                 )}
               </div>
               <span className={`shrink-0 text-xs font-extrabold ${has ? 'text-[#A07800]' : 'text-[#6B6B6B]'}`}>
-                {has ? '✓' : `+${a.gems} 💎`}
+                {has ? '✓' : <StickerText text={`+${a.gems} 💎`} size={16} />}
               </span>
             </div>
           )

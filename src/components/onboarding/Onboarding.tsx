@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { ArrowLeft } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { COURSES, LEVEL_LABEL, loadCourse } from '../../data/course'
@@ -122,7 +123,7 @@ export function Onboarding() {
                 (Object.keys(LEVEL_INFO) as LevelId[]).map((id) => (
                   <Option key={id} selected={level === id} onClick={() => setLevel(id)}>
                     <span className="text-3xl" aria-hidden>
-                      {LEVEL_INFO[id].emoji}
+                      <Sticker e={LEVEL_INFO[id].emoji} size={36} />
                     </span>
                     <span>
                       <span className="block text-lg font-extrabold text-[#4B4B4B]">{LEVEL_LABEL[id]}</span>

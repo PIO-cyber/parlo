@@ -1,4 +1,5 @@
 import { useAccount } from './store/useAccount'
+import { Sticker } from './components/ui/Sticker'
 import { Avatar } from './components/wardrobe/Avatar'
 import { ConflictModal } from './components/account/ConflictModal'
 import { LeagueBanner } from './components/league/LeagueBanner'
@@ -222,7 +223,7 @@ export default function App() {
                 <ul className="mt-4 space-y-2 text-left">
                   {unitsOfStage(2).map((u) => (
                     <li key={u.title} className="flex items-center gap-3 rounded-xl bg-[#F7F7F7] px-3 py-2 font-bold text-[#4B4B4B]">
-                      <span aria-hidden>{u.lessons[0].emoji}</span>
+                      <span aria-hidden><Sticker e={u.lessons[0].emoji} size={24} /></span>
                       <span>
                         {u.title} <span className="text-sm text-[#6B6B6B]">· {u.subtitle}</span>
                       </span>
@@ -315,7 +316,7 @@ export default function App() {
           </p>
           <div className="mt-6 grid gap-3">
             <Button3D variant="gold" onClick={startReview}>
-              Repasar errores: +1 ❤️ gratis
+              Repasar errores: +1 <Sticker e="❤️" size={18} /> gratis
             </Button3D>
             <Button3D
               variant="blue"
@@ -325,7 +326,7 @@ export default function App() {
                 setNoHearts(false)
               }}
             >
-              Recargar por {REFILL_COST} 💎 (tienes {progress.gems})
+              Recargar por {REFILL_COST} <Sticker e="💎" size={18} /> (tienes {progress.gems})
             </Button3D>
             <Button3D variant="secondary" onClick={() => setNoHearts(false)}>
               Ahora no

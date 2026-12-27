@@ -1,4 +1,5 @@
 import { STORIES } from '../../data/stories'
+import { Sticker } from '../ui/Sticker'
 import { useProgress } from '../../store/useProgress'
 
 /** Lista de historias del curso (solo alemán e inglés). */
@@ -23,7 +24,7 @@ export function StoriesCard({ onOpen }: { onOpen: (id: string) => void }) {
             className="flex w-28 shrink-0 flex-col items-center gap-1 rounded-2xl border-2 border-b-4 border-[#E5E5E5] p-3 active:translate-y-0.5"
           >
             <span className="text-4xl" aria-hidden>
-              {s.emoji}
+              <Sticker e={s.emoji} size={44} />
             </span>
             <span className="text-center text-xs font-extrabold text-[#4B4B4B]">{s.title}</span>
             {done.includes(s.id) && <span className="text-xs font-extrabold text-[#58CC02]">✓ Leída</span>}

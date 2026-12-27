@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { useEffect } from 'react'
 import { sounds } from '../../lib/sounds'
 import { useProgress } from '../../store/useProgress'
@@ -31,7 +32,7 @@ export function AchievementToast({ onOpen }: { onOpen: () => void }) {
             className="pointer-events-auto flex items-center gap-3 rounded-2xl border-2 border-b-4 border-[#E5A500] bg-[#FFF5D6] px-4 py-3 text-left shadow-lg"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FFC800] text-2xl" aria-hidden>
-              {a.emoji}
+              <Sticker e={a.emoji} size={30} />
             </span>
             <span>
               <span className="block text-xs font-extrabold uppercase tracking-wide text-[#A07800]">¡Logro desbloqueado!</span>

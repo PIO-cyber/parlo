@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { Eye, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { isOutfitComplete, OUTFITS, SEASON } from '../../data/outfits'
@@ -56,7 +57,7 @@ export function Wardrobe() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-extrabold text-[#4B4B4B]">
-                    {outfit.emoji} {outfit.name}
+                    <Sticker e={outfit.emoji} size={24} /> {outfit.name}
                   </h3>
                   <p className="text-sm font-bold text-[#6B6B6B]">{outfit.description}</p>
                 </div>
@@ -82,7 +83,7 @@ export function Wardrobe() {
                         has ? 'border-[#CE82FF] bg-[#F8EEFF]' : 'border-dashed border-[#E5E5E5] bg-[#F7F7F7]'
                       }`}
                     >
-                      <span className="text-3xl">{has ? piece.emoji : <Lock className="m-1 text-[#6B6B6B]" aria-label="Bloqueada" />}</span>
+                      <span className="text-3xl">{has ? <Sticker e={piece.emoji} size={34} /> : <Lock className="m-1 text-[#6B6B6B]" aria-label="Bloqueada" />}</span>
                       <span className="mt-1 text-[11px] font-extrabold leading-tight text-[#6B6B6B]">{has ? piece.name : SLOT_LABEL[piece.slot]}</span>
                     </div>
                   )

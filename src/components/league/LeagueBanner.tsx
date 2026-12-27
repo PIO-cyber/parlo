@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react'
+import { Sticker } from '../ui/Sticker'
 import { TIERS, timeToWeekEnd, useLeague } from '../../store/useLeague'
 
 /** Aviso en el mapa: liga, puesto y cierre de la semana (solo si ya juegas en la liga). */
@@ -14,7 +15,7 @@ export function LeagueBanner({ onOpen }: { onOpen: () => void }) {
       style={{ borderColor: tier.color, backgroundColor: tier.light }}
     >
       <span className="text-3xl" aria-hidden>
-        {tier.emoji}
+        <Sticker e={tier.emoji} size={36} />
       </span>
       <span className="flex-1">
         <span className="block font-extrabold" style={{ color: tier.color }}>

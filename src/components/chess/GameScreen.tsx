@@ -1,4 +1,5 @@
 import { Chess, type Square } from 'chess.js'
+import { Sticker } from '../ui/Sticker'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import confetti from 'canvas-confetti'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -271,7 +272,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
           <X size={28} strokeWidth={3} />
         </button>
         <p className="flex-1 truncate text-lg font-extrabold text-[#4B4B4B]">
-          {sc.emoji} {sc.title}
+          <Sticker e={sc.emoji} size={24} /> {sc.title}
         </p>
         <span className="whitespace-nowrap rounded-xl bg-[#F3E5FF] px-2 py-1 text-xs font-extrabold uppercase text-[#8E44C4]">
           Kiko nv. {level} · {kikoInfo.name}
@@ -462,7 +463,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
               )}
               {result.reward.piece && (
                 <span className="rounded-xl bg-[#F3E5FF] px-3 py-1.5 font-extrabold text-[#8E44C4]">
-                  {result.reward.piece.emoji} {result.reward.piece.name}
+                  <Sticker e={result.reward.piece.emoji} size={24} /> {result.reward.piece.name}
                 </span>
               )}
             </div>

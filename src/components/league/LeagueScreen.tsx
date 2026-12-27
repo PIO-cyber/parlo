@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { ArrowDown, ArrowUp, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAccount } from '../../store/useAccount'
@@ -141,7 +142,7 @@ export function LeagueScreen() {
         <div className="flex justify-center gap-2" aria-hidden>
           {TIERS.map((t, i) => (
             <span key={t.name} className={`text-3xl ${i === profile.tier ? 'scale-125' : 'opacity-30 grayscale'}`}>
-              {t.emoji}
+              <Sticker e={t.emoji} size={34} />
             </span>
           ))}
         </div>

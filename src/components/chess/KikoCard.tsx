@@ -1,4 +1,5 @@
 import { Check, Lock, Play } from 'lucide-react'
+import { Sticker } from '../ui/Sticker'
 import { useState } from 'react'
 import { LEVEL_LABEL } from '../../data/course'
 import { SCENARIOS } from '../../data/chessGames'
@@ -58,7 +59,7 @@ export function KikoCard({ onPlay, onResume }: Props) {
                 className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-[#E5E5E5] p-3 text-left hover:bg-[#F7F7F7] disabled:cursor-not-allowed disabled:hover:bg-white"
               >
                 <span className="text-3xl" aria-hidden>
-                  {s.emoji}
+                  <Sticker e={s.emoji} size={36} />
                 </span>
                 <span className="flex-1">
                   <span className="block font-extrabold text-[#4B4B4B]">{s.title}</span>

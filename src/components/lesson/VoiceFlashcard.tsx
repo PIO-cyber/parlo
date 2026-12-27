@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { Lightbulb, Mic, Square, Volume2, Wand2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSpeak } from '../../hooks/useSpeak'
@@ -43,7 +44,7 @@ export function VoiceFlashcard({ exercise, lang, instruction, disabled, onChange
         transition={{ type: 'spring', damping: 16 }}
         className="mb-6 flex w-full max-w-sm flex-col items-center rounded-3xl border-2 border-b-[6px] border-[#E5E5E5] bg-gradient-to-b from-white to-[#F7F7F7] px-6 py-8"
       >
-        <span className="mb-3 text-7xl">{exercise.emoji}</span>
+        <span className="mb-3 text-7xl"><Sticker e={exercise.emoji} size={84} /></span>
         <p className="text-center text-2xl font-extrabold text-[#4B4B4B]">{exercise.concept}</p>
         {showHint && (
           <button

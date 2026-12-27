@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti'
+import { Sticker } from '../ui/Sticker'
 import { motion } from 'framer-motion'
 import { Flame, Gem, Target, Zap } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
@@ -98,7 +99,7 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         >
           {reward.repairCompleted ? (
             <p className="text-lg font-extrabold">
-              🎉 ¡Racha rescatada! Recuperaste {reward.restoredStreak} {reward.restoredStreak === 1 ? 'día' : 'días'} → ahora llevas {reward.streak}.
+              <Sticker e="🎉" size={20} /> ¡Racha rescatada! Recuperaste {reward.restoredStreak} {reward.restoredStreak === 1 ? 'día' : 'días'} → ahora llevas {reward.streak}.
             </p>
           ) : (
             <>
@@ -118,11 +119,11 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         >
           <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">{SEASON.short} · nueva pieza</p>
           <div className="mt-2 flex items-center gap-3">
-            <span className="text-4xl">{reward.piece.emoji}</span>
+            <span className="text-4xl"><Sticker e={reward.piece.emoji} size={40} /></span>
             <div className="flex-1">
               <p className="font-extrabold text-[#4B4B4B]">{reward.piece.name}</p>
               <p className="text-sm font-bold text-[#6B6B6B]">
-                {outfit.emoji} {outfit.name}: {owned}/{outfit.pieces.length}
+                <Sticker e={outfit.emoji} size={20} /> {outfit.name}: {owned}/{outfit.pieces.length}
               </p>
             </div>
           </div>

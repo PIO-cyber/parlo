@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, BellOff, ChevronDown, Flame, FlaskConical, Gem, Heart, Zap } from 'lucide-react'
+import { Bell, BellOff, ChevronDown, FlaskConical } from 'lucide-react'
 import { useState } from 'react'
 import { COURSES } from '../../data/course'
 import { DEV_MODE } from '../../lib/devMode'
@@ -10,6 +10,7 @@ import { GOALS, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress, xpToday } 
 import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
+import { Sticker } from '../ui/Sticker'
 
 type Panel = 'course' | 'hearts' | 'streak' | 'goal' | null
 
@@ -97,7 +98,7 @@ export function TopBar() {
             title="Racha"
             aria-label={`Racha: ${progress.streak} ${progress.streak === 1 ? 'día' : 'días'}`}
           >
-            <Flame size={24} fill={progress.streak > 0 ? '#FF9600' : 'none'} strokeWidth={2.5} />
+            <Sticker e="🔥" size={26} className={progress.streak > 0 ? '' : 'opacity-40 grayscale'} />
             {progress.streak}
           </button>
           {DEV_MODE && (
@@ -113,12 +114,12 @@ export function TopBar() {
         </div>
 
         <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#1CB0F6]" title="Gemas" role="img" aria-label={`Gemas: ${progress.gems}`}>
-          <Gem size={22} fill="#1CB0F6" fillOpacity={0.25} strokeWidth={2.5} />
+          <Sticker e="💎" size={24} />
           {progress.gems}
         </div>
 
         <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#E5A500]" title="XP total" role="img" aria-label={`XP total: ${progress.xp}`}>
-          <Zap size={22} fill="#FFC800" strokeWidth={2.5} />
+          <Sticker e="⚡" size={24} />
           {progress.xp}
         </div>
 
@@ -128,7 +129,7 @@ export function TopBar() {
           title="Vidas"
           aria-label={`Vidas: ${progress.hearts} de ${MAX_HEARTS}`}
         >
-          <Heart size={24} fill="#FF4B4B" strokeWidth={2.5} />
+          <Sticker e="❤️" size={26} />
           {progress.hearts}
         </button>
       </div>
@@ -240,7 +241,7 @@ export function TopBar() {
 
               {panel === 'streak' && (
                 <div className="flex items-center gap-4">
-                  <Flame size={48} className={progress.streak ? 'text-[#FF9600]' : 'text-[#E5E5E5]'} fill="currentColor" />
+                  <Sticker e="🔥" size={56} className={progress.streak ? '' : 'opacity-40 grayscale'} />
                   <div>
                     <p className="text-xl font-extrabold text-[#4B4B4B]">
                       {progress.streak} {progress.streak === 1 ? 'día' : 'días'} de racha
@@ -261,12 +262,7 @@ export function TopBar() {
                 <div>
                   <div className="mb-3 flex gap-1">
                     {Array.from({ length: MAX_HEARTS }).map((_, i) => (
-                      <Heart
-                        key={i}
-                        size={32}
-                        className={i < progress.hearts ? 'text-[#FF4B4B]' : 'text-[#E5E5E5]'}
-                        fill="currentColor"
-                      />
+                      <Sticker key={i} e="❤️" size={34} className={i < progress.hearts ? '' : 'opacity-25 grayscale'} />
                     ))}
                   </div>
                   <p className="mb-3 font-bold text-[#6B6B6B]">

@@ -1,4 +1,5 @@
 import { Lock } from 'lucide-react'
+import { Sticker } from '../ui/Sticker'
 
 const STAGES = [
   { id: 1 as const, title: 'Etapa 1', name: 'Fundamentos', emoji: '🌱', color: '#58CC02' },
@@ -22,7 +23,7 @@ export function StageSelector({ stage, stage1Left, onSelect }: { stage: 1 | 2; s
             style={active ? { backgroundColor: s.color, borderColor: s.color, color: 'white' } : { borderColor: '#E5E5E5', color: '#4B4B4B' }}
           >
             <span className="text-2xl" aria-hidden>
-              {s.emoji}
+              <Sticker e={s.emoji} size={28} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-extrabold uppercase opacity-80">{s.title}</span>

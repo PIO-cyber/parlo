@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker } from '../ui/Sticker'
 import { Check, Star } from 'lucide-react'
 
 /** 'pending': aún no hecha, pero abierta (el acceso es libre) */
@@ -61,8 +62,8 @@ export function LessonNode({ state, color, shadow, emoji, title, offset, onClick
           ) : state === 'active' ? (
             <Star size={32} fill="white" strokeWidth={2} />
           ) : (
-            <span className="text-3xl grayscale-[35%]" aria-hidden>
-              {emoji}
+            <span className="grayscale-[35%]" aria-hidden>
+              <Sticker e={emoji} size={36} />
             </span>
           )}
         </motion.button>

@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker, StickerText } from '../ui/Sticker'
 import { useEffect, useState } from 'react'
 import { sounds } from '../../lib/sounds'
 import {
@@ -85,12 +86,12 @@ export function Shop() {
       {/* Cofre de la meta diaria */}
       <div className="mb-4 flex items-center gap-4 rounded-3xl border-2 border-[#FFC800] bg-[#FFF8DB] p-4">
         <motion.span
-          className="text-5xl"
+          className="inline-block"
           animate={goalMet && !chestOpen ? { rotate: [0, -8, 8, -8, 0] } : {}}
           transition={{ repeat: Infinity, repeatDelay: 1.5, duration: 0.6 }}
           aria-hidden
         >
-          {chestOpen ? '🪙' : '🎁'}
+          <Sticker e={chestOpen ? '🪙' : '🎁'} size={52} />
         </motion.span>
         <div className="flex-1">
           <p className="font-extrabold text-[#4B4B4B]">Cofre del día</p>
@@ -116,26 +117,26 @@ export function Shop() {
       </div>
 
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xl font-extrabold text-[#4B4B4B]">🛒 Tienda</h2>
-        <span className="font-extrabold text-[#1CB0F6]">💎 {progress.gems}</span>
+        <h2 className="text-xl font-extrabold text-[#4B4B4B]"><StickerText text="🛒 Tienda" size={26} /></h2>
+        <span className="font-extrabold text-[#1CB0F6]"><Sticker e="💎" size={18} /> {progress.gems}</span>
       </div>
       {note && (
         <p role="status" className="mb-3 rounded-2xl bg-[#D7FFB8] px-4 py-2 text-center font-extrabold text-[#58A700]">
-          {note}
+          <StickerText text={note} />
         </p>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {items.map((it) => (
           <div key={it.name} className="flex items-center gap-3 rounded-2xl border-2 border-[#E5E5E5] p-3">
             <span className="text-4xl" aria-hidden>
-              {it.emoji}
+              <Sticker e={it.emoji} size={40} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-extrabold text-[#4B4B4B]">{it.name}</p>
               <p className="text-xs font-bold text-[#6B6B6B]">{it.info}</p>
             </div>
             <Button3D variant="blue" size="sm" disabled={!!it.off || progress.gems < it.cost} onClick={it.buy}>
-              {it.off ?? `${it.cost} 💎`}
+              {it.off ?? <StickerText text={`${it.cost} 💎`} size={18} />}
             </Button3D>
           </div>
         ))}

@@ -1,4 +1,5 @@
 import { TIERS, useLeague } from '../../store/useLeague'
+import { Sticker } from '../ui/Sticker'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
 
@@ -11,7 +12,7 @@ export function RolloverModal() {
       <Modal open={!!rollover} onClose={dismissRollover}>
         {rollover && (
           <div className="text-center">
-            <p className="text-6xl">{TIERS[rollover.new_tier].emoji}</p>
+            <p className="text-6xl"><Sticker e={TIERS[rollover.new_tier].emoji} size={72} /></p>
             <h2 className="mt-2 text-2xl font-extrabold text-[#4B4B4B]">
               {rollover.new_tier > rollover.old_tier
                 ? `¡Subiste a la liga ${TIERS[rollover.new_tier].name}!`

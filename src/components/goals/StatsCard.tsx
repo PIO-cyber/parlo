@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Sticker, StickerText } from '../ui/Sticker'
 import { useMemo } from 'react'
 import { COURSES, isCourseLoaded } from '../../data/course'
 import { learnedWordCount } from '../../lib/hints'
@@ -42,7 +43,7 @@ export function StatsCard() {
   return (
     <div className="mb-8">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-xl font-extrabold text-[#4B4B4B]">📊 Tu progreso</h2>
+        <h2 className="text-xl font-extrabold text-[#4B4B4B]"><StickerText text="📊 Tu progreso" size={26} /></h2>
         <span className="text-sm font-bold text-[#6B6B6B]">{weekXp} XP esta semana</span>
       </div>
 
@@ -84,7 +85,7 @@ export function StatsCard() {
                 className={`flex aspect-square items-center justify-center rounded-lg text-xs font-extrabold ${today ? 'ring-2 ring-[#1CB0F6]' : ''}`}
                 style={{ backgroundColor: xp >= progress.dailyGoal ? '#FF9600' : xp > 0 ? '#FFD9A8' : '#F0F0F0', color: xp > 0 ? 'white' : '#AFAFAF' }}
               >
-                {xp > 0 ? '🔥' : d.getDate()}
+                {xp > 0 ? <Sticker e="🔥" size={18} /> : d.getDate()}
               </div>
             )
           })}
@@ -95,7 +96,7 @@ export function StatsCard() {
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl border-2 border-[#E5E5E5] p-3">
             <p className="text-2xl font-extrabold text-[#4B4B4B]">
-              <span aria-hidden>{t.emoji}</span> {t.value}
+              <span aria-hidden><Sticker e={t.emoji} size={26} /></span> {t.value}
             </p>
             <p className="text-xs font-bold text-[#6B6B6B]">{t.label}</p>
           </div>
