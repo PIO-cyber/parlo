@@ -11,11 +11,11 @@ const spin = (opts: string[]) => {
   return opts.map((_, i) => opts[(i + k) % opts.length])
 }
 /** Pregunta: la primera opción es la correcta */
-const Q = (q: string, ok: string, ...bad: string[]): Exercise => mc(q, spin([ok, ...bad]), ok)
+export const Q = (q: string, ok: string, ...bad: string[]): Exercise => mc(q, spin([ok, ...bad]), ok)
 /** Pregunta con explicación */
-const QW = (q: string, why: string, ok: string, ...bad: string[]): Exercise => mc(q, spin([ok, ...bad]), ok, { why })
+export const QW = (q: string, why: string, ok: string, ...bad: string[]): Exercise => mc(q, spin([ok, ...bad]), ok, { why })
 /** Emparejar «término = significado; …» */
-const M = (pairs: string): Exercise =>
+export const M = (pairs: string): Exercise =>
   match(
     pairs.split(';').map((p): [string, string] => {
       const i = p.indexOf(' = ')
@@ -27,7 +27,7 @@ const M = (pairs: string): Exercise =>
 const game = (fen: string) => new Chess(`${fen} w - - 0 1`)
 const lan = (m: { from: string; to: string }) => m.from + m.to
 /** Mate en 1: valen todas las jugadas que dan mate */
-const MATE = (prompt: string, fen: string, why: string): Exercise => {
+export const MATE = (prompt: string, fen: string, why: string): Exercise => {
   const c = game(fen)
   const answers = c.moves({ verbose: true }).filter((m) => {
     c.move(m)
@@ -38,27 +38,27 @@ const MATE = (prompt: string, fen: string, why: string): Exercise => {
   return tab(prompt, fen, 'move', [...new Set(answers.map(lan))], why)
 }
 /** Capturar lo que hay en una casilla: valen todas las capturas legales */
-const TAKE = (prompt: string, fen: string, target: string, why: string): Exercise =>
+export const TAKE = (prompt: string, fen: string, target: string, why: string): Exercise =>
   tab(prompt, fen, 'move', game(fen).moves({ verbose: true }).filter((m) => m.to === target).map(lan), why)
 /** Mover una pieza a cualquier casilla legal */
-const ANY = (prompt: string, fen: string, from: string, why: string): Exercise =>
+export const ANY = (prompt: string, fen: string, from: string, why: string): Exercise =>
   tab(prompt, fen, 'move', game(fen).moves({ square: from as Square, verbose: true }).map(lan), why)
 /** Jugada concreta (se comprueba que es legal en las pruebas) */
-const MOVE = (prompt: string, fen: string, answers: string[], why: string): Exercise => tab(prompt, fen, 'move', answers, why)
+export const MOVE = (prompt: string, fen: string, answers: string[], why: string): Exercise => tab(prompt, fen, 'move', answers, why)
 /** Tocar una casilla */
-const SQ = (prompt: string, fen: string, answers: string[], why: string): Exercise => tab(prompt, fen, 'square', answers, why)
+export const SQ = (prompt: string, fen: string, answers: string[], why: string): Exercise => tab(prompt, fen, 'square', answers, why)
 
 interface ChessUnit {
   key: string
-  stage: 1 | 2
+  stage: 1 | 2 | 3
   level: LevelId
   title: string
   subtitle: string
   lessons: { title: string; emoji: string; exercises: Exercise[] }[]
 }
-const U = (key: string, stage: 1 | 2, level: LevelId, title: string, subtitle: string, lessons: ChessUnit['lessons']): ChessUnit => ({ key, stage, level, title, subtitle, lessons })
-const L = (title: string, emoji: string, ...exercises: Exercise[]) => ({ title, emoji, exercises })
-const build = (list: ChessUnit[]): Unit[] => list.map((u) => ({ ...unit('chess', u.level, u.title, u.subtitle, u.lessons, u.key), stage: u.stage }))
+export const U = (key: string, stage: 1 | 2 | 3, level: LevelId, title: string, subtitle: string, lessons: ChessUnit['lessons']): ChessUnit => ({ key, stage, level, title, subtitle, lessons })
+export const L = (title: string, emoji: string, ...exercises: Exercise[]) => ({ title, emoji, exercises })
+export const build = (list: ChessUnit[]): Unit[] => list.map((u) => ({ ...unit('chess', u.level, u.title, u.subtitle, u.lessons, u.key), stage: u.stage }))
 
 // ════════ ETAPA 1 · Fundamentos ════════
 export const chessStage1Beginner = build([

@@ -1,6 +1,10 @@
 // Lecciones del curso (se cargan solo al abrir el curso)
 import { chessBasics } from './basics'
 import { chessStage1Beginner, chessStage1Intermediate, chessStage2 } from './chessStages'
+import { chessMore1Beginner, chessMore1Intermediate, chessMore2 } from './chessMore1'
+import { chessStage3 } from './chessMore3'
+
+const byLevel = (list: Unit[], adv: boolean) => list.filter((u) => (u.level === 'advanced') === adv)
 import { EMPTY_FEN, mc, ord, START_FEN, tab, unit, voz } from '../builders'
 import type { Unit } from '../../types'
 
@@ -67,6 +71,7 @@ export const units: Unit[] = [
       },
     ]),
     ...chessStage1Beginner,
+    ...chessMore1Beginner,
     unit('chess', 'intermediate', 'Tácticas', 'Notación, clavadas, horquillas y aperturas', [
       {
         title: 'Notación',
@@ -130,6 +135,7 @@ export const units: Unit[] = [
       },
     ]),
     ...chessStage1Intermediate,
+    ...chessMore1Intermediate,
     unit('chess', 'advanced', 'Estrategia y finales', 'Estructuras, planes, finales y psicología', [
       {
         title: 'Estructura de peones',
@@ -180,5 +186,9 @@ export const units: Unit[] = [
         ],
       },
     ]),
-    ...chessStage2,
+    ...byLevel(chessStage2, false),
+    ...byLevel(chessMore2, false),
+    ...byLevel(chessStage2, true),
+    ...byLevel(chessMore2, true),
+    ...chessStage3,
   ]
