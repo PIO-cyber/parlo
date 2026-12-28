@@ -74,7 +74,7 @@ export function TopBar() {
       <div className="mx-auto flex max-w-xl items-center justify-between gap-1 px-3 py-2.5">
         <button
           onClick={() => toggle('course')}
-          className="flex items-center gap-1 rounded-xl px-2 py-1.5 hover:bg-[#F7F7F7]"
+          className="flex items-center gap-0.5 rounded-xl px-1 py-1.5 hover:bg-[#F7F7F7] sm:gap-1 sm:px-2"
           aria-label={`Curso: ${course.name}. Cambiar de curso`}
         >
           <CourseFlag course={course.id} size={30} decorative />
@@ -96,7 +96,7 @@ export function TopBar() {
         <div className="flex items-center">
           <button
             onClick={() => toggle('streak')}
-            className={`flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7] ${
+            className={`flex items-center gap-1 rounded-xl px-1 sm:px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7] ${
               progress.streak > 0 ? 'text-[#FF9600]' : 'text-[#6B6B6B]'
             }`}
             title="Racha"
@@ -117,24 +117,24 @@ export function TopBar() {
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#1CB0F6]" title="Gemas" role="img" aria-label={`Gemas: ${progress.gems}`}>
+        <div className="flex items-center gap-1 rounded-xl px-1 sm:px-2 py-1.5 font-extrabold text-[#1CB0F6]" title="Gemas" role="img" aria-label={`Gemas: ${progress.gems}`}>
           <Sticker e="💎" size={24} />
           <AnimatedNumber value={progress.gems} />
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#E5A500]" title="XP total" role="img" aria-label={`XP total: ${progress.xp}`}>
+        <div className="hidden items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#E5A500] sm:flex" title="XP total" role="img" aria-label={`XP total: ${progress.xp}`}>
           <Sticker e="⚡" size={24} />
           <AnimatedNumber value={progress.xp} />
         </div>
 
         <button
           onClick={() => toggle('hearts')}
-          className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7]"
+          className="flex items-center gap-1 rounded-xl px-1 sm:px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7]"
           style={{ color: fuerzaColor(progress.hearts) }}
           title="Fuerza"
           aria-label={`Fuerza: ${progress.hearts} de ${MAX_HEARTS}`}
         >
-          <FuerzaBattery value={progress.hearts} size={22} className={progress.hearts <= 20 ? 'animate-pulse' : ''} />
+          <FuerzaBattery value={progress.hearts} size={20} className={progress.hearts <= 20 ? 'animate-pulse' : ''} />
           <AnimatedNumber value={progress.hearts} />
         </button>
       </div>

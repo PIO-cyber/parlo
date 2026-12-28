@@ -10,6 +10,8 @@ body {
   background: #ffffff;
   color: #3c3c3c;
   -webkit-tap-highlight-color: transparent;
+  /* nada puede ensanchar la página en el celular */
+  overflow-x: clip;
 }
 
 button {

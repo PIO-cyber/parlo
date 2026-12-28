@@ -1,5 +1,5 @@
 import { BookOpen } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { allLessons, COURSES, LEVEL_LABEL } from '../../data/course'
 import { useProgress } from '../../store/useProgress'
 import type { Lesson, LevelId, Unit } from '../../types'
@@ -99,7 +99,22 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
             <div className="relative mt-14 flex flex-col items-center gap-10">
               {unit.lessons.map((lesson, i) => {
                 const state: NodeState = progress.completed[lesson.id] ? 'completed' : lesson.id === activeId ? 'active' : 'pending'
+                const off = ZIGZAG[(i + ui * 2) % ZIGZAG.length]
+                // Kiko y Zavi se asoman junto a la segunda lección, del lado contrario al camino
+                const mascots = i === 1 && (
+                  <div
+                    key={`${lesson.id}-mascots`}
+                    aria-hidden
+                    className="pointer-events-none -my-16 flex items-end"
+                    style={{ transform: `translateX(${off >= 0 ? -110 : 110}px)` }}
+                  >
+                    <Avatar size={92} slots={slotsForOutfit(progress.equippedOutfit)} />
+                    <Zavi size={48} outfit={progress.equippedOutfit} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-4" />
+                  </div>
+                )
                 return (
+                  <Fragment key={lesson.id}>
+                  {mascots}
                   <LessonNode
                     key={lesson.id}
                     state={state}
@@ -107,9 +122,10 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
                     shadow={unit.shadow}
                     emoji={lesson.emoji}
                     title={lesson.title}
-                    offset={ZIGZAG[(i + ui * 2) % ZIGZAG.length]}
+                    offset={off}
                     onClick={() => onStart(lesson, unit)}
                   />
+                  </Fragment>
                 )
               })}
               {onPlayUnit && !shown.some((s) => s.ui > ui && s.unit.level === unit.level) && SCENARIOS.some((s) => s.level === unit.level) && (
@@ -123,12 +139,6 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
                   onClick={() => onPlayUnit(unit.level)}
                 />
               )}
-              <div className={`pointer-events-none absolute top-1/3 hidden lg:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
-                <div className="flex items-end">
-                  <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
-                  <Zavi size={56} outfit={progress.equippedOutfit} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-5" />
-                </div>
-              </div>
             </div>
           </section>
         )

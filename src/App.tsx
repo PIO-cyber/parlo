@@ -187,7 +187,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-white">
       <TopBar />
-      <AchievementToast onOpen={() => setTab('goals')} />
+      {/* En una lección, partida o historia el aviso espera: así no tapa la pregunta */}
+      <AchievementToast paused={!!active || !!chessGame || !!storyId} onOpen={() => setTab('goals')} />
       <ConflictModal />
       <RolloverModal />
 

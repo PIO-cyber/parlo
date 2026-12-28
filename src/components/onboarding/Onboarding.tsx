@@ -12,6 +12,7 @@ import { AccountCard } from '../account/AccountCard'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
 import { ProgressBar } from '../ui/ProgressBar'
+import { Zavi } from '../zavi/Zavi'
 import { Avatar } from '../wardrobe/Avatar'
 
 const LEVEL_INFO: Record<LevelId, { emoji: string; text: string }> = {
@@ -50,7 +51,7 @@ export function Onboarding() {
   const [goal, setGoal] = useState<number | null>(null)
 
   const bubbles = [
-    '¡Hola! Soy Kiko 🦊. ¿Qué quieres aprender?',
+    '¡Hola! Soy Kiko 🦊 y él es mi amigo Zavi 🦜. ¿Qué quieres aprender?',
     course ? COURSES[course].levelQuestion : '¿Cuánto sabes ya?',
     '¿Cuánto tiempo quieres practicar cada día?',
   ]
@@ -85,7 +86,10 @@ export function Onboarding() {
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-xl px-4 py-6">
           <div className="mb-6 flex items-end gap-3">
-            <Avatar size={96} slots={{}} pose="wave" />
+            <div className="flex shrink-0 items-end">
+              <Avatar size={96} slots={{}} pose="wave" />
+              <Zavi size={46} pose={step === 0 ? 'happy' : 'idle'} className="-ml-4" />
+            </div>
             <AnimatePresence mode="wait">
               <motion.p
                 key={step}

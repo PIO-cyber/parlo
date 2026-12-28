@@ -5,9 +5,9 @@ import { sounds } from '../../lib/sounds'
 import { useProgress } from '../../store/useProgress'
 
 /** Aviso flotante cuando se desbloquea un logro (uno detrás de otro). */
-export function AchievementToast({ onOpen }: { onOpen: () => void }) {
+export function AchievementToast({ onOpen, paused = false }: { onOpen: () => void; paused?: boolean }) {
   const { newAchievements, dismissAchievement } = useProgress()
-  const a = newAchievements[0]
+  const a = paused ? undefined : newAchievements[0]
 
   useEffect(() => {
     if (!a) return

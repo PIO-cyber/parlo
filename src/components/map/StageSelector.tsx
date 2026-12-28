@@ -22,17 +22,26 @@ export function StageSelector({ stage, count, isOpen, onSelect }: { stage: Stage
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(s.id)}
-            className={`flex items-center rounded-2xl border-2 border-b-4 text-left transition-colors ${count === 3 ? 'gap-1 px-2 py-2' : 'gap-2 px-3 py-2'}`}
+            className={`relative flex rounded-2xl border-2 border-b-4 transition-colors ${
+              count === 3 ? 'flex-col items-center gap-0.5 px-1 py-2 text-center' : 'items-center gap-2 px-3 py-2 text-left'
+            }`}
             style={active ? { backgroundColor: s.color, borderColor: s.color, color: 'white' } : { borderColor: '#E5E5E5', color: '#4B4B4B' }}
           >
             <span className="text-2xl" aria-hidden>
-              <Sticker e={s.emoji} size={count === 3 ? 22 : 28} />
+              <Sticker e={s.emoji} size={count === 3 ? 24 : 28} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-extrabold uppercase opacity-80">{s.title}</span>
-              <span className={`block truncate font-extrabold ${count === 3 ? 'text-sm' : ''}`}>{s.name}</span>
+              <span className="block text-[11px] font-extrabold uppercase opacity-80">{s.title}</span>
+              <span className={`block font-extrabold ${count === 3 ? 'text-sm leading-tight' : 'truncate'}`}>{s.name}</span>
             </span>
-            {locked && <Lock size={18} strokeWidth={3} aria-label="Bloqueada" />}
+            {locked && (
+              <Lock
+                size={count === 3 ? 14 : 18}
+                strokeWidth={3}
+                aria-label="Bloqueada"
+                className={count === 3 ? 'absolute right-2 top-2' : ''}
+              />
+            )}
           </button>
         )
       })}
