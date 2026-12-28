@@ -164,7 +164,9 @@ function varied(ex: Exercise, id: string, prompt: string, k: number, lang: boole
       const truth = k % 2 === 1
       const wrong = ex.options.find((o) => o !== ex.answer)!
       const shown = truth ? ex.answer : wrong
-      const q = clean(ex.prompt.replace(/^🔁 Repaso: /, ''))
+      const base = clean(ex.prompt.replace(/^🔁 Repaso: /, ''))
+      // Si la pregunta se refería a una frase mostrada aparte («¿Qué significa?»), se pone la frase en la pregunta
+      const q = ex.display && !/«/.test(base) ? `${base.replace(/\?\s*$/, '')} «${clean(ex.display)}»?` : base
       return {
         kind: 'choice',
         id,
