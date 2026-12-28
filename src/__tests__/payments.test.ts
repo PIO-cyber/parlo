@@ -120,7 +120,7 @@ describe('webhook de Wompi', () => {
       `)
       await db.exec(paymentsSql)
       await db.query('insert into auth.users values ($1)', [USER])
-    })
+    }, 60_000) // arrancar Postgres de prueba puede tardar
     const sqlGrant: Grant = async (a) =>
       (await db.query<{ r: boolean }>('select grant_paid_plan($1,$2,$3,$4,$5) r', [a.id, a.userId, a.tier, a.amountCop, a.status])).rows[0].r
     const daysLeft = async () => {
