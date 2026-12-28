@@ -6,7 +6,9 @@ import { DEV_MODE } from '../../lib/devMode'
 import { pushSupported } from '../../lib/push'
 import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
 import { useAccount } from '../../store/useAccount'
-import { GOALS, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress, xpToday } from '../../store/useProgress'
+import { FUERZA_CORRECT, FUERZA_WRONG, GOALS, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress, xpToday } from '../../store/useProgress'
+import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
+import { Zavi } from '../zavi/Zavi'
 import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
@@ -61,10 +63,11 @@ export function TopBar() {
   const course = COURSES[progress.course]
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p))
 
-  const minutesToNext =
-    progress.hearts < MAX_HEARTS
-      ? Math.max(1, Math.ceil((progress.heartsUpdatedAt + HEART_REGEN_MS - Date.now()) / 60000))
-      : 0
+  // Minutos que faltan para tener la fuerza al máximo
+  const fullIn = Math.max(
+    1,
+    Math.ceil(((MAX_HEARTS - progress.hearts - 1) * HEART_REGEN_MS + Math.max(0, progress.heartsUpdatedAt + HEART_REGEN_MS - Date.now())) / 60000),
+  )
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[#E5E5E5] bg-white/95 backdrop-blur">
@@ -126,11 +129,12 @@ export function TopBar() {
 
         <button
           onClick={() => toggle('hearts')}
-          className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold text-[#FF4B4B] hover:bg-[#F7F7F7]"
-          title="Vidas"
-          aria-label={`Vidas: ${progress.hearts} de ${MAX_HEARTS}`}
+          className="flex items-center gap-1 rounded-xl px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7]"
+          style={{ color: fuerzaColor(progress.hearts) }}
+          title="Fuerza"
+          aria-label={`Fuerza: ${progress.hearts} de ${MAX_HEARTS}`}
         >
-          <Sticker e="❤️" size={26} anim={progress.hearts <= 1 ? 'pulse' : undefined} />
+          <FuerzaBattery value={progress.hearts} size={22} className={progress.hearts <= 20 ? 'animate-pulse' : ''} />
           <AnimatedNumber value={progress.hearts} />
         </button>
       </div>
@@ -261,15 +265,21 @@ export function TopBar() {
 
               {panel === 'hearts' && (
                 <div>
-                  <div className="mb-3 flex gap-1">
-                    {Array.from({ length: MAX_HEARTS }).map((_, i) => (
-                      <Sticker key={i} e="❤️" size={34} className={i < progress.hearts ? '' : 'opacity-25 grayscale'} />
-                    ))}
+                  <div className="mb-3 flex items-center gap-3">
+                    <FuerzaBattery value={progress.hearts} size={44} />
+                    <div>
+                      <p className="text-2xl font-extrabold" style={{ color: fuerzaColor(progress.hearts) }}>
+                        {progress.hearts}/{MAX_HEARTS}
+                      </p>
+                      <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">Fuerza</p>
+                    </div>
+                    <Zavi size={52} pose={progress.hearts > 50 ? 'happy' : progress.hearts > 20 ? 'idle' : 'sad'} className="ml-auto" />
                   </div>
                   <p className="mb-3 font-bold text-[#6B6B6B]">
+                    Cada ejercicio gasta fuerza: {FUERZA_CORRECT} si aciertas y {FUERZA_WRONG} si fallas.{' '}
                     {progress.hearts >= MAX_HEARTS
-                      ? '¡Tienes todas tus vidas!'
-                      : `Próxima vida en ${minutesToNext} min. Pierdes una vida por cada error.`}
+                      ? '¡Kiko y Zavi están a tope!'
+                      : `Se recarga sola: +1 cada ${HEART_REGEN_MS / 60000} min (llena en unos ${fullIn} min).`}
                   </p>
                   {progress.hearts < MAX_HEARTS && (
                     <Button3D
@@ -278,7 +288,7 @@ export function TopBar() {
                       disabled={progress.gems < REFILL_COST}
                       onClick={() => refillHearts(true)}
                     >
-                      Recargar por {REFILL_COST} 💎
+                      Recargar fuerza por {REFILL_COST} 💎
                     </Button3D>
                   )}
                 </div>

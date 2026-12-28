@@ -30,7 +30,9 @@ import { useDailyReminder } from './hooks/useDailyReminder'
 import { usePushReminder } from './hooks/usePushReminder'
 import { DEV_MODE } from './lib/devMode'
 import { shuffle } from './lib/matching'
-import { HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
+import { FUERZA_REVIEW, HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
+import { FuerzaBattery } from './components/ui/FuerzaBattery'
+import { Zavi } from './components/zavi/Zavi'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 
 // Pantallas que se descargan al abrirlas (así la app abre antes)
@@ -313,17 +315,23 @@ export default function App() {
       </nav>
 
 
-      {/* Sin vidas: se avisa antes de entrar en la lección */}
+      {/* Sin fuerza: se avisa antes de entrar en la lección */}
       <Modal open={noHearts} onClose={() => setNoHearts(false)}>
         <div className="text-center">
-          <p className="text-6xl">💔</p>
-          <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">No te quedan vidas</h2>
+          <div className="flex items-end justify-center">
+            <Avatar size={110} slots={{}} pose="sad" />
+            <Zavi size={60} pose="sad" className="-ml-4" />
+          </div>
+          <h2 className="mt-3 flex items-center justify-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
+            <FuerzaBattery value={0} size={26} /> Sin fuerza
+          </h2>
           <p className="mt-2 font-bold text-[#6B6B6B]">
-            Recuperas una cada {HEART_REGEN_MS / 60000} minutos. O gana una gratis repasando tus errores: en el repaso no pierdes vidas.
+            Kiko y Zavi necesitan descansar. La fuerza se recarga sola: +1 cada {HEART_REGEN_MS / 60000} minutos. O gana {FUERZA_REVIEW} gratis
+            repasando tus errores: el repaso no gasta fuerza.
           </p>
           <div className="mt-6 grid gap-3">
             <Button3D variant="gold" onClick={startReview}>
-              Repasar errores: +1 <Sticker e="❤️" size={18} /> gratis
+              Repasar errores: +{FUERZA_REVIEW} ⚡ gratis
             </Button3D>
             <Button3D
               variant="blue"
@@ -333,7 +341,7 @@ export default function App() {
                 setNoHearts(false)
               }}
             >
-              Recargar por {REFILL_COST} <Sticker e="💎" size={18} /> (tienes {progress.gems})
+              Recargar fuerza por {REFILL_COST} <Sticker e="💎" size={18} /> (tienes {progress.gems})
             </Button3D>
             <Button3D variant="secondary" onClick={() => setNoHearts(false)}>
               Ahora no

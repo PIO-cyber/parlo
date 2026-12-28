@@ -25,8 +25,8 @@ export function DevTools({ onJumpAdvanced }: { onJumpAdvanced: () => void }) {
       },
     },
     { label: '👑 Saltar a Avanzado', action: () => (api.jumpToLevel('advanced'), onJumpAdvanced(), 'Niveles anteriores completados') },
-    { label: '❤️ Recargar vidas', action: () => (api.refillHearts(false), 'Vidas al máximo') },
-    { label: '💔 Quitar vidas', action: () => { for (let i = 0; i < 5; i++) api.loseHeart(); return 'Te quedaste sin vidas' } },
+    { label: '🔋 Recargar fuerza', action: () => (api.refillHearts(false), 'Fuerza al máximo') },
+    { label: '🪫 Quitar fuerza', action: () => { api.loseHeart(100); return 'Te quedaste sin fuerza' } },
     { label: '💎 +500 gemas', action: () => (api.addGems(500), '+500 gemas') },
     {
       label: '♻️ Reiniciar todo',

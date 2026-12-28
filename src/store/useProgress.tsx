@@ -7,8 +7,15 @@ import type { CourseId, DailyStats, GameResult, GameReward, LessonReward, LevelI
 /** XP por repetir una lección ya completada */
 export const PRACTICE_XP = 5
 const STORAGE_KEY = 'parlo-progress-v1'
-export const MAX_HEARTS = 5
-export const HEART_REGEN_MS = 10 * 60 * 1000
+/** Fuerza (la batería de energía): 0 a 100. Se guarda en `hearts` para no romper el progreso guardado. */
+export const MAX_HEARTS = 100
+/** Se recupera 1 punto de fuerza cada 3 minutos (de 0 a 100 en 5 horas) */
+export const HEART_REGEN_MS = 3 * 60 * 1000
+/** Fuerza que gasta cada ejercicio: poco si aciertas, mucho si fallas */
+export const FUERZA_CORRECT = 2
+export const FUERZA_WRONG = 20
+/** Fuerza que da terminar un repaso de errores */
+export const FUERZA_REVIEW = 20
 export const REPAIR_TARGET = 3
 export const REFILL_COST = 50
 /** Metas diarias: minutos aproximados → XP */
@@ -60,6 +67,7 @@ export const initialProgress = (): Progress => ({
   xp: 0,
   gems: 100,
   hearts: MAX_HEARTS,
+  fuerzaV: 1,
   heartsUpdatedAt: Date.now(),
   streak: 0,
   lastActiveDay: null,
@@ -219,7 +227,12 @@ function sanitize(raw: unknown): Partial<Progress> {
     out.completed = completed
   }
   if (typeof out.freezes === 'number') out.freezes = Math.max(0, Math.min(MAX_FREEZES, Math.floor(out.freezes)))
-  if (typeof out.hearts === 'number') out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(out.hearts)))
+  if (typeof out.hearts === 'number') {
+    // Antes eran 5 vidas: cada vida pasa a valer 20 de fuerza
+    const h = out.fuerzaV !== 1 ? out.hearts * 20 : out.hearts
+    out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(h)))
+  }
+  out.fuerzaV = 1
   return out as Partial<Progress>
 }
 
@@ -257,7 +270,8 @@ function completeLevelsBefore(p: Progress, level: LevelId): Progress {
 interface ProgressApi {
   progress: Progress
   setCourse: (c: CourseId) => void
-  loseHeart: () => void
+  /** Gasta fuerza (por defecto lo que cuesta un error) */
+  loseHeart: (amount?: number) => void
   refillHearts: (paid: boolean) => boolean
   completeLesson: (lessonId: string, perfect: boolean) => LessonReward
   failLesson: () => void
@@ -268,7 +282,7 @@ interface ProgressApi {
   setReminder: (time: string | null) => void
   markReminderSent: () => void
   recordMistake: (exerciseId: string) => void
-  /** Termina un repaso: +1 vida, XP y quita de la lista los ejercicios ya repasados */
+  /** Termina un repaso: +20 de fuerza, XP y quita de la lista los ejercicios ya repasados */
   completeReview: (exerciseIds: string[]) => void
   /** Videollamada terminada (cuenta para desafíos y logros) */
   recordCall: () => void
@@ -401,10 +415,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     () => ({
       progress,
       setCourse: (course) => update((p) => ({ ...p, course })),
-      loseHeart: () =>
+      loseHeart: (amount = FUERZA_WRONG) =>
         update((p) => ({
           ...p,
-          hearts: Math.max(0, p.hearts - 1),
+          hearts: Math.max(0, p.hearts - amount),
           heartsUpdatedAt: p.hearts >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
         })),
       refillHearts: (paid) => {
@@ -484,8 +498,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       completeReview: (ids) =>
         update((p) => ({
           ...bump(gainXp(touchStreak(p).next, REVIEW_XP), 'reviews'),
-          hearts: Math.min(MAX_HEARTS, p.hearts + 1),
-          heartsUpdatedAt: p.hearts + 1 >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
+          hearts: Math.min(MAX_HEARTS, p.hearts + FUERZA_REVIEW),
+          heartsUpdatedAt: p.hearts + FUERZA_REVIEW >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
           mistakes: p.mistakes.filter((m) => !ids.includes(m)),
         })),
       recordCall: () => update((p) => bump(touchStreak(p).next, 'calls')),

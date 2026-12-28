@@ -30,7 +30,7 @@ export function KikoCard({ onPlay, onResume }: Props) {
           <p className="text-xs font-extrabold uppercase tracking-widest opacity-90">Partidas</p>
           <h3 className="text-xl font-extrabold">Juega contra Kiko</h3>
           <p className="text-sm font-bold opacity-95">
-            {saved ? 'Tienes una partida a medias.' : 'Cada partida tiene su propio nivel. Sin vidas en juego.'}
+            {saved ? 'Tienes una partida a medias.' : 'Cada partida tiene su propio nivel. No gasta fuerza.'}
           </p>
         </div>
         <Button3D variant="gold" size="sm" onClick={() => (saved ? onResume(saved) : setOpen(true))} className="flex items-center gap-1">

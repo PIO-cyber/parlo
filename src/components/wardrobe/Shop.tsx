@@ -63,12 +63,12 @@ export function Shop() {
       buy: () => buyBoost() && done('⚡ ¡Doble XP activado por 15 minutos!'),
     },
     {
-      emoji: '❤️',
-      name: 'Recargar vidas',
-      info: `Vuelves a tener ${MAX_HEARTS} vidas al momento.`,
+      emoji: '🔋',
+      name: 'Recargar fuerza',
+      info: `La batería vuelve a ${MAX_HEARTS} de fuerza al momento.`,
       cost: REFILL_COST,
-      off: progress.hearts >= MAX_HEARTS ? 'Vidas llenas' : null,
-      buy: () => refillHearts(true) && done('❤️ ¡Vidas llenas!'),
+      off: progress.hearts >= MAX_HEARTS ? 'Fuerza llena' : null,
+      buy: () => refillHearts(true) && done('🔋 ¡Fuerza al 100!'),
     },
     {
       emoji: piece?.emoji ?? '👕',

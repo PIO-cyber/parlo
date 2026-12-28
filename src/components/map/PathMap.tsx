@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { allLessons, COURSES, LEVEL_LABEL } from '../../data/course'
 import { useProgress } from '../../store/useProgress'
 import type { Lesson, LevelId, Unit } from '../../types'
+import { Zavi } from '../zavi/Zavi'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import { SCENARIOS } from '../../data/chessGames'
 import { LessonNode, type NodeState } from './LessonNode'
@@ -123,7 +124,10 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
                 />
               )}
               <div className={`pointer-events-none absolute top-1/3 hidden lg:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
-                <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
+                <div className="flex items-end">
+                  <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
+                  <Zavi size={56} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-5" />
+                </div>
               </div>
             </div>
           </section>

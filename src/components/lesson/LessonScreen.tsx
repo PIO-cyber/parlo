@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BookOpen, Heart, X } from 'lucide-react'
+import { BookOpen, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { COURSES } from '../../data/course'
 import { wordsWithHints } from '../../data/glossary'
 import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
 import { checkWritten, matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
-import { HEART_REGEN_MS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
+import { FUERZA_CORRECT, FUERZA_REVIEW, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
+import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
+import { Zavi, ZaviSays, zaviCheer, zaviComfort } from '../zavi/Zavi'
 import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
@@ -76,9 +78,9 @@ interface Props {
   lesson: Lesson
   unit: Unit
   onExit: () => void
-  /** Repaso de errores: no se pierden vidas y al terminar se gana 1 */
+  /** Repaso de errores: no se gasta fuerza y al terminar se ganan 20 */
   review?: boolean
-  /** Abre un repaso (salida gratis cuando no quedan vidas) */
+  /** Abre un repaso (salida gratis cuando no queda fuerza) */
   onStartReview?: () => void
 }
 
@@ -123,6 +125,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
     setAttempts((a) => a + 1)
     if (ok) {
       sounds.correct()
+      if (!review) loseHeart(FUERZA_CORRECT)
       setDone((d) => d + 1)
       setStatus('correct')
     } else {
@@ -135,7 +138,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
     }
   }, [ex, pending, status, loseHeart, review, recordMistake])
 
-  // Emparejar: cada pareja equivocada cuesta una vida; al terminar se comprueba solo
+  // Emparejar: cada pareja equivocada cuesta fuerza; al terminar se comprueba solo
   const matchMistake = useCallback(() => {
     sounds.wrong()
     setMistakes((m) => m + 1)
@@ -143,7 +146,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
     if (ex.id) recordMistake(ex.id)
     if (review) return
     loseHeart()
-    if (progress.hearts - 1 <= 0) setOutOfHearts(true)
+    if (progress.hearts - 20 <= 0) setOutOfHearts(true)
   }, [ex, review, loseHeart, recordMistake, progress.hearts])
 
   useEffect(() => {
@@ -169,12 +172,12 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   }, [pos, queue.length, completeLesson, completeReview, lesson, mistakes, review])
 
   const advance = useCallback(() => {
-    if (!review && status === 'wrong' && progress.hearts <= 0) {
+    if (!review && progress.hearts <= 0 && pos + 1 < queue.length) {
       setOutOfHearts(true)
       return
     }
     goNext()
-  }, [status, progress.hearts, goNext, review])
+  }, [progress.hearts, goNext, review, pos, queue.length])
 
   const skip = () => {
     setDone((d) => d + 1)
@@ -205,8 +208,8 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         <h1 className="mt-4 text-3xl font-extrabold text-[#FF9600]">¡Repaso completado!</h1>
         <p className="mt-2 font-bold text-[#6B6B6B]">Repasar tus errores es la mejor forma de no repetirlos.</p>
         <div className="mt-6 flex gap-3">
-          <span className="flex items-center gap-1 rounded-2xl bg-[#FFDFE0] px-4 py-2 text-lg font-extrabold text-[#EA2B2B]">
-            +1 <Heart size={20} fill="currentColor" />
+          <span className="flex items-center gap-1 rounded-2xl bg-[#E5F8D4] px-4 py-2 text-lg font-extrabold text-[#3C9A00]">
+            +{FUERZA_REVIEW} <FuerzaBattery value={MAX_HEARTS} size={20} />
           </span>
           <span className="rounded-2xl bg-[#FFF5D6] px-4 py-2 text-lg font-extrabold text-[#CC9A00]">+{REVIEW_XP} XP</span>
         </div>
@@ -250,11 +253,11 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           </button>
         )}
         {review ? (
-          <span className="whitespace-nowrap rounded-xl bg-[#FFF3E0] px-2 py-1 text-xs font-extrabold uppercase text-[#CC7700]">Repaso · sin perder vidas</span>
+          <span className="whitespace-nowrap rounded-xl bg-[#FFF3E0] px-2 py-1 text-xs font-extrabold uppercase text-[#CC7700]">Repaso · sin gastar fuerza</span>
         ) : (
-          <div className="flex items-center gap-1 font-extrabold text-[#FF4B4B]" aria-label={`Vidas: ${progress.hearts}`}>
-            <motion.span key={progress.hearts} initial={{ scale: 1.6 }} animate={{ scale: 1 }}>
-              <Heart size={26} fill="#FF4B4B" />
+          <div className="flex items-center gap-1 font-extrabold" style={{ color: fuerzaColor(progress.hearts) }} aria-label={`Fuerza: ${progress.hearts} de ${MAX_HEARTS}`}>
+            <motion.span key={progress.hearts} initial={{ scale: 1.3 }} animate={{ scale: 1 }}>
+              <FuerzaBattery value={progress.hearts} size={24} />
             </motion.span>
             {progress.hearts}
           </div>
@@ -341,6 +344,17 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
 
       {/* Pie: comprobar o feedback */}
       <div className="relative">
+        <AnimatePresence>
+          {status !== 'idle' && (
+            <div key={`zavi-${pos}`} className="pointer-events-none absolute -top-[76px] right-3 z-10">
+              <ZaviSays
+                size={56}
+                pose={status === 'correct' ? 'happy' : 'sad'}
+                text={status === 'correct' ? zaviCheer(attempts) : zaviComfort(attempts)}
+              />
+            </div>
+          )}
+        </AnimatePresence>
         {status === 'idle' ? (
           <div className="border-t-2 border-[#E5E5E5]">
             <div className="mx-auto flex max-w-2xl justify-end px-4 py-5">
@@ -362,14 +376,19 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         )}
       </div>
 
-      {/* Sin vidas */}
+      {/* Sin fuerza */}
       <Modal open={outOfHearts}>
         <div className="text-center">
-          <Avatar size={120} slots={slotsForOutfit(progress.equippedOutfit)} pose="sad" className="mx-auto" />
-          <h2 className="mt-3 text-2xl font-extrabold text-[#4B4B4B]">💔 Te quedaste sin vidas</h2>
+          <div className="flex items-end justify-center">
+            <Avatar size={120} slots={slotsForOutfit(progress.equippedOutfit)} pose="sad" />
+            <Zavi size={64} pose="sad" className="-ml-4" />
+          </div>
+          <h2 className="mt-3 flex items-center justify-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
+            <FuerzaBattery value={0} size={26} /> Kiko y Zavi se quedaron sin fuerza
+          </h2>
           <p className="mt-2 font-bold text-[#6B6B6B]">
-            Recuperas una vida cada {HEART_REGEN_MS / 60000} minutos. También puedes ganar una gratis repasando tus errores, o recargarlas
-            con gemas.
+            La fuerza se recarga sola: 1 punto cada {HEART_REGEN_MS / 60000} minutos. También ganas {FUERZA_REVIEW} gratis repasando tus
+            errores, o puedes recargarla con gemas.
           </p>
           <div className="mt-6 grid gap-3">
             {onStartReview && (
@@ -380,7 +399,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
                   onStartReview()
                 }}
               >
-                Repasar errores: +1 ❤️ gratis
+                Repasar errores: +{FUERZA_REVIEW} ⚡ gratis
               </Button3D>
             )}
             <Button3D
@@ -389,10 +408,10 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               onClick={() => {
                 refillHearts(true)
                 setOutOfHearts(false)
-                if (status === 'wrong') goNext()
+                if (status !== 'idle') goNext()
               }}
             >
-              Recargar por {REFILL_COST} 💎 (tienes {progress.gems})
+              Recargar fuerza por {REFILL_COST} 💎 (tienes {progress.gems})
             </Button3D>
             <Button3D variant="secondary" onClick={quit}>
               Salir de la lección

@@ -10,7 +10,7 @@ import { useProgress } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
 
-/** Una historia corta: las líneas salen una a una y entre medias hay preguntas. Sin vidas. */
+/** Una historia corta: las líneas salen una a una y entre medias hay preguntas. Sin gastar fuerza. */
 export function StoryScreen({ story, lang, onExit }: { story: Story; lang: string; onExit: () => void }) {
   const { finishStory } = useProgress()
   const { speak } = useSpeak()

@@ -10,7 +10,7 @@ type Match = Extract<Exercise, { kind: 'match' }>
 interface Props {
   exercise: Match
   lang: string
-  /** Pareja equivocada (cuesta una vida) */
+  /** Pareja equivocada (cuesta fuerza) */
   onMistake: () => void
   /** Todas las parejas encontradas */
   onDone: () => void

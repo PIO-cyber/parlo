@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanEs } from '../lib/chessAi'
 import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
-import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, lessonRewardOf, touchStreak } from '../store/useProgress'
+import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, lessonRewardOf, progressFromData, touchStreak } from '../store/useProgress'
 import type { Progress } from '../types'
 
 const base = (over: Partial<Progress> = {}): Progress => ({ ...initialProgress(), onboarded: true, ...over })
@@ -163,5 +163,14 @@ describe('piezas de traje', () => {
     const { OUTFITS } = await import('../data/outfits')
     expect(OUTFITS).toHaveLength(8)
     for (const o of OUTFITS) expect(o.pieces).toHaveLength(4)
+  })
+})
+
+describe('fuerza', () => {
+  it('convierte las 5 vidas antiguas en fuerza de 0 a 100', () => {
+    expect(progressFromData({ xp: 0, completed: {}, course: 'de', hearts: 3, heartsUpdatedAt: Date.now() })?.hearts).toBe(60)
+  })
+  it('no vuelve a multiplicar la fuerza ya convertida', () => {
+    expect(progressFromData({ xp: 0, completed: {}, course: 'de', hearts: 50, fuerzaV: 1, heartsUpdatedAt: Date.now() })?.hearts).toBe(50)
   })
 })

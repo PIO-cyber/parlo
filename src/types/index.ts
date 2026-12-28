@@ -131,7 +131,10 @@ export interface Progress {
   course: CourseId
   xp: number
   gems: number
+  /** Fuerza: batería de 0 a 100 */
   hearts: number
+  /** 1 = `hearts` ya está en fuerza (0-100); sin él eran 5 vidas */
+  fuerzaV?: number
   heartsUpdatedAt: number
   streak: number
   lastActiveDay: string | null

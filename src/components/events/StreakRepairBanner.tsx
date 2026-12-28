@@ -26,7 +26,7 @@ export function StreakRepairBanner() {
         Recupera tu racha de <span className="font-black">
           {progress.lostStreak} {progress.lostStreak === 1 ? 'día' : 'días'}
         </span> completando {REPAIR_TARGET}{' '}
-        lecciones seguidas sin quedarte sin vidas.
+        lecciones seguidas sin quedarte sin fuerza.
       </p>
       <div className="mt-4 flex items-center gap-3">
         {Array.from({ length: REPAIR_TARGET }).map((_, i) => (

@@ -416,7 +416,7 @@ export function GameScreen({ scenarioId, startFen: fenProp, resume, onExit, onRe
           )}
           {!review && !result && (
             <p className="mt-4 text-center text-xs font-bold text-[#6B6B6B]">
-              Las partidas no quitan vidas. Si sales, la partida queda guardada.
+              Las partidas no gastan fuerza. Si sales, la partida queda guardada.
             </p>
           )}
           {result && !review && !showResult && (
