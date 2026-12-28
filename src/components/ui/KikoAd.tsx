@@ -1,0 +1,151 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useSpeak } from '../../hooks/useSpeak'
+import { sounds } from '../../lib/sounds'
+import { AD_FUERZA, adsLeft, PLAN_DAYS, PLANS, useProgress } from '../../store/useProgress'
+import { Avatar } from '../wardrobe/Avatar'
+import { Button3D } from './Button3D'
+
+/** Lo que dice Kiko en el anuncio (una línea en pantalla a la vez) */
+const LINES = [
+  '¡Hola! Soy Kiko. ¿Te quedaste sin fuerza?',
+  'Con el plan Diamante, ningún ejercicio gasta fuerza.',
+  'Aprende sin parar, todo lo que quieras.',
+  '¡Y además te llevas todos los trajes completos!',
+  'Gracias por ver este anuncio. ¡Aquí tienes tu fuerza!',
+]
+/** Duración mínima del anuncio, aunque la voz termine antes */
+const MIN_MS = 15000
+
+/** Anuncio de Kiko a pantalla completa: verlo entero da fuerza gratis (unas pocas veces al día). */
+/** onClose(rewarded): rewarded = se cobró la fuerza (o ya se había cobrado en este anuncio) */
+export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: boolean) => void }) {
+  const { progress, watchAd, buyPlan } = useProgress()
+  const { speak, cancel, speaking } = useSpeak()
+  const [line, setLine] = useState(0)
+  const [elapsed, setElapsed] = useState(0)
+  const [voiceDone, setVoiceDone] = useState(false)
+  const [claimed, setClaimed] = useState(false)
+  const run = useRef(0)
+  const got = useRef(false)
+
+  useEffect(() => {
+    if (!open) return
+    const id = ++run.current
+    setLine(0)
+    setElapsed(0)
+    setVoiceDone(false)
+    setClaimed(false)
+    got.current = false
+    const start = Date.now()
+    const tick = window.setInterval(() => setElapsed(Math.min(MIN_MS, Date.now() - start)), 100)
+    ;(async () => {
+      for (let i = 0; i < LINES.length; i++) {
+        if (id !== run.current) return
+        setLine(i)
+        await speak(LINES[i], 'es-CO', 1, { male: true })
+        await new Promise((r) => setTimeout(r, 250))
+      }
+      if (id === run.current) setVoiceDone(true)
+    })()
+    return () => {
+      run.current++
+      window.clearInterval(tick)
+      cancel()
+    }
+  }, [open, speak, cancel])
+
+  const done = voiceDone && elapsed >= MIN_MS
+  const secondsLeft = Math.ceil((MIN_MS - elapsed) / 1000)
+  const diamond = PLANS.diamante
+  const canBuy = progress.gems >= diamond.cost
+
+  /** Cobra la fuerza una sola vez por anuncio; devuelve si se cobró */
+  const claim = () => {
+    if (!claimed) {
+      setClaimed(true)
+      got.current = watchAd()
+      if (got.current) sounds.correct()
+    }
+    return got.current
+  }
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-gradient-to-b from-[#1CB0F6] to-[#1679A8] p-6 text-center text-white"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <div className="absolute left-4 right-4 top-4 flex items-center gap-3">
+            <span className="rounded-lg bg-white/20 px-2 py-1 text-xs font-extrabold uppercase">Anuncio</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+              <div className="h-full rounded-full bg-white transition-[width] duration-100" style={{ width: `${(elapsed / MIN_MS) * 100}%` }} />
+            </div>
+            <button
+              onClick={() => {
+                onClose(done ? claim() : false)
+              }}
+              className="text-white/80 hover:text-white"
+              aria-label={done ? 'Cerrar' : 'Cerrar sin ganar la fuerza'}
+              title={done ? 'Cerrar' : 'Si cierras ahora no ganas la fuerza'}
+            >
+              <X size={26} strokeWidth={3} />
+            </button>
+          </div>
+
+          <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="text-6xl" aria-hidden>
+            💎
+          </motion.div>
+          <Avatar size={190} slots={{}} speaking={speaking} pose={done ? 'cheer' : line === 0 ? 'wave' : 'idle'} />
+
+          <div className="mt-4 min-h-[5.5rem] max-w-sm">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={line}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="rounded-2xl bg-white px-4 py-3 text-xl font-extrabold text-[#1679A8] shadow-lg"
+              >
+                {LINES[line]}
+              </motion.p>
+            </AnimatePresence>
+          </div>
+
+          {!done ? (
+            <p className="mt-6 text-sm font-extrabold text-white/90">
+              Mira el anuncio entero para ganar +{AD_FUERZA} ⚡{secondsLeft > 0 ? ` · ${secondsLeft} s` : ''}
+            </p>
+          ) : (
+            <div className="mt-6 grid w-full max-w-sm gap-3">
+              <Button3D
+                variant="gold"
+                onClick={() => {
+                  onClose(claim())
+                }}
+              >
+                {claimed ? 'Seguir' : `Cobrar +${AD_FUERZA} ⚡ gratis`}
+              </Button3D>
+              <Button3D
+                variant="blue"
+                disabled={!canBuy}
+                onClick={() => {
+                  const r = claim()
+                  if (buyPlan('diamante')) onClose(true)
+                  else if (r) onClose(true)
+                }}
+              >
+                {canBuy ? `Activar Diamante ${PLAN_DAYS} días por ${diamond.cost} 💎` : `Diamante: ${diamond.cost} 💎 (tienes ${progress.gems})`}
+              </Button3D>
+              <p className="text-xs font-bold text-white/80">Te quedan {Math.max(0, adsLeft(progress) - (claimed ? 0 : 1))} anuncios con premio hoy.</p>
+            </div>
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

@@ -2,10 +2,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
 
-function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
+/** Nombres de voces masculinas habituales (Windows/Edge, macOS, Android) */
+const MALE = /\b(male|hombre|jorge|pablo|raul|raúl|alvaro|álvaro|gonzalo|diego|enrique|carlos|juan|jose|josé|tomas|tomás|andres|andrés|emilio|gerardo|lorenzo|alonso|mateo|jaime|eduardo|liam|federico|sergio|cristian)\b/i
+
+function pickVoice(lang: string, male = false): SpeechSynthesisVoice | undefined {
   if (!synth) return undefined
   const voices = synth.getVoices()
   const prefix = lang.slice(0, 2).toLowerCase()
+  if (male) {
+    const men = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix) && MALE.test(v.name))
+    const man =
+      men.find((v) => v.lang.toLowerCase() === lang.toLowerCase() && /natural|online/i.test(v.name)) ??
+      men.find((v) => /natural|online/i.test(v.name)) ??
+      men.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
+      men[0]
+    if (man) return man
+  }
   return (
     voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase() && /natural|online|google/i.test(v.name)) ??
     voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
@@ -32,7 +44,7 @@ export function useSpeak() {
   }, [])
 
   const speak = useCallback(
-    (text: string, lang: string, rate = 0.95) =>
+    (text: string, lang: string, rate = 0.95, opts: { male?: boolean } = {}) =>
       new Promise<void>((resolve) => {
         window.clearTimeout(timer.current)
         const id = ++callId.current
@@ -51,8 +63,10 @@ export function useSpeak() {
         const u = new SpeechSynthesisUtterance(text)
         u.lang = lang
         u.rate = rate
-        const voice = pickVoice(lang)
+        const voice = pickVoice(lang, opts.male)
         if (voice) u.voice = voice
+        // Sin voz de hombre en el aparato: se baja el tono para que suene más grave
+        if (opts.male && (!voice || !MALE.test(voice.name))) u.pitch = 0.7
         u.onend = finish
         u.onerror = finish
         synth.speak(u)

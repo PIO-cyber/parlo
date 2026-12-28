@@ -285,3 +285,17 @@ describe('rompecabezas de trajes', () => {
     expect(p.pieces).toContain(tile.id)
   })
 })
+
+describe('anuncios de Kiko', () => {
+  it('quedan AD_DAILY al día y se reinician al cambiar de día', async () => {
+    const { adsLeft, AD_DAILY, dayKey } = await import('../store/useProgress')
+    const p = initialProgress()
+    expect(adsLeft(p)).toBe(AD_DAILY)
+    expect(adsLeft({ ...p, adsWatched: { day: dayKey(), n: AD_DAILY } })).toBe(0)
+    expect(adsLeft({ ...p, adsWatched: { day: '2000-01-01', n: AD_DAILY } })).toBe(AD_DAILY)
+  })
+  it('con fuerza ilimitada no hace falta ver anuncios', async () => {
+    const { adsLeft } = await import('../store/useProgress')
+    expect(adsLeft({ ...initialProgress(), planTier: 'diamante', planUntil: Date.now() + 1e9 })).toBe(0)
+  })
+})

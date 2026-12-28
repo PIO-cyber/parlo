@@ -6,10 +6,12 @@ import { wordsWithHints } from '../../data/glossary'
 import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
 import { checkWritten, matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
-import { COMBO_EVERY, comboGain, FUERZA_REVIEW, HEART_REGEN_MS, maxFuerza, planOf, REFILL_COST, REVIEW_XP, useProgress, priceOf } from '../../store/useProgress'
+import { AD_FUERZA, adsLeft, COMBO_EVERY, comboGain, FUERZA_REVIEW, HEART_REGEN_MS, maxFuerza, planOf, REFILL_COST, REVIEW_XP, useProgress, priceOf } from '../../store/useProgress'
 import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
 import { Zavi, ZaviSays, zaviCheer, zaviComfort } from '../zavi/Zavi'
 import { PlansCard } from '../ui/PlansCard'
+import { KikoAd } from '../ui/KikoAd'
+import { adsEnabled } from '../../lib/ads'
 import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
@@ -106,6 +108,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const [reward, setReward] = useState<LessonReward | null>(null)
   const [reviewDone, setReviewDone] = useState(false)
   const [outOfHearts, setOutOfHearts] = useState(!review && progress.hearts <= 0)
+  const [ad, setAd] = useState(false)
   const [confirmExit, setConfirmExit] = useState(false)
   // Aciertos seguidos: cada 5 se recarga un poco de fuerza, con animación
   const [combo, setCombo] = useState(0)
@@ -472,6 +475,11 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
                 Repasar errores: +{FUERZA_REVIEW} ⚡ gratis
               </Button3D>
             )}
+            {adsEnabled && adsLeft(progress) > 0 && (
+              <Button3D variant="gold" onClick={() => setAd(true)}>
+                ▶ Ver anuncio de Kiko: +{AD_FUERZA} ⚡ gratis
+              </Button3D>
+            )}
             <Button3D
               variant="blue"
               disabled={progress.gems < priceOf(progress, REFILL_COST)}
@@ -489,6 +497,16 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           </div>
         </div>
       </Modal>
+
+      <KikoAd
+        open={ad}
+        onClose={(rewarded) => {
+          setAd(false)
+          if (!rewarded) return
+          setOutOfHearts(false)
+          if (status !== 'idle') goNext()
+        }}
+      />
 
       {/* Pistas de todas las palabras de la lección */}
       <Modal open={showWords} onClose={() => setShowWords(false)}>

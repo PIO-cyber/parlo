@@ -13,6 +13,9 @@ export const MAX_HEARTS = 20
 export const HEART_REGEN_MS = 15 * 60 * 1000
 /** Fuerza que da terminar un repaso de errores */
 export const FUERZA_REVIEW = 5
+/** Fuerza que da ver un anuncio de Kiko, y cuántos se pueden ver al día */
+export const AD_FUERZA = 5
+export const AD_DAILY = 3
 /** Cada 5 aciertos seguidos en una lección se recarga entre 1 y 4 de fuerza */
 export const COMBO_EVERY = 5
 export const comboGain = () => 1 + Math.floor(Math.random() * 4)
@@ -133,6 +136,10 @@ export const priceOf = (p: Progress, base: number) => {
   return tier ? Math.round(base * (1 - PLAN_DISCOUNT[tier])) : base
 }
 export const maxFuerza = (p: Progress) => planOf(p)?.max ?? MAX_HEARTS
+
+/** Anuncios de Kiko que quedan hoy (0 con fuerza ilimitada: no le hacen falta) */
+export const adsLeft = (p: Progress) =>
+  planOf(p)?.unlimited ? 0 : Math.max(0, AD_DAILY - (p.adsWatched?.day === dayKey() ? p.adsWatched.n : 0))
 const regenMsOf = (p: Progress) => planOf(p)?.regenMs ?? HEART_REGEN_MS
 /** Fuerza que gasta un ejercicio: 1 por ejercicio; con Diamante nada */
 export const fuerzaCost = (p: Progress, correct: boolean) => {
@@ -412,6 +419,8 @@ interface ProgressApi {
   spendFuerza: (correct: boolean) => number
   /** Suma fuerza (combo de aciertos), sin pasar del máximo */
   gainFuerza: (amount: number) => void
+  /** Anuncio de Kiko visto entero: +AD_FUERZA de fuerza; false si ya no quedan hoy */
+  watchAd: () => boolean
   /** Plan pagado según el servidor (null = ninguno). Solo lo llama la app tras leer subscriptions. */
   setServerPlan: (plan: ServerPlan | null) => void
   /** Compra un plan de fuerza con gemas; devuelve si se pudo */
@@ -585,6 +594,17 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           const hearts = Math.min(max, p.hearts + amount)
           return { ...p, hearts, heartsUpdatedAt: hearts >= max ? Date.now() : p.heartsUpdatedAt }
         }),
+      watchAd: () => {
+        if (adsLeft(ref.current) <= 0) return false
+        update((p) => {
+          const max = maxFuerza(p)
+          const hearts = Math.min(max, p.hearts + AD_FUERZA)
+          const today = dayKey()
+          const n = (p.adsWatched?.day === today ? p.adsWatched.n : 0) + 1
+          return { ...p, hearts, heartsUpdatedAt: hearts >= max ? Date.now() : p.heartsUpdatedAt, adsWatched: { day: today, n } }
+        })
+        return true
+      },
       openChest: (rolled = rollChest()) => {
         const c: ChestResult = { ...rolled, tile: rolled.tier === 'comun' ? null : nextTile(ref.current.pieces, rolled.tier) }
         update((p) => applyChest(p, c))

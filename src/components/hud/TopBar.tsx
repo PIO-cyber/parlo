@@ -6,10 +6,12 @@ import { DEV_MODE } from '../../lib/devMode'
 import { pushSupported } from '../../lib/push'
 import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
 import { useAccount } from '../../store/useAccount'
-import { COMBO_EVERY, GOALS, maxFuerza, planOf, REFILL_COST, useProgress, xpToday, priceOf } from '../../store/useProgress'
+import { AD_FUERZA, adsLeft, COMBO_EVERY, GOALS, maxFuerza, planOf, REFILL_COST, useProgress, xpToday, priceOf } from '../../store/useProgress'
 import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
 import { Zavi } from '../zavi/Zavi'
 import { PlansCard } from '../ui/PlansCard'
+import { KikoAd } from '../ui/KikoAd'
+import { adsEnabled } from '../../lib/ads'
 import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
@@ -61,6 +63,7 @@ export function TopBar() {
     setReminder(time)
   }
   const [panel, setPanel] = useState<Panel>(null)
+  const [ad, setAd] = useState(false)
   const course = COURSES[progress.course]
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p))
 
@@ -294,6 +297,12 @@ export function TopBar() {
                       Recargar fuerza por {priceOf(progress, REFILL_COST)} 💎
                     </Button3D>
                   )}
+                  {adsEnabled && !unlimited && progress.hearts < fMax && adsLeft(progress) > 0 && (
+                    <Button3D variant="gold" size="sm" className="mt-2" onClick={() => setAd(true)}>
+                      ▶ Ver anuncio de Kiko: +{AD_FUERZA} ⚡ gratis ({adsLeft(progress)} hoy)
+                    </Button3D>
+                  )}
+                  <KikoAd open={ad} onClose={() => setAd(false)} />
                   <div className="mt-4 border-t-2 border-[#E5E5E5] pt-3">
                     <p className="mb-2 font-extrabold text-[#4B4B4B]">Planes de fuerza</p>
                     <PlansCard />

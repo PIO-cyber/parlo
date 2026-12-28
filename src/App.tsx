@@ -30,10 +30,12 @@ import { useDailyReminder } from './hooks/useDailyReminder'
 import { usePushReminder } from './hooks/usePushReminder'
 import { DEV_MODE } from './lib/devMode'
 import { shuffle } from './lib/matching'
-import { FUERZA_REVIEW, HEART_REGEN_MS, PLANS, REFILL_COST, useProgress, priceOf } from './store/useProgress'
+import { AD_FUERZA, adsLeft, FUERZA_REVIEW, HEART_REGEN_MS, PLANS, REFILL_COST, useProgress, priceOf } from './store/useProgress'
 import { FuerzaBattery } from './components/ui/FuerzaBattery'
 import { Zavi } from './components/zavi/Zavi'
 import { PlansCard } from './components/ui/PlansCard'
+import { KikoAd } from './components/ui/KikoAd'
+import { adsEnabled } from './lib/ads'
 import { fetchServerPlan, paymentConfirmed } from './lib/payments'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 
@@ -163,6 +165,7 @@ export default function App() {
   const stageLevels = [...new Set(unitsOfStage(stage).map((u) => u.level))]
   const [active, setActive] = useState<{ lesson: Lesson; unit: Unit; review?: boolean } | null>(null)
   const [noHearts, setNoHearts] = useState(false)
+  const [ad, setAd] = useState(false)
   const [storyId, setStoryId] = useState<string | null>(null)
   const [chessGame, setChessGame] = useState<{ scenarioId: string; fen?: string; resume?: SavedGame; n: number } | null>(null)
   const playScenario = (scenarioId: string, fen?: string) => setChessGame((g) => ({ scenarioId, fen, n: (g?.n ?? 0) + 1 }))
@@ -395,6 +398,11 @@ export default function App() {
             <Button3D variant="gold" onClick={startReview}>
               Repasar errores: +{FUERZA_REVIEW} ⚡ gratis
             </Button3D>
+            {adsEnabled && adsLeft(progress) > 0 && (
+              <Button3D variant="gold" onClick={() => setAd(true)}>
+                ▶ Ver anuncio de Kiko: +{AD_FUERZA} ⚡ gratis
+              </Button3D>
+            )}
             <Button3D
               variant="blue"
               disabled={progress.gems < priceOf(progress, REFILL_COST)}
@@ -411,6 +419,14 @@ export default function App() {
           </div>
         </div>
       </Modal>
+
+      <KikoAd
+        open={ad}
+        onClose={(rewarded) => {
+          setAd(false)
+          if (rewarded) setNoHearts(false)
+        }}
+      />
 
       <Suspense fallback={<div className="fixed inset-0 z-40 flex items-center justify-center bg-white"><ScreenLoading /></div>}>
       {storyId && (course.id === 'de' || course.id === 'en') && (

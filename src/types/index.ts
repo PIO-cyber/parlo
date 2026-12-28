@@ -184,6 +184,8 @@ export interface Progress {
   chessWon: string[]
   /** Doble XP activo hasta esta hora (ms) */
   boostUntil?: number
+  /** Anuncios de Kiko vistos hoy (fuerza gratis) */
+  adsWatched?: { day: string; n: number }
   /** Día en que se abrió el cofre de la meta diaria */
   chestDay?: string
   /** Historias ya terminadas */
