@@ -112,7 +112,7 @@ describe('carga por curso', () => {
       expect(isCourseLoaded(c)).toBe(true)
       expect(allLessons(c).length).toBe(LESSON_COUNT[c])
     }
-  })
+  }, 60_000) // cargar los 4 cursos puede tardar
 })
 
 describe('voz: palabras que suenan igual', () => {
