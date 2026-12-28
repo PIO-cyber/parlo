@@ -144,39 +144,55 @@ export function ChestOpener({ onOpened }: { onOpened?: (c: ChestResult) => void 
   )
 }
 
-/** Dibujo del cofre: la madera toma el color de la categoría (con transición suave) */
+/** Mezcla un color con blanco (t = 0 igual, t = 1 blanco) */
+function lighten(hex: string, t: number) {
+  const n = parseInt(hex.slice(1), 16)
+  const mix = (c: number) => Math.round(c + (255 - c) * t)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix)
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`
+}
+
+/** Cofre de estilo plano: caja cuadrada, tapa redondeada, dos franjas claras y cerradura grande. Toma el color de la categoría. */
 function ChestSvg({ cracks = 0, open = false, color, dark }: { cracks?: number; open?: boolean; color: string; dark: string }) {
-  const paint = { fill: color, stroke: dark }
+  const light = lighten(color, 0.45)
+  const lighter = lighten(color, 0.7)
+  const T = { initial: false, transition: SMOOTH } as const
   return (
     <svg width="130" height="136" viewBox="0 -26 130 136" aria-hidden>
-      <ellipse cx="65" cy="104" rx="46" ry="5" fill="#000" opacity="0.12" />
+      <ellipse cx="65" cy="104" rx="48" ry="5" fill="#000" opacity="0.14" />
       {/* caja */}
-      <motion.rect x="18" y="50" width="94" height="50" rx="8" strokeWidth="3" initial={false} animate={paint} transition={SMOOTH} />
-      <motion.rect x="18" y="64" width="94" height="6" opacity="0.5" initial={false} animate={{ fill: dark }} transition={SMOOTH} />
-      <rect x="57" y="50" width="16" height="50" fill="#FFC800" stroke="#C99A00" strokeWidth="2" />
+      <motion.rect x="16" y="54" width="98" height="46" rx="7" strokeWidth="3" {...T} animate={{ fill: color, stroke: dark }} />
+      {/* franjas claras de la caja */}
+      <motion.rect x="28" y="56" width="10" height="42" {...T} animate={{ fill: light }} />
+      <motion.rect x="92" y="56" width="10" height="42" {...T} animate={{ fill: light }} />
+      {/* sombra bajo la tapa */}
+      <motion.rect x="18" y="56" width="94" height="5" opacity="0.35" {...T} animate={{ fill: dark }} />
       {/* tapa */}
       <motion.g
         style={{ transformBox: 'fill-box', transformOrigin: '0% 100%' }}
-        animate={open ? { rotate: -35, y: -14 } : { rotate: 0, y: 0 }}
+        animate={open ? { rotate: -32, y: -16 } : { rotate: 0, y: 0 }}
         transition={{ type: 'spring', stiffness: 200, damping: 12 }}
       >
-        <motion.path d="M18 52 Q18 18 65 18 Q112 18 112 52 Z" strokeWidth="3" strokeLinejoin="round" initial={false} animate={paint} transition={SMOOTH} />
-        <rect x="57" y="18" width="16" height="34" fill="#FFC800" stroke="#C99A00" strokeWidth="2" />
+        <motion.path d="M16 56 V32 Q16 20 28 20 H102 Q114 20 114 32 V56 Z" strokeWidth="3" strokeLinejoin="round" {...T} animate={{ fill: color, stroke: dark }} />
+        {/* cara de arriba, más clara */}
+        <motion.path d="M20 34 Q20 24 30 24 H100 Q110 24 110 34 Z" {...T} animate={{ fill: lighter }} />
+        <motion.rect x="28" y="22" width="10" height="34" {...T} animate={{ fill: light }} />
+        <motion.rect x="92" y="22" width="10" height="34" {...T} animate={{ fill: light }} />
       </motion.g>
-      {/* brillo */}
-      <path d="M28 56 L28 92" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.35" />
+      {/* cerradura */}
       {!open && (
         <g>
-          <rect x="58" y="46" width="14" height="14" rx="3" fill="#FFE27A" stroke="#C99A00" strokeWidth="2" />
-          <circle cx="65" cy="52" r="2.5" fill="#7A4A1E" />
+          <motion.rect x="54" y="44" width="22" height="24" rx="5" strokeWidth="3" {...T} animate={{ fill: lighter, stroke: dark }} />
+          <motion.circle cx="65" cy="53" r="3.5" {...T} animate={{ fill: dark }} />
+          <motion.rect x="63.5" y="54" width="3" height="8" rx="1.5" {...T} animate={{ fill: dark }} />
         </g>
       )}
-      {open && <path d="M28 50 L10 4 M50 46 L44 0 M80 46 L86 0 M102 50 L120 4" stroke={color} strokeWidth="5" strokeLinecap="round" opacity="0.7" />}
+      {open && <path d="M30 52 L14 6 M52 48 L46 2 M78 48 L84 2 M100 52 L116 6" stroke={lighter} strokeWidth="5" strokeLinecap="round" opacity="0.8" />}
       {/* grietas de luz: una por toque */}
       {!open &&
-        ['M30 60 L38 68 L34 76', 'M96 58 L90 66 L98 74', 'M40 30 L48 38 L44 46', 'M88 28 L82 38 L90 44', 'M24 84 L34 88 L30 96']
+        ['M44 66 L50 74 L46 82', 'M84 64 L80 72 L86 80', 'M46 30 L52 38 L48 46', 'M84 28 L78 36 L84 44', 'M20 80 L26 86 L22 94']
           .slice(0, cracks)
-          .map((d) => <path key={d} d={d} stroke="#FFF6C2" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
+          .map((d) => <path key={d} d={d} stroke="#FFFBE0" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
     </svg>
   )
 }
