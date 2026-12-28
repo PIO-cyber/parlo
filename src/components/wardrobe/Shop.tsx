@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti'
+import { PlansCard } from '../ui/PlansCard'
 import { motion } from 'framer-motion'
 import { Sticker, StickerText } from '../ui/Sticker'
 import { useEffect, useState } from 'react'
@@ -10,13 +11,13 @@ import {
   dayKey,
   FREEZE_COST,
   MAX_FREEZES,
-  MAX_HEARTS,
+  maxFuerza,
+  planOf,
   nextPiece,
   PIECE_COST,
   REFILL_COST,
   useProgress,
-  xpToday,
-} from '../../store/useProgress'
+  xpToday, priceOf } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 
 /** Tienda: en qué gastar las gemas, y el cofre de la meta diaria. */
@@ -50,7 +51,7 @@ export function Shop() {
       emoji: '🛡️',
       name: 'Protector de racha',
       info: `Salva tu racha si un día no practicas (${progress.freezes}/${MAX_FREEZES}).`,
-      cost: FREEZE_COST,
+      cost: priceOf(progress, FREEZE_COST),
       off: progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : null,
       buy: () => buyFreeze() && done('🛡️ ¡Protector guardado!'),
     },
@@ -58,23 +59,23 @@ export function Shop() {
       emoji: '⚡',
       name: 'Doble XP',
       info: `Todo lo que ganes vale el doble durante ${BOOST_MS / 60000} minutos.`,
-      cost: BOOST_COST,
+      cost: priceOf(progress, BOOST_COST),
       off: boosting ? `Activo · ${mmss}` : null,
       buy: () => buyBoost() && done('⚡ ¡Doble XP activado por 15 minutos!'),
     },
     {
       emoji: '🔋',
       name: 'Recargar fuerza',
-      info: `La batería vuelve a ${MAX_HEARTS} de fuerza al momento.`,
-      cost: REFILL_COST,
-      off: progress.hearts >= MAX_HEARTS ? 'Fuerza llena' : null,
+      info: `La batería vuelve a ${maxFuerza(progress)} de fuerza al momento.`,
+      cost: priceOf(progress, REFILL_COST),
+      off: planOf(progress)?.unlimited ? 'Fuerza ilimitada' : progress.hearts >= maxFuerza(progress) ? 'Fuerza llena' : null,
       buy: () => refillHearts(true) && done('🔋 ¡Fuerza al 100!'),
     },
     {
       emoji: piece?.emoji ?? '👕',
       name: 'Pieza de traje',
       info: piece ? `Consigue «${piece.name}» para el Armario sin esperar.` : 'Ya tienes todas las piezas.',
-      cost: PIECE_COST,
+      cost: priceOf(progress, PIECE_COST),
       off: piece ? null : 'Completo',
       buy: () => {
         const name = buyPiece()
@@ -144,6 +145,10 @@ export function Shop() {
         ))}
       </div>
       <p className="mt-2 text-center text-xs font-bold text-[#6B6B6B]">Ganas gemas con lecciones nuevas, desafíos, partidas y el cofre del día.</p>
+      <h2 className="mb-3 mt-6 text-xl font-extrabold text-[#4B4B4B]">
+        <StickerText text="⚡ Planes de fuerza" size={26} />
+      </h2>
+      <PlansCard />
     </div>
   )
 }

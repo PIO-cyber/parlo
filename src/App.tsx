@@ -30,9 +30,10 @@ import { useDailyReminder } from './hooks/useDailyReminder'
 import { usePushReminder } from './hooks/usePushReminder'
 import { DEV_MODE } from './lib/devMode'
 import { shuffle } from './lib/matching'
-import { FUERZA_REVIEW, HEART_REGEN_MS, REFILL_COST, useProgress } from './store/useProgress'
+import { FUERZA_REVIEW, HEART_REGEN_MS, REFILL_COST, useProgress, priceOf } from './store/useProgress'
 import { FuerzaBattery } from './components/ui/FuerzaBattery'
 import { Zavi } from './components/zavi/Zavi'
+import { PlansCard } from './components/ui/PlansCard'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 
 // Pantallas que se descargan al abrirlas (así la app abre antes)
@@ -330,19 +331,22 @@ export default function App() {
             Kiko y Zavi necesitan descansar. La fuerza se recarga sola: +1 cada {HEART_REGEN_MS / 60000} minutos. O gana {FUERZA_REVIEW} gratis
             repasando tus errores: el repaso no gasta fuerza.
           </p>
-          <div className="mt-6 grid gap-3">
+          <div className="mt-4 max-h-[40vh] overflow-y-auto">
+            <PlansCard onBought={() => setNoHearts(false)} />
+          </div>
+          <div className="mt-4 grid gap-3">
             <Button3D variant="gold" onClick={startReview}>
               Repasar errores: +{FUERZA_REVIEW} ⚡ gratis
             </Button3D>
             <Button3D
               variant="blue"
-              disabled={progress.gems < REFILL_COST}
+              disabled={progress.gems < priceOf(progress, REFILL_COST)}
               onClick={() => {
                 refillHearts(true)
                 setNoHearts(false)
               }}
             >
-              Recargar fuerza por {REFILL_COST} <Sticker e="💎" size={18} /> (tienes {progress.gems})
+              Recargar fuerza por {priceOf(progress, REFILL_COST)} <Sticker e="💎" size={18} /> (tienes {progress.gems})
             </Button3D>
             <Button3D variant="secondary" onClick={() => setNoHearts(false)}>
               Ahora no

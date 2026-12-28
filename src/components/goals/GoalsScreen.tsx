@@ -3,7 +3,7 @@ import { Sticker, StickerText } from '../ui/Sticker'
 import { Check, Gem, Lock, Shield } from 'lucide-react'
 import { ACHIEVEMENTS, ALL_DONE_ID, challengesFor } from '../../data/achievements'
 import { sounds } from '../../lib/sounds'
-import { ALL_CHALLENGES_GEMS, dailyOf, FREEZE_COST, MAX_FREEZES, useProgress, xpToday } from '../../store/useProgress'
+import { ALL_CHALLENGES_GEMS, dailyOf, FREEZE_COST, MAX_FREEZES, useProgress, xpToday, priceOf } from '../../store/useProgress'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
 import { useAccount } from '../../store/useAccount'
@@ -135,10 +135,10 @@ export function GoalsScreen() {
           variant="blue"
           full
           className="mt-4"
-          disabled={progress.freezes >= MAX_FREEZES || progress.gems < FREEZE_COST}
+          disabled={progress.freezes >= MAX_FREEZES || progress.gems < priceOf(progress, FREEZE_COST)}
           onClick={buyFreeze}
         >
-          {progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : <StickerText text={`Comprar por ${FREEZE_COST} 💎 (tienes ${progress.gems})`} size={18} />}
+          {progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : <StickerText text={`Comprar por ${priceOf(progress, FREEZE_COST)} 💎 (tienes ${progress.gems})`} size={18} />}
         </Button3D>
       </div>
 

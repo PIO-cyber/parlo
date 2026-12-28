@@ -7,15 +7,41 @@ import type { CourseId, DailyStats, GameResult, GameReward, LessonReward, LevelI
 /** XP por repetir una lección ya completada */
 export const PRACTICE_XP = 5
 const STORAGE_KEY = 'parlo-progress-v1'
-/** Fuerza (la batería de energía): 0 a 100. Se guarda en `hearts` para no romper el progreso guardado. */
-export const MAX_HEARTS = 100
-/** Se recupera 1 punto de fuerza cada 3 minutos (de 0 a 100 en 5 horas) */
-export const HEART_REGEN_MS = 3 * 60 * 1000
-/** Fuerza que gasta cada ejercicio: poco si aciertas, mucho si fallas */
-export const FUERZA_CORRECT = 2
-export const FUERZA_WRONG = 20
+/** Fuerza (la batería de energía): 0 a 20 sin plan. Se guarda en `hearts` para no romper el progreso guardado. */
+export const MAX_HEARTS = 20
+/** Sin plan se recupera 1 punto de fuerza cada 15 minutos (de 0 a 20 en 5 horas) */
+export const HEART_REGEN_MS = 15 * 60 * 1000
 /** Fuerza que da terminar un repaso de errores */
-export const FUERZA_REVIEW = 20
+export const FUERZA_REVIEW = 5
+/** Cada 5 aciertos seguidos en una lección se recarga entre 1 y 4 de fuerza */
+export const COMBO_EVERY = 5
+export const comboGain = () => 1 + Math.floor(Math.random() * 4)
+
+export type PlanTier = 'plata' | 'oro' | 'diamante'
+/** Planes de fuerza, se pagan con gemas y duran 7 días */
+export const PLANS: Record<PlanTier, { name: string; cost: number; max: number; regenMs: number; wrongCost: number; unlimited: boolean; allOutfits: boolean }> = {
+  plata: { name: 'Plata', cost: 300, max: 30, regenMs: 2 * 60 * 1000, wrongCost: 1, unlimited: false, allOutfits: false },
+  oro: { name: 'Oro', cost: 600, max: 50, regenMs: 2 * 60 * 1000, wrongCost: 1, unlimited: false, allOutfits: false },
+  diamante: { name: 'Diamante', cost: 1200, max: 20, regenMs: HEART_REGEN_MS, wrongCost: 0, unlimited: true, allOutfits: true },
+}
+export const PLAN_DAYS = 7
+/** Oro y Diamante tienen un 10 % de descuento en la tienda y al recargar */
+export const PLAN_DISCOUNT: Record<PlanTier, number> = { plata: 0, oro: 0.1, diamante: 0.1 }
+/** Plan activo (o null si no hay o ya caducó) */
+export const planOf = (p: Progress, now = Date.now()) => (p.planTier && p.planUntil > now ? PLANS[p.planTier as PlanTier] : null)
+/** Precio en gemas con el descuento del plan activo */
+export const priceOf = (p: Progress, base: number) => {
+  const tier = planOf(p) ? (p.planTier as PlanTier) : null
+  return tier ? Math.round(base * (1 - PLAN_DISCOUNT[tier])) : base
+}
+export const maxFuerza = (p: Progress) => planOf(p)?.max ?? MAX_HEARTS
+const regenMsOf = (p: Progress) => planOf(p)?.regenMs ?? HEART_REGEN_MS
+/** Fuerza que gasta un ejercicio: 1 por ejercicio; con Diamante nada */
+export const fuerzaCost = (p: Progress, correct: boolean) => {
+  const plan = planOf(p)
+  if (plan?.unlimited) return 0
+  return correct ? 1 : (plan?.wrongCost ?? 1)
+}
 export const REPAIR_TARGET = 3
 export const REFILL_COST = 50
 /** Metas diarias: minutos aproximados → XP */
@@ -67,7 +93,9 @@ export const initialProgress = (): Progress => ({
   xp: 0,
   gems: 100,
   hearts: MAX_HEARTS,
-  fuerzaV: 1,
+  fuerzaV: 2,
+  planTier: '',
+  planUntil: 0,
   heartsUpdatedAt: Date.now(),
   streak: 0,
   lastActiveDay: null,
@@ -139,11 +167,16 @@ function gainXp(p: Progress, xp: number): Progress {
 
 /** Regenera corazones según el tiempo transcurrido. */
 function regenHearts(p: Progress, now = Date.now()): Progress {
-  if (p.hearts >= MAX_HEARTS) return p
-  const gained = Math.floor((now - p.heartsUpdatedAt) / HEART_REGEN_MS)
+  // Un plan caducado se quita y la fuerza vuelve al máximo normal
+  if (p.planTier && p.planUntil <= now) p = { ...p, planTier: '', planUntil: 0, hearts: Math.min(p.hearts, MAX_HEARTS) }
+  const max = maxFuerza(p)
+  const ms = regenMsOf(p)
+  if (planOf(p, now)?.unlimited) return p.hearts === max ? p : { ...p, hearts: max, heartsUpdatedAt: now }
+  if (p.hearts >= max) return p
+  const gained = Math.floor((now - p.heartsUpdatedAt) / ms)
   if (gained <= 0) return p
-  const hearts = Math.min(MAX_HEARTS, p.hearts + gained)
-  return { ...p, hearts, heartsUpdatedAt: hearts >= MAX_HEARTS ? now : p.heartsUpdatedAt + gained * HEART_REGEN_MS }
+  const hearts = Math.min(max, p.hearts + gained)
+  return { ...p, hearts, heartsUpdatedAt: hearts >= max ? now : p.heartsUpdatedAt + gained * ms }
 }
 
 /**
@@ -228,11 +261,12 @@ function sanitize(raw: unknown): Partial<Progress> {
   }
   if (typeof out.freezes === 'number') out.freezes = Math.max(0, Math.min(MAX_FREEZES, Math.floor(out.freezes)))
   if (typeof out.hearts === 'number') {
-    // Antes eran 5 vidas: cada vida pasa a valer 20 de fuerza
-    const h = out.fuerzaV !== 1 ? out.hearts * 20 : out.hearts
-    out.hearts = Math.max(0, Math.min(MAX_HEARTS, Math.floor(h)))
+    // Versiones anteriores: 5 vidas (cada una pasa a valer 4) y fuerza de 0 a 100 (se divide entre 5)
+    const h = out.fuerzaV === 2 ? out.hearts : out.fuerzaV === 1 ? Math.round(out.hearts / 5) : out.hearts * 4
+    out.hearts = Math.max(0, Math.min(PLANS.oro.max, Math.floor(h)))
   }
-  out.fuerzaV = 1
+  out.fuerzaV = 2
+  if (typeof out.planTier === 'string' && !(out.planTier in PLANS)) out.planTier = ''
   return out as Partial<Progress>
 }
 
@@ -270,8 +304,14 @@ function completeLevelsBefore(p: Progress, level: LevelId): Progress {
 interface ProgressApi {
   progress: Progress
   setCourse: (c: CourseId) => void
-  /** Gasta fuerza (por defecto lo que cuesta un error) */
+  /** Gasta fuerza a mano (herramientas de prueba) */
   loseHeart: (amount?: number) => void
+  /** Gasta la fuerza de un ejercicio (según el plan); devuelve la fuerza que queda */
+  spendFuerza: (correct: boolean) => number
+  /** Suma fuerza (combo de aciertos), sin pasar del máximo */
+  gainFuerza: (amount: number) => void
+  /** Compra un plan de fuerza con gemas; devuelve si se pudo */
+  buyPlan: (tier: PlanTier) => boolean
   refillHearts: (paid: boolean) => boolean
   completeLesson: (lessonId: string, perfect: boolean) => LessonReward
   failLesson: () => void
@@ -282,7 +322,7 @@ interface ProgressApi {
   setReminder: (time: string | null) => void
   markReminderSent: () => void
   recordMistake: (exerciseId: string) => void
-  /** Termina un repaso: +20 de fuerza, XP y quita de la lista los ejercicios ya repasados */
+  /** Termina un repaso: +5 de fuerza, XP y quita de la lista los ejercicios ya repasados */
   completeReview: (exerciseIds: string[]) => void
   /** Videollamada terminada (cuenta para desafíos y logros) */
   recordCall: () => void
@@ -415,19 +455,52 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     () => ({
       progress,
       setCourse: (course) => update((p) => ({ ...p, course })),
-      loseHeart: (amount = FUERZA_WRONG) =>
+      loseHeart: (amount = 1) =>
         update((p) => ({
           ...p,
           hearts: Math.max(0, p.hearts - amount),
-          heartsUpdatedAt: p.hearts >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
+          heartsUpdatedAt: p.hearts >= maxFuerza(p) ? Date.now() : p.heartsUpdatedAt,
         })),
-      refillHearts: (paid) => {
-        if (paid && ref.current.gems < REFILL_COST) return false
+      spendFuerza: (correct) => {
+        const cost = fuerzaCost(ref.current, correct)
+        const left = Math.max(0, ref.current.hearts - cost)
+        if (cost > 0)
+          update((p) => ({
+            ...p,
+            hearts: Math.max(0, p.hearts - cost),
+            heartsUpdatedAt: p.hearts >= maxFuerza(p) ? Date.now() : p.heartsUpdatedAt,
+          }))
+        return left
+      },
+      gainFuerza: (amount) =>
+        update((p) => {
+          const max = maxFuerza(p)
+          const hearts = Math.min(max, p.hearts + amount)
+          return { ...p, hearts, heartsUpdatedAt: hearts >= max ? Date.now() : p.heartsUpdatedAt }
+        }),
+      buyPlan: (tier) => {
+        const plan = PLANS[tier]
+        if (ref.current.gems < plan.cost) return false
         update((p) => ({
           ...p,
-          hearts: MAX_HEARTS,
+          gems: p.gems - plan.cost,
+          planTier: tier,
+          // Si ya tenía ese plan, se suman los días
+          planUntil: Math.max(Date.now(), p.planTier === tier ? p.planUntil : 0) + PLAN_DAYS * 24 * 60 * 60 * 1000,
+          hearts: plan.max,
           heartsUpdatedAt: Date.now(),
-          gems: paid ? p.gems - REFILL_COST : p.gems,
+          // Diamante: todos los trajes completos, para siempre
+          pieces: plan.allOutfits ? [...new Set([...p.pieces, ...ALL_PIECES.map((x) => x.id)])] : p.pieces,
+        }))
+        return true
+      },
+      refillHearts: (paid) => {
+        if (paid && ref.current.gems < priceOf(ref.current, REFILL_COST)) return false
+        update((p) => ({
+          ...p,
+          hearts: maxFuerza(p),
+          heartsUpdatedAt: Date.now(),
+          gems: paid ? p.gems - priceOf(p, REFILL_COST) : p.gems,
         }))
         return true
       },
@@ -498,28 +571,28 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       completeReview: (ids) =>
         update((p) => ({
           ...bump(gainXp(touchStreak(p).next, REVIEW_XP), 'reviews'),
-          hearts: Math.min(MAX_HEARTS, p.hearts + FUERZA_REVIEW),
-          heartsUpdatedAt: p.hearts + FUERZA_REVIEW >= MAX_HEARTS ? Date.now() : p.heartsUpdatedAt,
+          hearts: Math.min(maxFuerza(p), p.hearts + FUERZA_REVIEW),
+          heartsUpdatedAt: p.hearts + FUERZA_REVIEW >= maxFuerza(p) ? Date.now() : p.heartsUpdatedAt,
           mistakes: p.mistakes.filter((m) => !ids.includes(m)),
         })),
       recordCall: () => update((p) => bump(touchStreak(p).next, 'calls')),
       buyFreeze: () => {
         const p = ref.current
-        if (p.gems < FREEZE_COST || p.freezes >= MAX_FREEZES) return false
-        update((q) => ({ ...q, gems: q.gems - FREEZE_COST, freezes: q.freezes + 1 }))
+        if (p.gems < priceOf(p, FREEZE_COST) || p.freezes >= MAX_FREEZES) return false
+        update((q) => ({ ...q, gems: q.gems - priceOf(q, FREEZE_COST), freezes: q.freezes + 1 }))
         return true
       },
       buyBoost: () => {
         const p = ref.current
-        if (p.gems < BOOST_COST || boostActive(p)) return false
-        update((q) => ({ ...q, gems: q.gems - BOOST_COST, boostUntil: Date.now() + BOOST_MS }))
+        if (p.gems < priceOf(p, BOOST_COST) || boostActive(p)) return false
+        update((q) => ({ ...q, gems: q.gems - priceOf(q, BOOST_COST), boostUntil: Date.now() + BOOST_MS }))
         return true
       },
       buyPiece: () => {
         const p = ref.current
         const piece = nextPiece(p.pieces)
-        if (!piece || p.gems < PIECE_COST) return null
-        update((q) => ({ ...q, gems: q.gems - PIECE_COST, pieces: [...q.pieces, piece.id] }))
+        if (!piece || p.gems < priceOf(p, PIECE_COST)) return null
+        update((q) => ({ ...q, gems: q.gems - priceOf(q, PIECE_COST), pieces: [...q.pieces, piece.id] }))
         return piece.name
       },
       claimChest: () => {

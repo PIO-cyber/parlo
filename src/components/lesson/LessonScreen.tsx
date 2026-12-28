@@ -6,9 +6,10 @@ import { wordsWithHints } from '../../data/glossary'
 import { HintAnswers, hintTexts, meaningReveals, NewWords, newWordsOf, wordInAnswers } from '../../lib/hints'
 import { checkWritten, matchesSpoken } from '../../lib/matching'
 import { sounds } from '../../lib/sounds'
-import { FUERZA_CORRECT, FUERZA_REVIEW, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, REVIEW_XP, useProgress } from '../../store/useProgress'
+import { COMBO_EVERY, comboGain, FUERZA_REVIEW, HEART_REGEN_MS, maxFuerza, planOf, REFILL_COST, REVIEW_XP, useProgress, priceOf } from '../../store/useProgress'
 import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
 import { Zavi, ZaviSays, zaviCheer, zaviComfort } from '../zavi/Zavi'
+import { PlansCard } from '../ui/PlansCard'
 import type { Exercise, Lesson, LessonReward, Unit } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { Modal } from '../ui/Modal'
@@ -90,7 +91,7 @@ const NO_NEW_WORDS = new Set<string>()
 const ChessBoard = lazy(() => import('./ChessBoard').then((m) => ({ default: m.ChessBoard })))
 
 export function LessonScreen({ lesson, unit, onExit, review = false, onStartReview }: Props) {
-  const { progress, loseHeart, refillHearts, completeLesson, failLesson, recordMistake, completeReview, markHintTipSeen } = useProgress()
+  const { progress, spendFuerza, gainFuerza, refillHearts, completeLesson, failLesson, recordMistake, completeReview, markHintTipSeen } = useProgress()
   const course = COURSES[progress.course]
   const total = lesson.exercises.length
 
@@ -106,6 +107,11 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   const [reviewDone, setReviewDone] = useState(false)
   const [outOfHearts, setOutOfHearts] = useState(!review && progress.hearts <= 0)
   const [confirmExit, setConfirmExit] = useState(false)
+  // Aciertos seguidos: cada 5 se recarga un poco de fuerza, con animación
+  const [combo, setCombo] = useState(0)
+  const [comboFx, setComboFx] = useState<{ gain: number; key: number } | null>(null)
+  const fMax = maxFuerza(progress)
+  const unlimited = !!planOf(progress)?.unlimited
   const [showWords, setShowWords] = useState(false)
   const lessonWords = wordsWithHints(progress.course, lesson.exercises.flatMap((e) => hintTexts(e, !course.hintsQuotedOnly)))
 
@@ -125,18 +131,29 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
     setAttempts((a) => a + 1)
     if (ok) {
       sounds.correct()
-      if (!review) loseHeart(FUERZA_CORRECT)
+      if (!review) {
+        spendFuerza(true)
+        const run = combo + 1
+        setCombo(run)
+        if (run % COMBO_EVERY === 0 && !unlimited) {
+          const gain = comboGain()
+          gainFuerza(gain)
+          setComboFx({ gain, key: Date.now() })
+          window.setTimeout(() => setComboFx(null), 2200)
+        }
+      }
       setDone((d) => d + 1)
       setStatus('correct')
     } else {
       sounds.wrong()
       setMistakes((m) => m + 1)
-      if (!review) loseHeart()
+      if (!review) spendFuerza(false)
+      setCombo(0)
       if (ex.id) recordMistake(ex.id)
       setQueue((q) => [...q, ex]) // se repite al final de la lección
       setStatus('wrong')
     }
-  }, [ex, pending, status, loseHeart, review, recordMistake])
+  }, [ex, pending, status, spendFuerza, gainFuerza, combo, unlimited, review, recordMistake])
 
   // Emparejar: cada pareja equivocada cuesta fuerza; al terminar se comprueba solo
   const matchMistake = useCallback(() => {
@@ -144,10 +161,10 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
     setMistakes((m) => m + 1)
     setAttempts((n) => n + 1)
     if (ex.id) recordMistake(ex.id)
+    setCombo(0)
     if (review) return
-    loseHeart()
-    if (progress.hearts - 20 <= 0) setOutOfHearts(true)
-  }, [ex, review, loseHeart, recordMistake, progress.hearts])
+    if (spendFuerza(false) <= 0 && !unlimited) setOutOfHearts(true)
+  }, [ex, review, spendFuerza, unlimited, recordMistake])
 
   useEffect(() => {
     if (ex.kind === 'match' && pending?.[0] === 'done' && status === 'idle') check()
@@ -172,12 +189,12 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
   }, [pos, queue.length, completeLesson, completeReview, lesson, mistakes, review])
 
   const advance = useCallback(() => {
-    if (!review && progress.hearts <= 0 && pos + 1 < queue.length) {
+    if (!review && !unlimited && progress.hearts <= 0 && pos + 1 < queue.length) {
       setOutOfHearts(true)
       return
     }
     goNext()
-  }, [progress.hearts, goNext, review, pos, queue.length])
+  }, [progress.hearts, goNext, review, unlimited, pos, queue.length])
 
   const skip = () => {
     setDone((d) => d + 1)
@@ -209,7 +226,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         <p className="mt-2 font-bold text-[#6B6B6B]">Repasar tus errores es la mejor forma de no repetirlos.</p>
         <div className="mt-6 flex gap-3">
           <span className="flex items-center gap-1 rounded-2xl bg-[#E5F8D4] px-4 py-2 text-lg font-extrabold text-[#3C9A00]">
-            +{FUERZA_REVIEW} <FuerzaBattery value={MAX_HEARTS} size={20} />
+            +{FUERZA_REVIEW} <FuerzaBattery value={1} max={1} size={20} />
           </span>
           <span className="rounded-2xl bg-[#FFF5D6] px-4 py-2 text-lg font-extrabold text-[#CC9A00]">+{REVIEW_XP} XP</span>
         </div>
@@ -255,11 +272,29 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         {review ? (
           <span className="whitespace-nowrap rounded-xl bg-[#FFF3E0] px-2 py-1 text-xs font-extrabold uppercase text-[#CC7700]">Repaso · sin gastar fuerza</span>
         ) : (
-          <div className="flex items-center gap-1 font-extrabold" style={{ color: fuerzaColor(progress.hearts) }} aria-label={`Fuerza: ${progress.hearts} de ${MAX_HEARTS}`}>
+          <div
+            className="relative flex items-center gap-1 font-extrabold"
+            style={{ color: unlimited ? '#1CB0F6' : fuerzaColor(progress.hearts, fMax) }}
+            aria-label={unlimited ? 'Fuerza ilimitada' : `Fuerza: ${progress.hearts} de ${fMax}`}
+          >
             <motion.span key={progress.hearts} initial={{ scale: 1.3 }} animate={{ scale: 1 }}>
-              <FuerzaBattery value={progress.hearts} size={24} />
+              <FuerzaBattery value={progress.hearts} max={fMax} unlimited={unlimited} size={24} />
             </motion.span>
-            {progress.hearts}
+            {unlimited ? '∞' : progress.hearts}
+            {/* combo de aciertos: la batería se carga */}
+            <AnimatePresence>
+              {comboFx && (
+                <motion.span
+                  key={comboFx.key}
+                  className="absolute -bottom-7 right-0 whitespace-nowrap rounded-lg bg-[#58CC02] px-1.5 py-0.5 text-xs text-white"
+                  initial={{ opacity: 0, y: -6, scale: 0.6 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10 }}
+                >
+                  +{comboFx.gain} ⚡
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </div>
@@ -342,6 +377,32 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         </div>
       </main>
 
+      {/* Combo: 5 aciertos seguidos cargan la batería */}
+      <AnimatePresence>
+        {comboFx && (
+          <motion.div
+            key={comboFx.key}
+            className="pointer-events-none fixed inset-x-0 top-24 z-50 flex justify-center"
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, y: -30 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+            role="status"
+          >
+            <div className="flex items-center gap-3 rounded-3xl border-2 border-b-4 border-[#58A700] bg-white px-5 py-3 shadow-xl">
+              <motion.div animate={{ rotate: [0, -10, 10, 0], scale: [1, 1.2, 1] }} transition={{ duration: 0.6, repeat: 2 }}>
+                <FuerzaBattery value={progress.hearts} max={fMax} size={40} />
+              </motion.div>
+              <div>
+                <p className="text-xs font-extrabold uppercase text-[#58A700]">¡Combo de {COMBO_EVERY}!</p>
+                <p className="text-xl font-extrabold text-[#4B4B4B]">+{comboFx.gain} de fuerza ⚡</p>
+              </div>
+              <Zavi size={44} pose="happy" outfit={progress.equippedOutfit} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Pie: comprobar o feedback */}
       <div className="relative">
         <AnimatePresence>
@@ -389,8 +450,16 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           </h2>
           <p className="mt-2 font-bold text-[#6B6B6B]">
             La fuerza se recarga sola: 1 punto cada {HEART_REGEN_MS / 60000} minutos. También ganas {FUERZA_REVIEW} gratis repasando tus
-            errores, o puedes recargarla con gemas.
+            errores, recargarla con gemas o activar un plan.
           </p>
+          <div className="mt-4 max-h-[40vh] overflow-y-auto">
+            <PlansCard
+              onBought={() => {
+                setOutOfHearts(false)
+                if (status !== 'idle') goNext()
+              }}
+            />
+          </div>
           <div className="mt-6 grid gap-3">
             {onStartReview && (
               <Button3D
@@ -405,14 +474,14 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
             )}
             <Button3D
               variant="blue"
-              disabled={progress.gems < REFILL_COST}
+              disabled={progress.gems < priceOf(progress, REFILL_COST)}
               onClick={() => {
                 refillHearts(true)
                 setOutOfHearts(false)
                 if (status !== 'idle') goNext()
               }}
             >
-              Recargar fuerza por {REFILL_COST} 💎 (tienes {progress.gems})
+              Recargar fuerza por {priceOf(progress, REFILL_COST)} 💎 (tienes {progress.gems})
             </Button3D>
             <Button3D variant="secondary" onClick={quit}>
               Salir de la lección

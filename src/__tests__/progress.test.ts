@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanEs } from '../lib/chessAi'
 import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
-import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, lessonRewardOf, progressFromData, touchStreak } from '../store/useProgress'
+import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, fuerzaCost, lessonRewardOf, maxFuerza, priceOf, progressFromData, touchStreak } from '../store/useProgress'
 import type { Progress } from '../types'
 
 const base = (over: Partial<Progress> = {}): Progress => ({ ...initialProgress(), onboarded: true, ...over })
@@ -167,10 +167,33 @@ describe('piezas de traje', () => {
 })
 
 describe('fuerza', () => {
-  it('convierte las 5 vidas antiguas en fuerza de 0 a 100', () => {
-    expect(progressFromData({ xp: 0, completed: {}, course: 'de', hearts: 3, heartsUpdatedAt: Date.now() })?.hearts).toBe(60)
+  const base = { xp: 0, completed: {}, course: 'de', heartsUpdatedAt: Date.now() }
+  it('convierte las 5 vidas antiguas en fuerza (cada vida vale 4)', () => {
+    expect(progressFromData({ ...base, hearts: 3 })?.hearts).toBe(12)
   })
-  it('no vuelve a multiplicar la fuerza ya convertida', () => {
-    expect(progressFromData({ xp: 0, completed: {}, course: 'de', hearts: 50, fuerzaV: 1, heartsUpdatedAt: Date.now() })?.hearts).toBe(50)
+  it('convierte la fuerza de 0 a 100 en fuerza de 0 a 20', () => {
+    expect(progressFromData({ ...base, hearts: 50, fuerzaV: 1 })?.hearts).toBe(10)
+  })
+  it('no vuelve a convertir la fuerza ya convertida', () => {
+    expect(progressFromData({ ...base, hearts: 7, fuerzaV: 2 })?.hearts).toBe(7)
+  })
+  it('cada ejercicio gasta 1; con Diamante no gasta', () => {
+    const p = initialProgress()
+    expect(fuerzaCost(p, true)).toBe(1)
+    expect(fuerzaCost(p, false)).toBe(1)
+    expect(fuerzaCost({ ...p, planTier: 'diamante', planUntil: Date.now() + 1000 }, false)).toBe(0)
+  })
+  it('Oro tiene más fuerza que Plata y 10 % de descuento', () => {
+    const p = initialProgress()
+    const oro = { ...p, planTier: 'oro', planUntil: Date.now() + 1000 }
+    const plata = { ...p, planTier: 'plata', planUntil: Date.now() + 1000 }
+    expect(maxFuerza(oro)).toBeGreaterThan(maxFuerza(plata))
+    expect(priceOf(oro, 50)).toBe(45)
+    expect(priceOf(plata, 50)).toBe(50)
+  })
+  it('un plan caducado ya no cuenta', () => {
+    const p = { ...initialProgress(), planTier: 'oro', planUntil: Date.now() - 1 }
+    expect(maxFuerza(p)).toBe(20)
+    expect(priceOf(p, 50)).toBe(50)
   })
 })

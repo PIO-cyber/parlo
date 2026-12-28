@@ -6,9 +6,10 @@ import { DEV_MODE } from '../../lib/devMode'
 import { pushSupported } from '../../lib/push'
 import { askNotificationPermission, notificationsSupported } from '../../lib/reminder'
 import { useAccount } from '../../store/useAccount'
-import { FUERZA_CORRECT, FUERZA_WRONG, GOALS, HEART_REGEN_MS, MAX_HEARTS, REFILL_COST, useProgress, xpToday } from '../../store/useProgress'
+import { COMBO_EVERY, GOALS, maxFuerza, planOf, REFILL_COST, useProgress, xpToday, priceOf } from '../../store/useProgress'
 import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
 import { Zavi } from '../zavi/Zavi'
+import { PlansCard } from '../ui/PlansCard'
 import type { CourseId } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { CourseFlag } from '../ui/CourseFlag'
@@ -63,11 +64,12 @@ export function TopBar() {
   const course = COURSES[progress.course]
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p))
 
-  // Minutos que faltan para tener la fuerza al máximo
-  const fullIn = Math.max(
-    1,
-    Math.ceil(((MAX_HEARTS - progress.hearts - 1) * HEART_REGEN_MS + Math.max(0, progress.heartsUpdatedAt + HEART_REGEN_MS - Date.now())) / 60000),
-  )
+  // Fuerza: máximo y recarga según el plan
+  const plan = planOf(progress)
+  const fMax = maxFuerza(progress)
+  const unlimited = !!plan?.unlimited
+  const regenMin = (plan?.regenMs ?? 15 * 60000) / 60000
+  const fullIn = Math.max(1, Math.ceil(((fMax - progress.hearts) * regenMin)))
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[#E5E5E5] bg-white/95 backdrop-blur">
@@ -130,12 +132,12 @@ export function TopBar() {
         <button
           onClick={() => toggle('hearts')}
           className="flex items-center gap-1 rounded-xl px-1 sm:px-2 py-1.5 font-extrabold hover:bg-[#F7F7F7]"
-          style={{ color: fuerzaColor(progress.hearts) }}
+          style={{ color: unlimited ? '#1CB0F6' : fuerzaColor(progress.hearts, fMax) }}
           title="Fuerza"
-          aria-label={`Fuerza: ${progress.hearts} de ${MAX_HEARTS}`}
+          aria-label={unlimited ? 'Fuerza ilimitada' : `Fuerza: ${progress.hearts} de ${fMax}`}
         >
-          <FuerzaBattery value={progress.hearts} size={20} className={progress.hearts <= 20 ? 'animate-pulse' : ''} />
-          <AnimatedNumber value={progress.hearts} />
+          <FuerzaBattery value={progress.hearts} max={fMax} unlimited={unlimited} size={20} className={!unlimited && progress.hearts <= 4 ? 'animate-pulse' : ''} />
+          {unlimited ? <span>∞</span> : <AnimatedNumber value={progress.hearts} />}
         </button>
       </div>
 
@@ -145,7 +147,7 @@ export function TopBar() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="absolute left-0 right-0 top-full border-b-2 border-[#E5E5E5] bg-white shadow-sm"
+            className="absolute left-0 right-0 top-full max-h-[calc(100vh-4.5rem)] overflow-y-auto border-b-2 border-[#E5E5E5] bg-white shadow-sm"
           >
             <div className="mx-auto max-w-xl px-4 py-4">
               {panel === 'course' && (
@@ -266,31 +268,36 @@ export function TopBar() {
               {panel === 'hearts' && (
                 <div>
                   <div className="mb-3 flex items-center gap-3">
-                    <FuerzaBattery value={progress.hearts} size={44} />
+                    <FuerzaBattery value={progress.hearts} max={fMax} unlimited={unlimited} size={44} />
                     <div>
-                      <p className="text-2xl font-extrabold" style={{ color: fuerzaColor(progress.hearts) }}>
-                        {progress.hearts}/{MAX_HEARTS}
+                      <p className="text-2xl font-extrabold" style={{ color: unlimited ? '#1CB0F6' : fuerzaColor(progress.hearts, fMax) }}>
+                        {unlimited ? '∞' : `${progress.hearts}/${fMax}`}
                       </p>
-                      <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">Fuerza</p>
+                      <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">Fuerza{plan ? ` · plan ${plan.name}` : ''}</p>
                     </div>
-                    <Zavi size={52} outfit={progress.equippedOutfit} pose={progress.hearts > 50 ? 'happy' : progress.hearts > 20 ? 'idle' : 'sad'} className="ml-auto" />
+                    <Zavi size={52} outfit={progress.equippedOutfit} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} className="ml-auto" />
                   </div>
                   <p className="mb-3 font-bold text-[#6B6B6B]">
-                    Cada ejercicio gasta fuerza: {FUERZA_CORRECT} si aciertas y {FUERZA_WRONG} si fallas.{' '}
-                    {progress.hearts >= MAX_HEARTS
-                      ? '¡Kiko y Zavi están a tope!'
-                      : `Se recarga sola: +1 cada ${HEART_REGEN_MS / 60000} min (llena en unos ${fullIn} min).`}
+                    {unlimited
+                      ? '¡Con Diamante ningún ejercicio gasta fuerza!'
+                      : `Cada ejercicio gasta 1. Con ${COMBO_EVERY} aciertos seguidos recuperas de 1 a 4. `}
+                    {!unlimited &&
+                      (progress.hearts >= fMax ? '¡Kiko y Zavi están a tope!' : `Se recarga sola: +1 cada ${regenMin} min (llena en unos ${fullIn} min).`)}
                   </p>
-                  {progress.hearts < MAX_HEARTS && (
+                  {!unlimited && progress.hearts < fMax && (
                     <Button3D
                       variant="blue"
                       size="sm"
-                      disabled={progress.gems < REFILL_COST}
+                      disabled={progress.gems < priceOf(progress, REFILL_COST)}
                       onClick={() => refillHearts(true)}
                     >
-                      Recargar fuerza por {REFILL_COST} 💎
+                      Recargar fuerza por {priceOf(progress, REFILL_COST)} 💎
                     </Button3D>
                   )}
+                  <div className="mt-4 border-t-2 border-[#E5E5E5] pt-3">
+                    <p className="mb-2 font-extrabold text-[#4B4B4B]">Planes de fuerza</p>
+                    <PlansCard />
+                  </div>
                 </div>
               )}
             </div>
