@@ -3,7 +3,8 @@ import { Sticker } from '../ui/Sticker'
 import { motion } from 'framer-motion'
 import { Flame, Gem, Target, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { isOutfitComplete, SEASON } from '../../data/outfits'
+import { isOutfitComplete, ownedTiles, SEASON, TILES_PER_OUTFIT } from '../../data/outfits'
+import { PuzzleBoard } from '../wardrobe/PuzzleBoard'
 import { sounds } from '../../lib/sounds'
 import { boostActive, CHEST_EVERY, chestDue, nextPiece, pieceDue, REPAIR_TARGET, useProgress } from '../../store/useProgress'
 import type { LessonReward } from '../../types'
@@ -65,12 +66,9 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
   }, [reward.piece])
 
   const outfit = reward.outfit
-  const owned = outfit ? outfit.pieces.filter((p) => progress.pieces.includes(p.id)).length : 0
+  const owned = outfit ? ownedTiles(outfit, progress.pieces).length : 0
   const outfitDone = outfit ? isOutfitComplete(outfit, progress.pieces) : false
-  // vista previa con solo las piezas ya conseguidas
-  const previewSlots = outfit
-    ? Object.fromEntries(outfit.pieces.filter((p) => progress.pieces.includes(p.id)).map((p) => [p.slot, outfit.id]))
-    : slotsForOutfit(progress.equippedOutfit)
+  const previewSlots = outfitDone && outfit ? slotsForOutfit(outfit.id) : slotsForOutfit(progress.equippedOutfit)
 
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col items-center px-4 py-8 text-center">
@@ -127,21 +125,23 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.7, type: 'spring' }}
-          className="mt-4 w-full rounded-2xl border-2 border-[#E5E5E5] p-4 text-left"
+          className="mt-4 w-full rounded-2xl border-2 border-[#E5E5E5] p-4"
         >
-          <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">{SEASON.short} · nueva pieza</p>
-          <div className="mt-2 flex items-center gap-3">
-            <span className="text-4xl"><Sticker e={reward.piece.emoji} size={40} /></span>
+          <p className="text-center text-xs font-extrabold uppercase text-[#6B6B6B]">{SEASON.short} · ¡nueva pieza de rompecabezas!</p>
+          <div className="mt-3 flex justify-center">
+            <PuzzleBoard outfit={outfit} owned={progress.pieces} size={180} fresh={reward.piece.id} peek={false} />
+          </div>
+          <div className="mt-3 flex items-center gap-3">
             <div className="flex-1">
-              <p className="font-extrabold text-[#4B4B4B]">{reward.piece.name}</p>
-              <p className="text-sm font-bold text-[#6B6B6B]">
-                <Sticker e={outfit.emoji} size={20} /> {outfit.name}: {owned}/{outfit.pieces.length}
-              </p>
+              <ProgressBar value={owned / TILES_PER_OUTFIT} color="#1CB0F6" height={12} />
             </div>
+            <span className="text-sm font-extrabold text-[#6B6B6B]">
+              {owned}/{TILES_PER_OUTFIT}
+            </span>
           </div>
-          <div className="mt-3">
-            <ProgressBar value={owned / outfit.pieces.length} color="#CE82FF" height={12} />
-          </div>
+          <p className="mt-1 text-center text-sm font-bold text-[#6B6B6B]">
+            <Sticker e={outfit.emoji} size={18} /> {outfit.name}
+          </p>
           {outfitDone && <p className="mt-2 font-extrabold text-[#A568CC]">✨ ¡Traje completo! Equípalo en el Armario.</p>}
         </motion.div>
       )}

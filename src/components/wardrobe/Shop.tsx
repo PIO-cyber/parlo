@@ -73,8 +73,8 @@ export function Shop() {
     },
     {
       emoji: piece?.emoji ?? '👕',
-      name: 'Pieza de traje',
-      info: piece ? `Consigue «${piece.name}» para el Armario sin esperar.` : 'Ya tienes todas las piezas.',
+      name: 'Pieza de rompecabezas',
+      info: piece ? `Destapa la ${piece.name} sin esperar.` : 'Ya tienes todas las piezas.',
       cost: priceOf(progress, PIECE_COST),
       off: piece ? null : 'Completo',
       buy: () => {

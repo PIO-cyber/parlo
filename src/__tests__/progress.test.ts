@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addTile, isOutfitComplete, migrateToTiles, nextTile, OUTFITS, ownedTiles, tilesOf } from '../data/outfits'
 import { sanEs } from '../lib/chessAi'
 import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
 import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, applyChest, chestDue, fuerzaCost, lessonRewardOf, rollChest, maxFuerza, priceOf, progressFromData, touchStreak } from '../store/useProgress'
@@ -239,5 +240,48 @@ describe('cada cuánto sale un cofre', () => {
   it('sale cada 2 lecciones nuevas', () => {
     expect([1, 2, 3, 4, 5, 6].map(chestDue)).toEqual([false, true, false, true, false, true])
     expect(chestDue(0)).toBe(false)
+  })
+})
+
+describe('rompecabezas de trajes', () => {
+  const o = OUTFITS[0]
+  it('cada traje tiene 9 piezas y con las 9 se consigue el traje entero', () => {
+    let owned: string[] = []
+    for (let i = 0; i < 9; i++) {
+      expect(isOutfitComplete(o, owned)).toBe(false)
+      owned = addTile(owned, nextTile(owned)!)
+    }
+    expect(ownedTiles(o, owned)).toHaveLength(9)
+    expect(isOutfitComplete(o, owned)).toBe(true)
+    // la siguiente pieza ya es del segundo traje
+    expect(nextTile(owned)!.outfitId).toBe(OUTFITS[1].id)
+  })
+  it('las lecciones dan primero las piezas verdes y azules; morada y amarilla al final', () => {
+    let owned: string[] = []
+    const order: string[] = []
+    for (let i = 0; i < 9; i++) {
+      const t = nextTile(owned)!
+      order.push(t.rarity)
+      owned = addTile(owned, t)
+    }
+    expect(order.slice(-2)).toEqual(['epico', 'legendario'])
+  })
+  it('un cofre da la pieza de su color si falta', () => {
+    expect(nextTile([], 'legendario')!.rarity).toBe('legendario')
+    const all = tilesOf(o).filter((t) => t.rarity === 'epico').map((t) => t.id)
+    expect(nextTile(all, 'epico')).toBeNull()
+  })
+  it('las prendas que ya tenías cuentan como piezas', () => {
+    const two = o.pieces.slice(0, 2).map((p) => p.id)
+    expect(ownedTiles(o, migrateToTiles(two))).toHaveLength(5)
+    const four = o.pieces.map((p) => p.id)
+    expect(ownedTiles(o, migrateToTiles(four))).toHaveLength(9)
+    // no se vuelve a sumar
+    expect(migrateToTiles(migrateToTiles(two))).toEqual(migrateToTiles(two))
+  })
+  it('el cofre aplica su pieza', () => {
+    const tile = nextTile([], 'raro')!
+    const p = applyChest(initialProgress(), { tier: 'raro', gems: 100, fuerza: 0, fullFuerza: false, plan: null, tile })
+    expect(p.pieces).toContain(tile.id)
   })
 })

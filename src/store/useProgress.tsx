@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ACHIEVEMENTS, ALL_DONE_ID, challengesFor, isUnlocked, type Achievement } from '../data/achievements'
 import { COURSES } from '../data/course'
-import { ALL_PIECES, outfitOfPiece } from '../data/outfits'
+import { addTile, EVERYTHING, migrateToTiles, nextTile, OUTFITS, type PuzzleTile } from '../data/outfits'
 import type { CourseId, DailyStats, GameResult, GameReward, LessonReward, LevelId, Progress, Stats } from '../types'
 
 /** XP por repetir una lección ya completada */
@@ -74,6 +74,8 @@ export interface ChestResult {
   fullFuerza: boolean
   /** Plan de regalo por 3 días (épico: Oro, legendario: Diamante; 5 %) */
   plan: PlanTier | null
+  /** Pieza de rompecabezas del color del cofre, si falta alguna de ese color en el traje actual */
+  tile?: PuzzleTile | null
 }
 export const CHEST_PLAN_DAYS = 3
 /** Sale un cofre cada 2 lecciones nuevas */
@@ -107,6 +109,7 @@ export function rollChest(rnd: () => number = Math.random): ChestResult {
 /** Aplica el premio de un cofre al progreso */
 export function applyChest(p: Progress, c: ChestResult, now = Date.now()): Progress {
   let next: Progress = { ...p, gems: p.gems + c.gems }
+  if (c.tile) next = { ...next, pieces: addTile(next.pieces, c.tile) }
   if (c.plan) {
     const current = gemTierOf(next, now) ?? ''
     const best = planTierOf(next, now) ?? ''
@@ -115,7 +118,7 @@ export function applyChest(p: Progress, c: ChestResult, now = Date.now()): Progr
     else if (PLAN_RANK[best] > PLAN_RANK[c.plan]) next = { ...next, gems: next.gems + 200 } // ya tiene uno mejor: 200 gemas en su lugar
     else {
       next = { ...next, planTier: c.plan, planUntil: Math.max(now + days, next.planUntil), heartsUpdatedAt: now }
-      if (PLANS[c.plan].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...ALL_PIECES.map((x) => x.id)])] }
+      if (PLANS[c.plan].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...EVERYTHING])] }
     }
   }
   const max = maxFuerza(next)
@@ -365,6 +368,7 @@ function sanitize(raw: unknown): Partial<Progress> {
   }
   out.fuerzaV = 2
   if (typeof out.planTier === 'string' && !(out.planTier in PLANS)) out.planTier = ''
+  if (Array.isArray(out.pieces)) out.pieces = migrateToTiles(out.pieces as string[])
   return out as Partial<Progress>
 }
 
@@ -487,7 +491,8 @@ export function progressFromData(data: unknown): Progress | null {
 /** ¿Toca pieza en la lección nueva número n? Una cada 2 o 3, alternando. */
 export const pieceDue = (n: number) => n % 5 === 2 || n % 5 === 0
 
-export const nextPiece = (owned: string[]) => ALL_PIECES.find((p) => !owned.includes(p.id)) ?? null
+/** Siguiente pieza de rompecabezas que se gana (null si ya están todos los trajes) */
+export const nextPiece = (owned: string[]) => nextTile(owned)
 
 /** Premio de una lección: repetirla es práctica (5 XP, sin gemas ni pieza); nueva da 10 XP (+5 si es perfecta), gemas y la siguiente pieza del evento. */
 export function lessonRewardOf(p: Progress, lessonId: string, perfect: boolean) {
@@ -580,7 +585,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           const hearts = Math.min(max, p.hearts + amount)
           return { ...p, hearts, heartsUpdatedAt: hearts >= max ? Date.now() : p.heartsUpdatedAt }
         }),
-      openChest: (c = rollChest()) => {
+      openChest: (rolled = rollChest()) => {
+        const c: ChestResult = { ...rolled, tile: rolled.tier === 'comun' ? null : nextTile(ref.current.pieces, rolled.tier) }
         update((p) => applyChest(p, c))
         return c
       },
@@ -593,7 +599,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           if (now && now.tier !== before) {
             // Plan pagado recién confirmado: batería llena y, con Diamante, todos los trajes
             next = { ...next, hearts: maxFuerza(next), heartsUpdatedAt: Date.now() }
-            if (PLANS[now.tier].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...ALL_PIECES.map((x) => x.id)])] }
+            if (PLANS[now.tier].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...EVERYTHING])] }
           }
           return regenHearts(next)
         })
@@ -610,7 +616,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           hearts: plan.max,
           heartsUpdatedAt: Date.now(),
           // Diamante: todos los trajes completos, para siempre
-          pieces: plan.allOutfits ? [...new Set([...p.pieces, ...ALL_PIECES.map((x) => x.id)])] : p.pieces,
+          pieces: plan.allOutfits ? [...new Set([...p.pieces, ...EVERYTHING])] : p.pieces,
         }))
         return true
       },
@@ -661,7 +667,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           lostStreak,
           repair,
           completed: { ...p.completed, [lessonId]: true },
-          pieces: piece ? [...p.pieces, piece.id] : p.pieces,
+          pieces: piece ? addTile(p.pieces, piece) : p.pieces,
         }))
 
         return {
@@ -669,7 +675,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           xp,
           gems,
           piece,
-          outfit: piece ? outfitOfPiece(piece.id) : null,
+          outfit: piece ? (OUTFITS.find((o) => o.id === piece.outfitId) ?? null) : null,
           streak,
           streakIncreased,
           repairProgress: p.repair.active ? repair.progress : null,
@@ -712,7 +718,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const p = ref.current
         const piece = nextPiece(p.pieces)
         if (!piece || p.gems < priceOf(p, PIECE_COST)) return null
-        update((q) => ({ ...q, gems: q.gems - priceOf(q, PIECE_COST), pieces: [...q.pieces, piece.id] }))
+        update((q) => ({ ...q, gems: q.gems - priceOf(q, PIECE_COST), pieces: addTile(q.pieces, piece) }))
         return piece.name
       },
       claimChest: () => {
@@ -762,7 +768,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         update(() => ({
           ...(resigned ? p : bump(gainXp(touchStreak(p).next, xp), ...(win ? (['games', 'wins'] as const) : (['games'] as const)))),
           gems: p.gems + gems,
-          pieces: piece ? [...p.pieces, piece.id] : p.pieces,
+          pieces: piece ? addTile(p.pieces, piece) : p.pieces,
           kikoBy: { ...p.kikoBy, [scenarioId]: { level, streak } },
           // Nivel de partida para las mini partidas que aún no jugaste: el último que alcanzaste
           kiko: { level, streak: 0 },
@@ -781,7 +787,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       grantPiece: () => {
         const piece = nextPiece(ref.current.pieces)
         if (!piece) return null
-        update((p) => ({ ...p, pieces: [...p.pieces, piece.id] }))
+        update((p) => ({ ...p, pieces: addTile(p.pieces, piece) }))
         return piece.name
       },
       jumpToLevel: (level) => update((p) => completeLevelsBefore(p, level)),

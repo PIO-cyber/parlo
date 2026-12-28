@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
-import { ALL_PIECES, SEASON, seasonDaysLeft } from '../../data/outfits'
+import { ALL_TILES, SEASON, seasonDaysLeft } from '../../data/outfits'
 import { useProgress } from '../../store/useProgress'
 import { ProgressBar } from '../ui/ProgressBar'
 
@@ -9,8 +9,8 @@ export function SeasonBanner({ onOpen }: { onOpen: () => void }) {
   const { progress } = useProgress()
   const days = seasonDaysLeft()
   if (days <= 0) return null
-  const owned = progress.pieces.length
-  const total = ALL_PIECES.length
+  const owned = ALL_TILES.filter((t) => progress.pieces.includes(t.id)).length
+  const total = ALL_TILES.length
 
   return (
     <motion.button
@@ -28,7 +28,7 @@ export function SeasonBanner({ onOpen }: { onOpen: () => void }) {
         </span>
         <span className="block text-lg font-extrabold text-[#4B4B4B]">{SEASON.short}</span>
         <span className="mb-1.5 block text-sm font-bold text-[#6B6B6B]">
-          {owned >= total ? '¡Tienes todas las piezas de la temporada!' : `Gana 1 pieza de traje cada 2 o 3 lecciones · ${owned}/${total}`}
+          {owned >= total ? '¡Completaste todos los rompecabezas!' : `Arma rompecabezas para ganar trajes · ${owned}/${total} piezas`}
         </span>
         <ProgressBar value={owned / total} color="#CE82FF" height={10} />
       </span>

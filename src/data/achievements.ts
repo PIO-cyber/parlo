@@ -1,6 +1,6 @@
 import type { CourseId, Progress } from '../types'
 import { allLessons, isCourseLoaded, LESSON_COUNT } from './course'
-import { ALL_PIECES } from './outfits'
+import { ALL_TILES } from './outfits'
 
 // ── Desafíos diarios ────────────────────────────────────────────────────────
 export interface Challenge {
@@ -101,7 +101,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'graduate', emoji: '🏆', title: 'Graduado', description: 'Termina un curso completo', gems: 150,
     progress: (p) => [ALL_COURSES.some((c) => finishedCourse(p, c)) ? 1 : 0, 1],
   },
-  { id: 'fashion', emoji: '👗', title: 'Con estilo', description: 'Consigue todas las piezas del armario', gems: 100, progress: (p) => [p.pieces.length, ALL_PIECES.length] },
+  { id: 'fashion', emoji: '👗', title: 'Con estilo', description: 'Consigue todas las piezas del armario', gems: 100, progress: (p) => [ALL_TILES.filter((t) => p.pieces.includes(t.id)).length, ALL_TILES.length] },
 ]
 
 export const isUnlocked = (a: Achievement, p: Progress) => {

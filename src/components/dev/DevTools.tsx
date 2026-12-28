@@ -62,7 +62,7 @@ export function DevTools({ onJumpAdvanced }: { onJumpAdvanced: () => void }) {
             </div>
             <p className="mt-2 text-center text-[11px] font-bold text-[#CFCFCF]">
               Racha {api.progress.streak} · perdida {api.progress.lostStreak} · rescate {api.progress.repair.active ? `${api.progress.repair.progress}/3` : 'inactivo'} · piezas{' '}
-              {api.progress.pieces.length}/8
+              {api.progress.pieces.filter((x) => x.includes('-tile')).length} piezas de rompecabezas
             </p>
           </motion.div>
         )}

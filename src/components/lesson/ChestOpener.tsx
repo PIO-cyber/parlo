@@ -136,6 +136,7 @@ export function ChestOpener({ onOpened }: { onOpened?: (c: ChestResult) => void 
               {result.fuerza > 0 && <li>+{result.fuerza} de fuerza ⚡</li>}
               {result.fullFuerza && <li>🔋 ¡Recarga completa de fuerza!</li>}
               {result.plan && <li>🎁 ¡Plan {PLANS[result.plan].name} gratis por {CHEST_PLAN_DAYS} días!</li>}
+              {result.tile && <li>🧩 ¡Pieza de rompecabezas {info.name.toLowerCase()}!</li>}
             </ul>
           </motion.div>
         )}

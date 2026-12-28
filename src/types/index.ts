@@ -112,6 +112,8 @@ export interface Course {
 
 export type Slot = 'helmet' | 'shirt' | 'accessory' | 'background'
 
+import type { PuzzleTile } from '../data/outfits'
+
 export interface OutfitPiece {
   id: string
   slot: Slot
@@ -195,7 +197,7 @@ export type GameResult = 'win' | 'loss' | 'draw'
 export interface GameReward {
   xp: number
   gems: number
-  piece: OutfitPiece | null
+  piece: PuzzleTile | null
   /** Cambio de nivel de Kiko: +1, −1 o 0 */
   levelChange: number
   level: number
@@ -229,7 +231,7 @@ export interface LessonReward {
   practice: boolean
   xp: number
   gems: number
-  piece: OutfitPiece | null
+  piece: PuzzleTile | null
   outfit: Outfit | null
   streak: number
   streakIncreased: boolean

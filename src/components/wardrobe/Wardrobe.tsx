@@ -1,31 +1,25 @@
 import { motion } from 'framer-motion'
 import { Sticker } from '../ui/Sticker'
-import { Eye, Lock } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useState } from 'react'
-import { isOutfitComplete, OUTFITS, SEASON } from '../../data/outfits'
+import { currentPuzzle, isOutfitComplete, OUTFITS, ownedTiles, SEASON, TILES_PER_OUTFIT } from '../../data/outfits'
 import { useProgress } from '../../store/useProgress'
-import type { Slot } from '../../types'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Avatar, slotsForOutfit, type AvatarSlots } from './Avatar'
 import { Shop } from './Shop'
-
-const SLOT_LABEL: Record<Slot, string> = {
-  helmet: 'Casco',
-  shirt: 'Camiseta',
-  accessory: 'Accesorio',
-  background: 'Fondo',
-}
+import { PuzzleBoard } from './PuzzleBoard'
 
 export function Wardrobe() {
   const { progress, equipOutfit } = useProgress()
   const [preview, setPreview] = useState<string | null>(null)
 
-  const totalPieces = OUTFITS.reduce((n, o) => n + o.pieces.length, 0)
+  const complete0 = (o: (typeof OUTFITS)[number]) => isOutfitComplete(o, progress.pieces)
+  const puzzle = currentPuzzle(progress.pieces)
+  const puzzleDone = puzzle ? ownedTiles(puzzle, progress.pieces).length : 0
   const previewOutfit = OUTFITS.find((o) => o.id === preview)
-  const slots: AvatarSlots = previewOutfit
-    ? Object.fromEntries(previewOutfit.pieces.filter((p) => progress.pieces.includes(p.id)).map((p) => [p.slot, previewOutfit.id]))
-    : slotsForOutfit(progress.equippedOutfit)
+  // «Probar» y «Ver traje» muestran el traje completo, aunque aún no lo tengas
+  const slots: AvatarSlots = previewOutfit ? slotsForOutfit(previewOutfit.id) : slotsForOutfit(progress.equippedOutfit)
 
   return (
     <div>
@@ -42,14 +36,39 @@ export function Wardrobe() {
               ? `Llevas: ${OUTFITS.find((o) => o.id === progress.equippedOutfit)?.name}`
               : 'Kiko con su ropa de siempre'}
         </p>
-        <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
-          Piezas de temporada: {progress.pieces.length}/{totalPieces} · ganas 1 cada 2 o 3 lecciones nuevas
-        </p>
       </div>
+
+      {/* Rompecabezas del traje que estás armando */}
+      {puzzle ? (
+        <div className="mb-6 flex flex-col items-center rounded-3xl border-2 border-[#E5E5E5] p-5 text-center">
+          <PuzzleBoard outfit={puzzle} owned={progress.pieces} size={252} />
+          <div className="mt-4 flex w-full max-w-xs items-center gap-3">
+            <div className="flex-1">
+              <ProgressBar value={puzzleDone / TILES_PER_OUTFIT} color="#1CB0F6" height={14} />
+            </div>
+            <span className="font-extrabold text-[#6B6B6B]">
+              {puzzleDone}/{TILES_PER_OUTFIT}
+            </span>
+          </div>
+          <h2 className="mt-3 text-xl font-extrabold text-[#4B4B4B]">
+            ¡Completa este rompecabezas y consigue el <span className="text-[#1CB0F6]">{puzzle.name}</span>!
+          </h2>
+          <p className="mt-1 text-sm font-bold text-[#6B6B6B]">
+            Ganas 1 pieza cada 2 o 3 lecciones nuevas. Los cofres verde, azul, morado y amarillo pueden traer la pieza de su color.
+          </p>
+          <div className="mt-3 w-full max-w-xs">
+            <Button3D variant="blue" full size="sm" onClick={() => setPreview((p) => (p === puzzle.id ? null : puzzle.id))}>
+              {preview === puzzle.id ? 'Dejar de mirar' : 'Ver traje'}
+            </Button3D>
+          </div>
+        </div>
+      ) : (
+        <p className="mb-6 rounded-3xl bg-[#F8EEFF] p-4 text-center font-extrabold text-[#A568CC]">🎉 ¡Completaste todos los rompecabezas de la temporada!</p>
+      )}
 
       <div className="grid gap-4">
         {OUTFITS.map((outfit) => {
-          const owned = outfit.pieces.filter((p) => progress.pieces.includes(p.id)).length
+          const owned = complete0(outfit) ? TILES_PER_OUTFIT : ownedTiles(outfit, progress.pieces).length
           const complete = isOutfitComplete(outfit, progress.pieces)
           const equipped = progress.equippedOutfit === outfit.id
           return (
@@ -73,29 +92,16 @@ export function Wardrobe() {
                 </button>
               </div>
 
-              <div className="mt-4 grid grid-cols-4 gap-2">
-                {outfit.pieces.map((piece) => {
-                  const has = progress.pieces.includes(piece.id)
-                  return (
-                    <div
-                      key={piece.id}
-                      className={`flex flex-col items-center rounded-2xl border-2 p-2 text-center ${
-                        has ? 'border-[#CE82FF] bg-[#F8EEFF]' : 'border-dashed border-[#E5E5E5] bg-[#F7F7F7]'
-                      }`}
-                    >
-                      <span className="text-3xl">{has ? <Sticker e={piece.emoji} size={34} /> : <Lock className="m-1 text-[#6B6B6B]" aria-label="Bloqueada" />}</span>
-                      <span className="mt-1 text-[11px] font-extrabold leading-tight text-[#6B6B6B]">{has ? piece.name : SLOT_LABEL[piece.slot]}</span>
-                    </div>
-                  )
-                })}
+              <div className="mt-4 flex justify-center">
+                <PuzzleBoard outfit={outfit} owned={progress.pieces} size={150} peek={false} />
               </div>
 
               <div className="mt-4 flex items-center gap-3">
                 <div className="flex-1">
-                  <ProgressBar value={owned / outfit.pieces.length} color="#CE82FF" height={12} />
+                  <ProgressBar value={owned / TILES_PER_OUTFIT} color="#CE82FF" height={12} />
                 </div>
                 <span className="text-sm font-extrabold text-[#A568CC]">
-                  {owned}/{outfit.pieces.length}
+                  {owned}/{TILES_PER_OUTFIT}
                 </span>
               </div>
 
@@ -106,7 +112,7 @@ export function Wardrobe() {
                   </Button3D>
                 ) : (
                   <Button3D variant="purple" full size="sm" disabled={!complete} onClick={() => equipOutfit(outfit.id)}>
-                    {complete ? 'Equipar traje' : `Faltan ${outfit.pieces.length - owned} piezas`}
+                    {complete ? 'Equipar traje' : `Faltan ${TILES_PER_OUTFIT - owned} piezas`}
                   </Button3D>
                 )}
               </div>
