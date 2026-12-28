@@ -58,7 +58,7 @@ export type ChestTier = 'comun' | 'poco' | 'raro' | 'epico' | 'legendario'
 /** Probabilidad de cada cofre. Lo que no llega a 100 % (el 14 %) cae en el común. */
 export const CHEST_ODDS: Record<ChestTier, number> = { legendario: 0.01, epico: 0.05, raro: 0.1, poco: 0.2, comun: 0.64 }
 export const CHEST_INFO: Record<ChestTier, { name: string; gems: [number, number]; color: string; dark: string }> = {
-  comun: { name: 'Común', gems: [10, 50], color: '#B8C1CC', dark: '#7D8794' },
+  comun: { name: 'Común', gems: [10, 50], color: '#B7793C', dark: '#7A4A1E' },
   poco: { name: 'Poco común', gems: [40, 80], color: '#58CC02', dark: '#3C8A00' },
   raro: { name: 'Raro', gems: [100, 150], color: '#1CB0F6', dark: '#1679A8' },
   epico: { name: 'Épico', gems: [150, 200], color: '#CE82FF', dark: '#8E44C4' },
@@ -76,6 +76,11 @@ export interface ChestResult {
   plan: PlanTier | null
 }
 export const CHEST_PLAN_DAYS = 3
+/** Sale un cofre cada 2 lecciones nuevas */
+export const CHEST_EVERY = 2
+export const chestDue = (lessonsDone: number) => lessonsDone > 0 && lessonsDone % CHEST_EVERY === 0
+/** Orden de las categorías, de la más baja a la más alta */
+export const CHEST_TIERS: ChestTier[] = ['comun', 'poco', 'raro', 'epico', 'legendario']
 const CHEST_ORDER: ChestTier[] = ['legendario', 'epico', 'raro', 'poco', 'comun']
 /** Tira un cofre. `rnd` se puede cambiar en las pruebas. */
 export function rollChest(rnd: () => number = Math.random): ChestResult {

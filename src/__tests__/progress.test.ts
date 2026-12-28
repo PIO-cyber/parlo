@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanEs } from '../lib/chessAi'
 import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
-import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, applyChest, fuerzaCost, lessonRewardOf, rollChest, maxFuerza, priceOf, progressFromData, touchStreak } from '../store/useProgress'
+import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, applyChest, chestDue, fuerzaCost, lessonRewardOf, rollChest, maxFuerza, priceOf, progressFromData, touchStreak } from '../store/useProgress'
 import type { Progress } from '../types'
 
 const base = (over: Partial<Progress> = {}): Progress => ({ ...initialProgress(), onboarded: true, ...over })
@@ -232,5 +232,12 @@ describe('cofres', () => {
     const r = applyChest(p, { tier: 'epico', gems: 150, fuerza: 0, fullFuerza: false, plan: 'oro' })
     expect(r.planTier).toBe('diamante')
     expect(r.gems).toBe(p.gems + 350)
+  })
+})
+
+describe('cada cuánto sale un cofre', () => {
+  it('sale cada 2 lecciones nuevas', () => {
+    expect([1, 2, 3, 4, 5, 6].map(chestDue)).toEqual([false, true, false, true, false, true])
+    expect(chestDue(0)).toBe(false)
   })
 })

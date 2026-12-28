@@ -5,7 +5,7 @@ import { Flame, Gem, Target, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { isOutfitComplete, SEASON } from '../../data/outfits'
 import { sounds } from '../../lib/sounds'
-import { boostActive, nextPiece, pieceDue, REPAIR_TARGET, useProgress } from '../../store/useProgress'
+import { boostActive, CHEST_EVERY, chestDue, nextPiece, pieceDue, REPAIR_TARGET, useProgress } from '../../store/useProgress'
 import type { LessonReward } from '../../types'
 import { Zavi } from '../zavi/Zavi'
 import { ChestOpener } from './ChestOpener'
@@ -42,6 +42,8 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
 
   const played = useRef(false)
   const [chestOpened, setChestOpened] = useState(false)
+  // Se decide una vez al abrir el resumen (la lección ya cuenta como hecha)
+  const [hasChest] = useState(() => !reward.practice && chestDue(done))
 
   useEffect(() => {
     if (!played.current) sounds.fanfare()
@@ -151,12 +153,15 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         </p>
       )}
 
-      {/* Cofre: solo en lecciones nuevas; hay que abrirlo antes de seguir */}
-      {!reward.practice && <ChestOpener onOpened={() => setChestOpened(true)} />}
+      {/* Cofre: cada 2 lecciones nuevas; hay que abrirlo antes de seguir */}
+      {hasChest && <ChestOpener onOpened={() => setChestOpened(true)} />}
+      {!reward.practice && !hasChest && (
+        <p className="mt-4 font-bold text-[#6B6B6B]">🎁 Próximo cofre en {CHEST_EVERY - (done % CHEST_EVERY)} {CHEST_EVERY - (done % CHEST_EVERY) === 1 ? 'lección nueva' : 'lecciones nuevas'}.</p>
+      )}
 
       <div className="mt-8 w-full">
-        <Button3D full onClick={onContinue} autoFocus disabled={!reward.practice && !chestOpened}>
-          {!reward.practice && !chestOpened ? 'Abre el cofre para seguir' : 'Continuar'}
+        <Button3D full onClick={onContinue} autoFocus disabled={hasChest && !chestOpened}>
+          {hasChest && !chestOpened ? 'Abre el cofre para seguir' : 'Continuar'}
         </Button3D>
       </div>
     </div>
