@@ -26,6 +26,7 @@ function Paw({ size }: { size: number }) {
 export function PuzzleBoard({ outfit, owned, size = 270, fresh, peek = true }: { outfit: Outfit; owned: string[]; size?: number; fresh?: string | null; peek?: boolean }) {
   const tiles = tilesOf(outfit)
   const have = new Set(ownedTiles(outfit, owned).map((t) => t.id))
+  const complete = have.size === TILES_PER_OUTFIT
   const cell = size / 3
   const pad = Math.round(size * 0.04)
   return (
@@ -33,7 +34,15 @@ export function PuzzleBoard({ outfit, owned, size = 270, fresh, peek = true }: {
       {peek && (
         // Kiko se asoma por arriba del tablero
         <div className="relative z-0 -mb-8 overflow-hidden" style={{ height: size * 0.36 }} aria-hidden>
-          <Avatar size={size * 0.5} slots={{}} pose="wave" />
+          {/* Mientras falten piezas, Kiko se asoma como una sombra misteriosa */}
+          <div style={complete ? undefined : { filter: 'brightness(0)', opacity: 0.28 }}>
+            <Avatar size={size * 0.5} slots={complete ? slotsForOutfit(outfit.id) : {}} pose="wave" />
+          </div>
+          {!complete && (
+            <span className="absolute inset-x-0 top-[38%] text-center font-black text-white" style={{ fontSize: size * 0.11, textShadow: '0 2px 0 #00000033' }}>
+              ?
+            </span>
+          )}
         </div>
       )}
       <div
@@ -47,6 +56,21 @@ export function PuzzleBoard({ outfit, owned, size = 270, fresh, peek = true }: {
           <div className="absolute" style={{ left: -size * 0.225, top: -size * 0.2, width: size * 1.45, height: size * 1.45 }}>
             <Avatar size={size * 1.45} slots={slotsForOutfit(outfit.id)} pose="cheer" />
           </div>
+          {/* La cara de Kiko queda tapada hasta completar el rompecabezas */}
+          <AnimatePresence>
+            {!complete && (
+              <motion.div
+                className="absolute flex items-center justify-center rounded-[50%] border-4 border-white bg-[#DDE6EC]"
+                style={{ left: size * 0.17, top: size * 0.25, width: size * 0.66, height: size * 0.5 }}
+                exit={{ opacity: 0, scale: 1.3 }}
+                transition={{ duration: 0.6 }}
+              >
+                <span className="font-black text-[#9AABB8]" style={{ fontSize: size * 0.2 }}>
+                  ?
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
           {/* Cuadros tapados */}
           {tiles.map((t) => {
             const info = CHEST_INFO[t.rarity]
