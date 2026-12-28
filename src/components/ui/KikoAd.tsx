@@ -18,6 +18,9 @@ const LINES = [
 /** Voz grabada de cada línea (ElevenLabs, voz masculina); si no carga, se usa la voz del navegador */
 const AUDIO = LINES.map((_, i) => `${import.meta.env.BASE_URL}audio/kiko-ad/${i + 1}.mp3`)
 
+/** Video de Kiko promocionando el plan Diamante (vidIQ, sin sonido: la voz va aparte); si falla, se muestra el dibujo */
+const VIDEO = `${import.meta.env.BASE_URL}video/kiko-ad.mp4`
+
 /** Reproduce un audio y espera a que termine; false si no se pudo reproducir */
 function playClip(audio: HTMLAudioElement, src: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -39,6 +42,7 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
   const [clipPlaying, setClipPlaying] = useState(false)
   const speaking = ttsSpeaking || clipPlaying
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [videoFailed, setVideoFailed] = useState(false)
   const [line, setLine] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [voiceDone, setVoiceDone] = useState(false)
@@ -121,10 +125,25 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
             </button>
           </div>
 
-          <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="text-6xl" aria-hidden>
-            💎
-          </motion.div>
-          <Avatar size={190} slots={{}} speaking={speaking} pose={done ? 'cheer' : line === 0 ? 'wave' : 'idle'} />
+          {videoFailed ? (
+            <>
+              <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="text-6xl" aria-hidden>
+                💎
+              </motion.div>
+              <Avatar size={190} slots={{}} speaking={speaking} pose={done ? 'cheer' : line === 0 ? 'wave' : 'idle'} />
+            </>
+          ) : (
+            <video
+              src={VIDEO}
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+              onError={() => setVideoFailed(true)}
+              className="h-[46vh] max-h-[420px] w-auto rounded-3xl shadow-xl ring-4 ring-white/40"
+              aria-hidden
+            />
+          )}
 
           <div className="mt-4 min-h-[5.5rem] max-w-sm">
             <AnimatePresence mode="wait">
