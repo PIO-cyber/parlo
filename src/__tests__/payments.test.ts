@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
-import { readFileSync } from 'node:fs'
+import checkoutSrc from '../../supabase/functions/create-checkout/index.ts?raw'
+import paymentsSql from '../../supabase/payments.sql?raw'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { handleEvent, parseReference, PRICES, type Grant } from '../../supabase/functions/payment-webhook/index'
 import { PAID_PRICES_COP } from '../lib/payments'
@@ -54,8 +55,7 @@ describe('el plan pagado solo vale si lo dice el servidor', () => {
 
 describe('precios', () => {
   it('la app, create-checkout y el webhook usan los mismos precios', () => {
-    const src = readFileSync('supabase/functions/create-checkout/index.ts', 'utf8')
-    const m = /const PRICES[^=]*=\s*(\{[^}]*\})/.exec(src)!
+    const m = /const PRICES[^=]*=\s*(\{[^}]*\})/.exec(checkoutSrc)!
     const checkout = Function(`return (${m[1]})`)()
     expect(checkout).toEqual(PRICES)
     expect(PAID_PRICES_COP).toEqual(PRICES)
@@ -118,7 +118,7 @@ describe('webhook de Wompi', () => {
         create table auth.users (id uuid primary key);
         create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
       `)
-      await db.exec(readFileSync('supabase/payments.sql', 'utf8'))
+      await db.exec(paymentsSql)
       await db.query('insert into auth.users values ($1)', [USER])
     })
     const sqlGrant: Grant = async (a) =>
