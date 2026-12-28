@@ -273,7 +273,7 @@ export function TopBar() {
                       </p>
                       <p className="text-xs font-extrabold uppercase text-[#6B6B6B]">Fuerza</p>
                     </div>
-                    <Zavi size={52} pose={progress.hearts > 50 ? 'happy' : progress.hearts > 20 ? 'idle' : 'sad'} className="ml-auto" />
+                    <Zavi size={52} outfit={progress.equippedOutfit} pose={progress.hearts > 50 ? 'happy' : progress.hearts > 20 ? 'idle' : 'sad'} className="ml-auto" />
                   </div>
                   <p className="mb-3 font-bold text-[#6B6B6B]">
                     Cada ejercicio gasta fuerza: {FUERZA_CORRECT} si aciertas y {FUERZA_WRONG} si fallas.{' '}

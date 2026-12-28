@@ -348,6 +348,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           {status !== 'idle' && (
             <div key={`zavi-${pos}`} className="pointer-events-none absolute -top-[76px] right-3 z-10">
               <ZaviSays
+                outfit={progress.equippedOutfit}
                 size={56}
                 pose={status === 'correct' ? 'happy' : 'sad'}
                 text={status === 'correct' ? zaviCheer(attempts) : zaviComfort(attempts)}
@@ -381,7 +382,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         <div className="text-center">
           <div className="flex items-end justify-center">
             <Avatar size={120} slots={slotsForOutfit(progress.equippedOutfit)} pose="sad" />
-            <Zavi size={64} pose="sad" className="-ml-4" />
+            <Zavi size={64} outfit={progress.equippedOutfit} pose="sad" className="-ml-4" />
           </div>
           <h2 className="mt-3 flex items-center justify-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
             <FuerzaBattery value={0} size={26} /> Kiko y Zavi se quedaron sin fuerza

@@ -126,7 +126,7 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
               <div className={`pointer-events-none absolute top-1/3 hidden lg:block ${ui % 2 === 0 ? 'right-2' : 'left-2'}`}>
                 <div className="flex items-end">
                   <Avatar size={110} slots={slotsForOutfit(progress.equippedOutfit)} />
-                  <Zavi size={56} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-5" />
+                  <Zavi size={56} outfit={progress.equippedOutfit} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-5" />
                 </div>
               </div>
             </div>
