@@ -27,8 +27,32 @@ export const PLANS: Record<PlanTier, { name: string; cost: number; max: number; 
 export const PLAN_DAYS = 7
 /** Oro y Diamante tienen un 10 % de descuento en la tienda y al recargar */
 export const PLAN_DISCOUNT: Record<PlanTier, number> = { plata: 0, oro: 0.1, diamante: 0.1 }
+// ── Plan pagado con dinero (Wompi) ──
+// Vive solo en memoria y solo lo pone setServerPlan con lo que responde el servidor (tabla subscriptions).
+// La copia que se guarda en el progreso (paidTier/paidUntil) es para mostrar: nunca da beneficios.
+export type ServerPlan = { tier: PlanTier; until: number }
+let serverPlan: ServerPlan | null = null
+/** Solo para las pruebas y para useProgress: fija el plan pagado verificado por el servidor */
+export function setVerifiedServerPlan(plan: ServerPlan | null) {
+  serverPlan = plan && plan.tier in PLANS ? plan : null
+}
+export const verifiedServerPlan = (now = Date.now()) => (serverPlan && serverPlan.until > now ? serverPlan : null)
+const PLAN_RANK: Record<string, number> = { '': 0, plata: 1, oro: 2, diamante: 3 }
+/** Plan con gemas vigente (está en el progreso) */
+const gemTierOf = (p: Progress, now = Date.now()): PlanTier | null => (p.planTier && p.planUntil > now ? (p.planTier as PlanTier) : null)
+/** El mejor plan activo: el de gemas o el pagado verificado */
+export function planTierOf(p: Progress, now = Date.now()): PlanTier | null {
+  const gem = gemTierOf(p, now)
+  const paid = verifiedServerPlan(now)?.tier ?? null
+  if (!paid) return gem
+  if (!gem) return paid
+  return PLAN_RANK[paid] >= PLAN_RANK[gem] ? paid : gem
+}
 /** Plan activo (o null si no hay o ya caducó) */
-export const planOf = (p: Progress, now = Date.now()) => (p.planTier && p.planUntil > now ? PLANS[p.planTier as PlanTier] : null)
+export const planOf = (p: Progress, now = Date.now()) => {
+  const t = planTierOf(p, now)
+  return t ? PLANS[t] : null
+}
 // ── Cofres al terminar una lección nueva ──
 export type ChestTier = 'comun' | 'poco' | 'raro' | 'epico' | 'legendario'
 /** Probabilidad de cada cofre. Lo que no llega a 100 % (el 14 %) cae en el común. */
@@ -75,15 +99,15 @@ export function rollChest(rnd: () => number = Math.random): ChestResult {
     plan: tier === 'epico' && lucky ? 'oro' : tier === 'legendario' && lucky ? 'diamante' : null,
   }
 }
-const PLAN_RANK: Record<string, number> = { '': 0, plata: 1, oro: 2, diamante: 3 }
 /** Aplica el premio de un cofre al progreso */
 export function applyChest(p: Progress, c: ChestResult, now = Date.now()): Progress {
   let next: Progress = { ...p, gems: p.gems + c.gems }
   if (c.plan) {
-    const current = planOf(next, now) ? next.planTier : ''
+    const current = gemTierOf(next, now) ?? ''
+    const best = planTierOf(next, now) ?? ''
     const days = CHEST_PLAN_DAYS * 24 * 60 * 60 * 1000
     if (current === c.plan) next = { ...next, planUntil: next.planUntil + days }
-    else if (PLAN_RANK[current] > PLAN_RANK[c.plan]) next = { ...next, gems: next.gems + 200 } // ya tiene uno mejor: 200 gemas en su lugar
+    else if (PLAN_RANK[best] > PLAN_RANK[c.plan]) next = { ...next, gems: next.gems + 200 } // ya tiene uno mejor: 200 gemas en su lugar
     else {
       next = { ...next, planTier: c.plan, planUntil: Math.max(now + days, next.planUntil), heartsUpdatedAt: now }
       if (PLANS[c.plan].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...ALL_PIECES.map((x) => x.id)])] }
@@ -97,7 +121,7 @@ export function applyChest(p: Progress, c: ChestResult, now = Date.now()): Progr
 
 /** Precio en gemas con el descuento del plan activo */
 export const priceOf = (p: Progress, base: number) => {
-  const tier = planOf(p) ? (p.planTier as PlanTier) : null
+  const tier = planTierOf(p)
   return tier ? Math.round(base * (1 - PLAN_DISCOUNT[tier])) : base
 }
 export const maxFuerza = (p: Progress) => planOf(p)?.max ?? MAX_HEARTS
@@ -162,6 +186,8 @@ export const initialProgress = (): Progress => ({
   fuerzaV: 2,
   planTier: '',
   planUntil: 0,
+  paidTier: '',
+  paidUntil: 0,
   heartsUpdatedAt: Date.now(),
   streak: 0,
   lastActiveDay: null,
@@ -234,7 +260,8 @@ function gainXp(p: Progress, xp: number): Progress {
 /** Regenera corazones según el tiempo transcurrido. */
 function regenHearts(p: Progress, now = Date.now()): Progress {
   // Un plan caducado se quita y la fuerza vuelve al máximo normal
-  if (p.planTier && p.planUntil <= now) p = { ...p, planTier: '', planUntil: 0, hearts: Math.min(p.hearts, MAX_HEARTS) }
+  if (p.planTier && p.planUntil <= now) p = { ...p, planTier: '', planUntil: 0 }
+  if (p.hearts > maxFuerza(p)) p = { ...p, hearts: maxFuerza(p) }
   const max = maxFuerza(p)
   const ms = regenMsOf(p)
   if (planOf(p, now)?.unlimited) return p.hearts === max ? p : { ...p, hearts: max, heartsUpdatedAt: now }
@@ -376,6 +403,8 @@ interface ProgressApi {
   spendFuerza: (correct: boolean) => number
   /** Suma fuerza (combo de aciertos), sin pasar del máximo */
   gainFuerza: (amount: number) => void
+  /** Plan pagado según el servidor (null = ninguno). Solo lo llama la app tras leer subscriptions. */
+  setServerPlan: (plan: ServerPlan | null) => void
   /** Compra un plan de fuerza con gemas; devuelve si se pudo */
   buyPlan: (tier: PlanTier) => boolean
   /** Abre el cofre de una lección nueva (ya tirado o se tira ahora) y aplica el premio */
@@ -549,6 +578,20 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       openChest: (c = rollChest()) => {
         update((p) => applyChest(p, c))
         return c
+      },
+      setServerPlan: (plan) => {
+        const before = verifiedServerPlan()?.tier ?? null
+        setVerifiedServerPlan(plan)
+        const now = verifiedServerPlan()
+        update((p) => {
+          let next: Progress = { ...p, paidTier: now?.tier ?? '', paidUntil: now?.until ?? 0 }
+          if (now && now.tier !== before) {
+            // Plan pagado recién confirmado: batería llena y, con Diamante, todos los trajes
+            next = { ...next, hearts: maxFuerza(next), heartsUpdatedAt: Date.now() }
+            if (PLANS[now.tier].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...ALL_PIECES.map((x) => x.id)])] }
+          }
+          return regenHearts(next)
+        })
       },
       buyPlan: (tier) => {
         const plan = PLANS[tier]

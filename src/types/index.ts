@@ -138,6 +138,9 @@ export interface Progress {
   /** Plan de fuerza ('' sin plan) y hasta cuándo dura */
   planTier: string
   planUntil: number
+  /** Copia para mostrar del plan pagado (la verdad está en el servidor; no da beneficios) */
+  paidTier: string
+  paidUntil: number
   heartsUpdatedAt: number
   streak: number
   lastActiveDay: string | null
