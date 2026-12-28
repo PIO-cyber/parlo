@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useSpeak } from '../../hooks/useSpeak'
 import { sounds } from '../../lib/sounds'
 import { AD_FUERZA, adsLeft, PLAN_DAYS, PLANS, useProgress } from '../../store/useProgress'
@@ -99,11 +100,12 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
     return got.current
   }
 
-  return (
+  // En el body para que quede centrado en la pantalla aunque se abra desde la barra de arriba
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-gradient-to-b from-[#1CB0F6] to-[#1679A8] p-6 text-center text-white"
+          className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto bg-gradient-to-b from-[#1CB0F6] to-[#1679A8] px-6 pb-6 pt-16 text-center text-white"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -125,6 +127,7 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
             </button>
           </div>
 
+          <div className="my-auto flex w-full flex-col items-center">
           {videoFailed ? (
             <>
               <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="text-6xl" aria-hidden>
@@ -140,7 +143,7 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
               playsInline
               preload="auto"
               onError={() => setVideoFailed(true)}
-              className="h-[46vh] max-h-[420px] w-auto rounded-3xl shadow-xl ring-4 ring-white/40"
+              className="h-[40vh] max-h-[400px] w-auto rounded-3xl shadow-xl ring-4 ring-white/40"
               aria-hidden
             />
           )}
@@ -187,8 +190,10 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
               <p className="text-xs font-bold text-white/80">Te quedan {Math.max(0, adsLeft(progress) - (claimed ? 0 : 1))} anuncios con premio hoy.</p>
             </div>
           )}
+          </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
