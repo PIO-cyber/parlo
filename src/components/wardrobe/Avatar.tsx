@@ -84,12 +84,12 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           <stop offset="1" stopColor="#3FA34D" />
         </linearGradient>
         <radialGradient id={`fur-${uid}`} cx="0.5" cy="0.35" r="0.75">
-          <stop offset="0" stopColor="#FFAE52" />
-          <stop offset="1" stopColor="#F07A12" />
+          <stop offset="0" stopColor="#FF9A3C" />
+          <stop offset="1" stopColor="#E8610F" />
         </radialGradient>
         <linearGradient id={`muzzle-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#FFEBD6" />
+          <stop offset="0" stopColor="#FFFAF2" />
+          <stop offset="1" stopColor="#FFE6C9" />
         </linearGradient>
         <radialGradient id={`space-${uid}`} cx="0.3" cy="0.3" r="0.9">
           <stop offset="0" stopColor="#3B2F8F" />
@@ -221,7 +221,7 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             <g key={String(mirror)} transform={mirror ? 'translate(200 0) scale(-1 1)' : undefined}>
               <path d="M56 72 C48 50 50 26 62 12 C76 20 92 36 98 52 Z" fill={`url(#fur-${uid})`} />
               <path d="M63 60 C59 46 60 32 66 23 C75 31 85 42 89 51 Z" fill="#FFD9C2" />
-              <path d="M62 12 C57 18 54 25 53 32 C58 25 65 20 72 18 Z" fill="#7A3E12" opacity="0.85" />
+              <path d="M62 12 C56 19 52 29 52 38 C58 30 68 24 80 22 C74 17 68 13 62 12 Z" fill="#5A2A0E" />
             </g>
           ))}
 
@@ -280,9 +280,11 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
             </g>
           ) : pose === 'wave' ? (
             <g>
-              <ellipse cx="82" cy="78" rx="7.5" ry="9" fill="#2B2B2B" />
-              <circle cx="85" cy="74" r="3" fill="white" />
-              <circle cx="79.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
+              <ellipse cx="82" cy="78" rx="10.5" ry="12" fill="white" stroke="#2B2B2B" strokeWidth="1.6" />
+              <ellipse cx="82.5" cy="79" rx="7.5" ry="9" fill="#2F80D6" />
+              <ellipse cx="82.5" cy="79" rx="4.6" ry="5.8" fill="#14284B" />
+              <circle cx="85" cy="74.5" r="3.2" fill="white" />
+              <circle cx="79.5" cy="84" r="1.5" fill="white" opacity="0.85" />
               {/* guiño */}
               <path d="M111 79 Q118 84 125 79" stroke="#2B2B2B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
             </g>
@@ -292,13 +294,16 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
               animate={{ scaleY: [1, 1, 0.1, 1] }}
               transition={{ duration: 4, times: [0, 0.92, 0.96, 1], repeat: Infinity }}
             >
-              <ellipse cx="82" cy="78" rx="7.5" ry={pose === 'sad' ? 7.5 : 9} fill="#2B2B2B" />
-              <ellipse cx="118" cy="78" rx="7.5" ry={pose === 'sad' ? 7.5 : 9} fill="#2B2B2B" />
-              {/* al pensar mira hacia arriba */}
-              <circle cx={pose === 'think' ? 84 : 85} cy={pose === 'think' ? 72 : 74} r="3" fill="white" />
-              <circle cx={pose === 'think' ? 120 : 121} cy={pose === 'think' ? 72 : 74} r="3" fill="white" />
-              <circle cx="79.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
-              <circle cx="115.5" cy="82.5" r="1.4" fill="white" opacity="0.8" />
+              {[82, 118].map((cx) => (
+                <g key={cx}>
+                  <ellipse cx={cx} cy="78" rx="10.5" ry={pose === 'sad' ? 9.5 : 12} fill="white" stroke="#2B2B2B" strokeWidth="1.6" />
+                  <ellipse cx={cx + 0.5} cy={pose === 'think' ? 75 : 79} rx="7.5" ry={pose === 'sad' ? 7.5 : 9} fill="#2F80D6" />
+                  <ellipse cx={cx + 0.5} cy={pose === 'think' ? 75 : 79} rx="4.6" ry={pose === 'sad' ? 4.8 : 5.8} fill="#14284B" />
+                  {/* al pensar mira hacia arriba */}
+                  <circle cx={cx + 3} cy={pose === 'think' ? 71 : 74.5} r="3.2" fill="white" />
+                  <circle cx={cx - 2.5} cy={pose === 'think' ? 79 : 84} r="1.5" fill="white" opacity="0.85" />
+                </g>
+              ))}
             </motion.g>
           )}
           {pose === 'sad' && (
@@ -337,14 +342,12 @@ export function Avatar({ slots = {}, size = 160, speaking = false, listening = f
           ) : pose === 'think' ? (
             <path d="M100 100.5 L100 104 M93 108 Q100 106 108 109" fill="none" stroke="#2B2B2B" strokeWidth="2.6" strokeLinecap="round" />
           ) : (
-            <path
-              d="M100 100.5 L100 104 M90 104 Q95 110 100 104 Q105 110 110 104"
-              fill="none"
-              stroke="#2B2B2B"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <g>
+              {/* sonrisa abierta, como en el dibujo nuevo de Kiko */}
+              <path d="M100 100.5 L100 103.5" stroke="#2B2B2B" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M89 103.5 Q100 117 111 103.5 Q100 107 89 103.5 Z" fill="#7A1F2B" stroke="#2B2B2B" strokeWidth="2.2" strokeLinejoin="round" />
+              <ellipse cx="100" cy="110" rx="4.5" ry="2.2" fill="#FF7A90" />
+            </g>
           )}
 
           {/* ── Casco ── */}
