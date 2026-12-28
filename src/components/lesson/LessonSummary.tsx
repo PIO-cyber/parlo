@@ -2,12 +2,13 @@ import confetti from 'canvas-confetti'
 import { Sticker } from '../ui/Sticker'
 import { motion } from 'framer-motion'
 import { Flame, Gem, Target, Zap } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { isOutfitComplete, SEASON } from '../../data/outfits'
 import { sounds } from '../../lib/sounds'
 import { boostActive, nextPiece, pieceDue, REPAIR_TARGET, useProgress } from '../../store/useProgress'
 import type { LessonReward } from '../../types'
 import { Zavi } from '../zavi/Zavi'
+import { ChestOpener } from './ChestOpener'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import { Button3D } from '../ui/Button3D'
 import { ProgressBar } from '../ui/ProgressBar'
@@ -40,6 +41,7 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
   while (!pieceDue(done + lessonsToPiece)) lessonsToPiece++
 
   const played = useRef(false)
+  const [chestOpened, setChestOpened] = useState(false)
 
   useEffect(() => {
     if (!played.current) sounds.fanfare()
@@ -149,9 +151,12 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         </p>
       )}
 
+      {/* Cofre: solo en lecciones nuevas; hay que abrirlo antes de seguir */}
+      {!reward.practice && <ChestOpener onOpened={() => setChestOpened(true)} />}
+
       <div className="mt-8 w-full">
-        <Button3D full onClick={onContinue} autoFocus>
-          Continuar
+        <Button3D full onClick={onContinue} autoFocus disabled={!reward.practice && !chestOpened}>
+          {!reward.practice && !chestOpened ? 'Abre el cofre para seguir' : 'Continuar'}
         </Button3D>
       </div>
     </div>

@@ -29,6 +29,72 @@ export const PLAN_DAYS = 7
 export const PLAN_DISCOUNT: Record<PlanTier, number> = { plata: 0, oro: 0.1, diamante: 0.1 }
 /** Plan activo (o null si no hay o ya caducó) */
 export const planOf = (p: Progress, now = Date.now()) => (p.planTier && p.planUntil > now ? PLANS[p.planTier as PlanTier] : null)
+// ── Cofres al terminar una lección nueva ──
+export type ChestTier = 'comun' | 'poco' | 'raro' | 'epico' | 'legendario'
+/** Probabilidad de cada cofre. Lo que no llega a 100 % (el 14 %) cae en el común. */
+export const CHEST_ODDS: Record<ChestTier, number> = { legendario: 0.01, epico: 0.05, raro: 0.1, poco: 0.2, comun: 0.64 }
+export const CHEST_INFO: Record<ChestTier, { name: string; gems: [number, number]; color: string; dark: string }> = {
+  comun: { name: 'Común', gems: [10, 50], color: '#B8C1CC', dark: '#7D8794' },
+  poco: { name: 'Poco común', gems: [40, 80], color: '#58CC02', dark: '#3C8A00' },
+  raro: { name: 'Raro', gems: [100, 150], color: '#1CB0F6', dark: '#1679A8' },
+  epico: { name: 'Épico', gems: [150, 200], color: '#CE82FF', dark: '#8E44C4' },
+  legendario: { name: 'Legendario', gems: [500, 1000], color: '#FFC800', dark: '#C99A00' },
+}
+/** Lo que trae un cofre ya abierto */
+export interface ChestResult {
+  tier: ChestTier
+  gems: number
+  /** Fuerza que suma (5 en el poco común) */
+  fuerza: number
+  /** Recarga completa de fuerza (raro, 5 %) */
+  fullFuerza: boolean
+  /** Plan de regalo por 3 días (épico: Oro, legendario: Diamante; 5 %) */
+  plan: PlanTier | null
+}
+export const CHEST_PLAN_DAYS = 3
+const CHEST_ORDER: ChestTier[] = ['legendario', 'epico', 'raro', 'poco', 'comun']
+/** Tira un cofre. `rnd` se puede cambiar en las pruebas. */
+export function rollChest(rnd: () => number = Math.random): ChestResult {
+  let r = rnd()
+  let tier: ChestTier = 'comun'
+  for (const t of CHEST_ORDER) {
+    if (r < CHEST_ODDS[t]) {
+      tier = t
+      break
+    }
+    r -= CHEST_ODDS[t]
+  }
+  const [lo, hi] = CHEST_INFO[tier].gems
+  const gems = lo + Math.floor(rnd() * (hi - lo + 1))
+  const lucky = rnd() < 0.05
+  return {
+    tier,
+    gems,
+    fuerza: tier === 'poco' ? 5 : 0,
+    fullFuerza: tier === 'raro' && lucky,
+    plan: tier === 'epico' && lucky ? 'oro' : tier === 'legendario' && lucky ? 'diamante' : null,
+  }
+}
+const PLAN_RANK: Record<string, number> = { '': 0, plata: 1, oro: 2, diamante: 3 }
+/** Aplica el premio de un cofre al progreso */
+export function applyChest(p: Progress, c: ChestResult, now = Date.now()): Progress {
+  let next: Progress = { ...p, gems: p.gems + c.gems }
+  if (c.plan) {
+    const current = planOf(next, now) ? next.planTier : ''
+    const days = CHEST_PLAN_DAYS * 24 * 60 * 60 * 1000
+    if (current === c.plan) next = { ...next, planUntil: next.planUntil + days }
+    else if (PLAN_RANK[current] > PLAN_RANK[c.plan]) next = { ...next, gems: next.gems + 200 } // ya tiene uno mejor: 200 gemas en su lugar
+    else {
+      next = { ...next, planTier: c.plan, planUntil: Math.max(now + days, next.planUntil), heartsUpdatedAt: now }
+      if (PLANS[c.plan].allOutfits) next = { ...next, pieces: [...new Set([...next.pieces, ...ALL_PIECES.map((x) => x.id)])] }
+    }
+  }
+  const max = maxFuerza(next)
+  if (c.fullFuerza || c.plan) next = { ...next, hearts: max, heartsUpdatedAt: now }
+  else if (c.fuerza) next = { ...next, hearts: Math.min(max, next.hearts + c.fuerza) }
+  return next
+}
+
 /** Precio en gemas con el descuento del plan activo */
 export const priceOf = (p: Progress, base: number) => {
   const tier = planOf(p) ? (p.planTier as PlanTier) : null
@@ -312,6 +378,8 @@ interface ProgressApi {
   gainFuerza: (amount: number) => void
   /** Compra un plan de fuerza con gemas; devuelve si se pudo */
   buyPlan: (tier: PlanTier) => boolean
+  /** Abre el cofre de una lección nueva (ya tirado o se tira ahora) y aplica el premio */
+  openChest: (c?: ChestResult) => ChestResult
   refillHearts: (paid: boolean) => boolean
   completeLesson: (lessonId: string, perfect: boolean) => LessonReward
   failLesson: () => void
@@ -478,6 +546,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           const hearts = Math.min(max, p.hearts + amount)
           return { ...p, hearts, heartsUpdatedAt: hearts >= max ? Date.now() : p.heartsUpdatedAt }
         }),
+      openChest: (c = rollChest()) => {
+        update((p) => applyChest(p, c))
+        return c
+      },
       buyPlan: (tier) => {
         const plan = PLANS[tier]
         if (ref.current.gems < plan.cost) return false

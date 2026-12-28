@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanEs } from '../lib/chessAi'
 import { checkWritten, matchesSpoken, normalize } from '../lib/matching'
-import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, fuerzaCost, lessonRewardOf, maxFuerza, priceOf, progressFromData, touchStreak } from '../store/useProgress'
+import { checkStreak, dayKey, gameRewardOf, initialProgress, kikoFor, applyChest, fuerzaCost, lessonRewardOf, rollChest, maxFuerza, priceOf, progressFromData, touchStreak } from '../store/useProgress'
 import type { Progress } from '../types'
 
 const base = (over: Partial<Progress> = {}): Progress => ({ ...initialProgress(), onboarded: true, ...over })
@@ -195,5 +195,42 @@ describe('fuerza', () => {
     const p = { ...initialProgress(), planTier: 'oro', planUntil: Date.now() - 1 }
     expect(maxFuerza(p)).toBe(20)
     expect(priceOf(p, 50)).toBe(50)
+  })
+})
+
+describe('cofres', () => {
+  /** Números "al azar" fijos, en orden */
+  const seq = (...n: number[]) => () => n.shift() ?? 0
+  it('respeta las probabilidades: 1 % legendario, 5 % épico, 10 % raro, 20 % poco común, el resto común', () => {
+    expect(rollChest(seq(0.005, 0, 1)).tier).toBe('legendario')
+    expect(rollChest(seq(0.03, 0, 1)).tier).toBe('epico')
+    expect(rollChest(seq(0.1, 0, 1)).tier).toBe('raro')
+    expect(rollChest(seq(0.3, 0, 1)).tier).toBe('poco')
+    expect(rollChest(seq(0.5, 0, 1)).tier).toBe('comun')
+    expect(rollChest(seq(0.99, 0, 1)).tier).toBe('comun')
+  })
+  it('las gemas quedan dentro del rango de cada cofre', () => {
+    expect(rollChest(seq(0.5, 0, 1)).gems).toBe(10)
+    expect(rollChest(seq(0.5, 0.999, 1)).gems).toBe(50)
+    expect(rollChest(seq(0.005, 0.999, 1)).gems).toBe(1000)
+  })
+  it('el poco común trae 5 de fuerza; el raro, a veces recarga completa', () => {
+    expect(rollChest(seq(0.3, 0, 1)).fuerza).toBe(5)
+    expect(rollChest(seq(0.1, 0, 0.01)).fullFuerza).toBe(true)
+    expect(rollChest(seq(0.1, 0, 0.5)).fullFuerza).toBe(false)
+  })
+  it('épico con suerte da Oro y legendario con suerte da Diamante, por 3 días', () => {
+    const oro = rollChest(seq(0.03, 0, 0.01))
+    expect(oro.plan).toBe('oro')
+    const p = applyChest(initialProgress(), oro)
+    expect(p.planTier).toBe('oro')
+    expect(p.planUntil - Date.now()).toBeGreaterThan(2.9 * 86400000)
+    expect(rollChest(seq(0.005, 0, 0.01)).plan).toBe('diamante')
+  })
+  it('si ya tienes un plan mejor, el plan del cofre se cambia por 200 gemas', () => {
+    const p = { ...initialProgress(), planTier: 'diamante', planUntil: Date.now() + 86400000 }
+    const r = applyChest(p, { tier: 'epico', gems: 150, fuerza: 0, fullFuerza: false, plan: 'oro' })
+    expect(r.planTier).toBe('diamante')
+    expect(r.gems).toBe(p.gems + 350)
   })
 })
