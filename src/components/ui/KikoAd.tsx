@@ -15,6 +15,19 @@ const LINES = [
   '¡Y además te llevas todos los trajes completos!',
   'Gracias por ver este anuncio. ¡Aquí tienes tu fuerza!',
 ]
+/** Voz grabada de cada línea (ElevenLabs, voz masculina); si no carga, se usa la voz del navegador */
+const AUDIO = LINES.map((_, i) => `${import.meta.env.BASE_URL}audio/kiko-ad/${i + 1}.mp3`)
+
+/** Reproduce un audio y espera a que termine; false si no se pudo reproducir */
+function playClip(audio: HTMLAudioElement, src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    audio.src = src
+    audio.onended = () => resolve(true)
+    audio.onerror = () => resolve(false)
+    audio.play().catch(() => resolve(false))
+  })
+}
+
 /** Duración mínima del anuncio, aunque la voz termine antes */
 const MIN_MS = 15000
 
@@ -22,7 +35,10 @@ const MIN_MS = 15000
 /** onClose(rewarded): rewarded = se cobró la fuerza (o ya se había cobrado en este anuncio) */
 export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: boolean) => void }) {
   const { progress, watchAd, buyPlan } = useProgress()
-  const { speak, cancel, speaking } = useSpeak()
+  const { speak, cancel, speaking: ttsSpeaking } = useSpeak()
+  const [clipPlaying, setClipPlaying] = useState(false)
+  const speaking = ttsSpeaking || clipPlaying
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const [line, setLine] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [voiceDone, setVoiceDone] = useState(false)
@@ -40,11 +56,16 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
     got.current = false
     const start = Date.now()
     const tick = window.setInterval(() => setElapsed(Math.min(MIN_MS, Date.now() - start)), 100)
+    const audio = (audioRef.current ??= new Audio())
     ;(async () => {
       for (let i = 0; i < LINES.length; i++) {
         if (id !== run.current) return
         setLine(i)
-        await speak(LINES[i], 'es-CO', 1, { male: true })
+        setClipPlaying(true)
+        const ok = await playClip(audio, AUDIO[i])
+        setClipPlaying(false)
+        if (id !== run.current) return
+        if (!ok) await speak(LINES[i], 'es-CO', 1, { male: true })
         await new Promise((r) => setTimeout(r, 250))
       }
       if (id === run.current) setVoiceDone(true)
@@ -52,6 +73,9 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
     return () => {
       run.current++
       window.clearInterval(tick)
+      audio.pause()
+      audio.onended = audio.onerror = null
+      setClipPlaying(false)
       cancel()
     }
   }, [open, speak, cancel])
