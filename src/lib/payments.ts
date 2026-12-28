@@ -6,8 +6,11 @@ export const PAID_PRICES_COP: Record<PlanTier, number> = { plata: 9900, oro: 199
 export const PAID_DAYS = 30
 export const formatCop = (n: number) => `$${n.toLocaleString('es-CO')} COP`
 
-/** ¿Se puede pagar con dinero? (hace falta Supabase configurado) */
-export const paymentsAvailable = !!supabase
+/**
+ * ¿Se muestra «Comprar con dinero»? Apagado hasta que Wompi esté configurado.
+ * Para encenderlo: VITE_PAYMENTS=true en .env.production (y Supabase configurado).
+ */
+export const paymentsAvailable = !!supabase && import.meta.env.VITE_PAYMENTS === 'true'
 
 /** Abre la página de pago de Wompi para un plan. Devuelve un mensaje si no se pudo. */
 export async function startCheckout(tier: PlanTier): Promise<string | null> {
