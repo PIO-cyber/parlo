@@ -19,8 +19,9 @@ const LINES = [
 /** Voz grabada de cada línea (ElevenLabs, voz masculina); si no carga, se usa la voz del navegador */
 const AUDIO = LINES.map((_, i) => `${import.meta.env.BASE_URL}audio/kiko-ad/${i + 1}.mp3`)
 
-/** Video de Kiko promocionando el plan Diamante (vidIQ, sin sonido: la voz va aparte); si falla, se muestra el dibujo */
-const VIDEO = `${import.meta.env.BASE_URL}video/kiko-ad.mp4`
+/** Videos de Kiko promocionando el plan Diamante, sin sonido (la voz va aparte); cada anuncio elige uno al azar.
+ *  kiko-ad.mp4: dibujo plano (vidIQ) · kiko-ad-2.mp4: 3D (Canva). Si falla, se muestra el dibujo de Kiko. */
+const VIDEOS = ['kiko-ad.mp4', 'kiko-ad-2.mp4'].map((f) => `${import.meta.env.BASE_URL}video/${f}`)
 
 /** Reproduce un audio y espera a que termine; false si no se pudo reproducir */
 function playClip(audio: HTMLAudioElement, src: string): Promise<boolean> {
@@ -44,6 +45,7 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
   const speaking = ttsSpeaking || clipPlaying
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [videoFailed, setVideoFailed] = useState(false)
+  const [video, setVideo] = useState(VIDEOS[0])
   const [line, setLine] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [voiceDone, setVoiceDone] = useState(false)
@@ -58,6 +60,8 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
     setElapsed(0)
     setVoiceDone(false)
     setClaimed(false)
+    setVideoFailed(false)
+    setVideo(VIDEOS[Math.floor(Math.random() * VIDEOS.length)])
     got.current = false
     const start = Date.now()
     const tick = window.setInterval(() => setElapsed(Math.min(MIN_MS, Date.now() - start)), 100)
@@ -137,7 +141,8 @@ export function KikoAd({ open, onClose }: { open: boolean; onClose: (rewarded: b
             </>
           ) : (
             <video
-              src={VIDEO}
+              key={video}
+              src={video}
               autoPlay
               muted
               playsInline
