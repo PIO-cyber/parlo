@@ -20,10 +20,10 @@ export function LevelSelector({ current, levels, onSelect }: { current: LevelId;
             <button
               key={l.id}
               onClick={() => onSelect(l.id)}
-              className="rounded-xl px-2 py-2 text-sm font-extrabold transition-colors"
+              className="flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-sm font-extrabold leading-tight transition-colors"
               style={active ? { backgroundColor: l.color, color: 'white' } : { color: '#4B4B4B' }}
             >
-              <span className="mr-1"><Sticker e={l.emoji} size={22} /></span>
+              <Sticker e={l.emoji} size={22} />
               {LEVEL_LABEL[l.id]}
             </button>
           )

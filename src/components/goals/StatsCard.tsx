@@ -48,7 +48,12 @@ export function StatsCard() {
       </div>
 
       {/* XP de los últimos 7 días */}
-      <div className="mb-4 rounded-3xl border-2 border-[#E5E5E5] p-4">
+      <div className="relative mb-4 rounded-3xl border-2 border-[#E5E5E5] p-4">
+        {weekXp === 0 && (
+          <p className="pointer-events-none absolute inset-x-4 top-10 text-center text-sm font-extrabold text-[#AFAFAF]">
+            Aún no hay XP esta semana. ¡Haz una lección y aparece tu primera barra! 🌱
+          </p>
+        )}
         <div className="flex h-32 items-end gap-2" role="img" aria-label={`XP de los últimos 7 días: ${week.map((w) => w.xp).join(', ')}`}>
           {week.map((w, i) => {
             const goal = w.xp >= progress.dailyGoal

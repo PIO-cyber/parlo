@@ -270,8 +270,8 @@ export function VideoCall({ defaultLevel }: { defaultLevel: LevelId }) {
         )}
 
         <div className="mt-6">
-          <Button3D size="lg" onClick={startCall} className="inline-flex items-center gap-2">
-            <Video size={22} /> {phase === 'ended' ? 'Volver a llamar' : 'Iniciar videollamada'}
+          <Button3D size="lg" onClick={startCall} className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap">
+            <Video size={22} className="shrink-0" /> {phase === 'ended' ? 'Volver a llamar' : 'Iniciar videollamada'}
           </Button3D>
         </div>
         {!rec.supported && (

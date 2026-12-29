@@ -10,7 +10,8 @@ export function CourseFlag({ course, size = 28, decorative = false }: { course: 
   const emoji = EMOJI[course]
   if (emoji) {
     return (
-      <span style={{ fontSize: size * 0.9, lineHeight: 1 }} {...a11y}>
+      // Mismo ancho que una bandera, para que los cursos queden alineados
+      <span className="inline-flex shrink-0 items-center justify-center" style={{ width: size, fontSize: size * 0.78, lineHeight: 1 }} {...a11y}>
         {emoji}
       </span>
     )

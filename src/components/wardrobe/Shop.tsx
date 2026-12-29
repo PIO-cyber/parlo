@@ -52,7 +52,7 @@ export function Shop() {
       name: 'Protector de racha',
       info: `Salva tu racha si un día no practicas (${progress.freezes}/${MAX_FREEZES}).`,
       cost: priceOf(progress, FREEZE_COST),
-      off: progress.freezes >= MAX_FREEZES ? 'Tienes el máximo' : null,
+      off: progress.freezes >= MAX_FREEZES ? 'Al máximo' : null,
       buy: () => buyFreeze() && done('🛡️ ¡Protector guardado!'),
     },
     {
@@ -68,7 +68,7 @@ export function Shop() {
       name: 'Recargar fuerza',
       info: `La batería vuelve a ${maxFuerza(progress)} de fuerza al momento.`,
       cost: priceOf(progress, REFILL_COST),
-      off: planOf(progress)?.unlimited ? 'Fuerza ilimitada' : progress.hearts >= maxFuerza(progress) ? 'Fuerza llena' : null,
+      off: planOf(progress)?.unlimited ? 'Ilimitada' : progress.hearts >= maxFuerza(progress) ? 'Llena' : null,
       buy: () => refillHearts(true) && done('🔋 ¡Fuerza al 100!'),
     },
     {
@@ -138,7 +138,7 @@ export function Shop() {
               <p className="font-extrabold text-[#4B4B4B]">{it.name}</p>
               <p className="text-xs font-bold text-[#6B6B6B]">{it.info}</p>
             </div>
-            <Button3D variant="blue" size="sm" disabled={!!it.off || progress.gems < it.cost} onClick={it.buy}>
+            <Button3D variant="blue" size="sm" className="shrink-0 whitespace-nowrap" disabled={!!it.off || progress.gems < it.cost} onClick={it.buy}>
               {it.off ?? <StickerText text={`${it.cost} 💎`} size={18} />}
             </Button3D>
           </motion.div>
