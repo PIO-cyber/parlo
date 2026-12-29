@@ -36,28 +36,24 @@ Otros comandos:
 |---|---|
 | `npm run build` | Comprueba tipos y genera la versión de producción en `dist/` |
 | `npm run preview` | Sirve la versión de producción en local |
+| `npm test` | Ejecuta las pruebas |
 
 ## Qué incluye
 
-- **Dos cursos**: Alemán 🇩🇪 y Programación 💻, cada uno con 3 unidades (Principiante, Intermedio, Avanzado), 12 lecciones y 60 ejercicios.
-- **Bienvenida**: 3 pantallas con Kiko para elegir curso, nivel y meta diaria (5, 10 o 15 minutos).
-- **HUD**: meta diaria (anillo), racha 🔥, gemas 💎, XP ⚡ y 5 vidas ❤️ (se regenera 1 cada 10 minutos, o recarga con 50 gemas).
-- **Meta diaria y recordatorio**: el anillo se llena con cada lección; puedes activar un aviso del navegador a la hora que quieras.
-  Kiko - Juega y aprende se puede instalar como app (PWA).
-- **Ejercicios**: selección múltiple, ordenar palabras y **tarjetas orales sin opciones**: ves un concepto y lo dices en voz alta.
-  Si no tienes micrófono, pulsa "No puedo hablar ahora".
-- **Feedback** verde/rojo con la opción elegida en rojo, la correcta en verde y una explicación de **por qué**.
-  Los ejercicios fallados se repiten al final. Teclado: `1`–`4` eligen opción y `Enter` comprueba y continúa.
-- **Pistas**: las palabras en alemán y los términos de programación salen subrayados; tócalos para ver su significado.
-  El botón **Pistas** de cada lección muestra todas sus palabras.
-- **Sin vidas**: se avisa antes de entrar; puedes ganar 1 vida gratis con un **repaso de tus errores** (en el repaso no se pierden vidas).
-- **Trajes de temporada**: ganas 1 pieza por lección (casco, camiseta, accesorio y fondo). Equípalos en el **Armario**.
-- **Rescate de racha**: si pierdes la racha, recupérala completando 3 lecciones seguidas.
-- **Videollamada con IA**: Kiko te habla con voz sintetizada, te escucha y te contesta. En alemán, con subtítulos en español;
-  en programación, como una mini entrevista técnica. También puedes responder escribiendo.
-  Ganas 5 XP por cada respuesta correcta y 10 más al terminar la llamada.
-- **Herramientas de prueba (Dev)**: perder racha, ganar pieza, saltar a Avanzado, vidas, gemas, reiniciar y simular voz.
-  Solo aparecen con `npm run dev` o abriendo la web con **`?dev=1`** (y `?dev=0` para ocultarlas).
+- **Cuatro cursos**: Alemán 🇩🇪, Inglés 🇬🇧, Programación 💻 y Ajedrez ♟️, por etapas y niveles (Principiante, Intermedio, Avanzado), con historias, glosario y explicaciones.
+- **Ejercicios**: selección múltiple, ordenar palabras, unir parejas, escribir la respuesta, **tarjetas orales sin opciones**, bloques de código y tablero de ajedrez.
+  Si no tienes micrófono, pulsa "No puedo hablar ahora". Teclado: `1`–`4` eligen opción y `Enter` comprueba y continúa.
+- **Feedback** verde/rojo con una explicación de **por qué**; los fallos se repiten al final. Las palabras y términos subrayados muestran su significado al tocarlos.
+- **HUD**: meta diaria (anillo), racha 🔥, gemas 💎, XP ⚡ y la **batería de fuerza**, que se recarga con el tiempo.
+- **Planes Plata, Oro y Diamante** que se activan **con gemas** (más fuerza, recarga más rápida, descuentos y, con Diamante, fuerza ilimitada y todos los trajes). No hay pagos con dinero.
+- **Anuncios de Kiko**: un video de Kiko (dos versiones que se alternan al azar) con su voz grabada; verlo entero da +5 de fuerza, hasta 3 veces al día.
+- **Cofres** cada 2 lecciones nuevas, que suben de categoría con cada toque (marrón, verde, azul, morado y amarillo).
+- **Armario y tienda**: cada traje es un rompecabezas de 9 piezas; la cara de Kiko se asoma como sombra hasta completarlo.
+- **Ajedrez contra Kiko** con Stockfish, y partidas guardadas.
+- **Videollamada con IA**: Kiko te habla, te escucha y te contesta (ver abajo).
+- **Ligas y amigos**, logros, estadísticas, copia de seguridad y cuenta (con Supabase).
+- **Racha**: rescate de racha, protector y eventos de temporada. **Recordatorio diario** del navegador o push, y se instala como app (PWA).
+- **Herramientas de prueba (Dev)**: solo con `npm run dev` o abriendo la web con **`?dev=1`** (y `?dev=0` para ocultarlas).
 
 El progreso se guarda en el navegador (`localStorage`, clave `parlo-progress-v1`): si borras los datos del navegador
 o cambias de dispositivo, empiezas de cero.
@@ -87,14 +83,18 @@ Usa la Web Speech API del navegador, sin servicios de pago:
 
 ## Tecnología
 
-React 19 · Vite · TypeScript · Tailwind CSS 4 · framer-motion · lucide-react · canvas-confetti · Web Audio API
+React 19 · Vite · TypeScript · Tailwind CSS 4 · framer-motion · lucide-react · canvas-confetti · chess.js + Stockfish · Supabase · Web Audio API · Vitest
 
 ```
 src/
-├── components/   # call, dev, events, hud, lesson, map, ui, wardrobe
-├── data/         # cursos, trajes y guiones de la videollamada
-├── hooks/        # useSpeechRecognition, useSpeak
-├── lib/          # sonidos, comparación de respuestas, cliente LLM
+├── components/   # account, call, chess, dev, events, goals, hud, league, lesson, map, onboarding, stories, ui, wardrobe, zavi
+├── data/         # cursos, historias, glosario, logros, trajes y guiones de la videollamada
+├── hooks/        # voz, recordatorios
+├── lib/          # sonidos, comparación de respuestas, ajedrez, anuncios, IA, push
 ├── store/        # estado global y guardado en localStorage
-└── types/
+├── types/
+└── __tests__/    # pruebas con Vitest (npm test)
+public/
+├── audio/kiko-ad/  # voz de Kiko para el anuncio (ElevenLabs)
+└── video/          # videos del anuncio (vidIQ y Canva)
 ```
