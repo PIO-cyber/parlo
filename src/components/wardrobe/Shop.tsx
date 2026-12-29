@@ -148,7 +148,7 @@ export function Shop() {
       <h2 className="mb-3 mt-6 text-xl font-extrabold text-[#4B4B4B]">
         <StickerText text="⚡ Planes de fuerza" size={26} />
       </h2>
-      <PlansCard withMoney />
+      <PlansCard />
     </div>
   )
 }

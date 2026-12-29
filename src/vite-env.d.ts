@@ -2,8 +2,6 @@
 
 interface ImportMetaEnv {
   readonly VITE_KIKO_AI?: string
-  /** "true" muestra los pagos con dinero (Wompi) */
-  readonly VITE_PAYMENTS?: string
 }
 
 interface ImportMeta {

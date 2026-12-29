@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { sounds } from '../../lib/sounds'
-import { HEART_REGEN_MS, MAX_HEARTS, PLAN_DAYS, PLAN_DISCOUNT, PLANS, planOf, type PlanTier, useProgress, verifiedServerPlan } from '../../store/useProgress'
-import { formatCop, PAID_DAYS, PAID_PRICES_COP, paymentsAvailable, startCheckout } from '../../lib/payments'
-import { useAccount } from '../../store/useAccount'
+import { HEART_REGEN_MS, MAX_HEARTS, PLAN_DAYS, PLAN_DISCOUNT, PLANS, planOf, type PlanTier, useProgress } from '../../store/useProgress'
 import { Button3D } from './Button3D'
 
 const STYLE: Record<PlanTier, { bg: string; border: string; text: string; emoji: string }> = {
@@ -27,24 +25,15 @@ function perks(tier: PlanTier): string[] {
   return list
 }
 
-/** Los tres planes de fuerza: con gemas y, en la tienda (withMoney), también con dinero */
-export function PlansCard({ onBought, withMoney = false }: { onBought?: () => void; withMoney?: boolean }) {
+/** Los tres planes de fuerza, que se activan con gemas */
+export function PlansCard({ onBought }: { onBought?: () => void }) {
   const { progress, buyPlan } = useProgress()
-  const { user } = useAccount()
   const [msg, setMsg] = useState<string | null>(null)
-  const [paying, setPaying] = useState<PlanTier | null>(null)
-  const paid = verifiedServerPlan()
-  const money = withMoney && paymentsAvailable
   const active = planOf(progress)
   const daysLeft = active ? Math.ceil((progress.planUntil - Date.now()) / 86400000) : 0
   return (
     <div className="grid gap-3 text-left">
-      {paid && (
-        <p className="rounded-xl bg-[#E6F6FF] px-3 py-2 text-center text-sm font-extrabold text-[#1679A8]">
-          Pase pagado {PLANS[paid.tier].name}: vigente hasta el {new Date(paid.until).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}
-        </p>
-      )}
-      {active && !paid && (
+      {active && (
         <p className="rounded-xl bg-[#E5F8D4] px-3 py-2 text-center text-sm font-extrabold text-[#3C8A00]">
           Tienes el plan {active.name}: te quedan {daysLeft} {daysLeft === 1 ? 'día' : 'días'}
         </p>
@@ -91,43 +80,12 @@ export function PlansCard({ onBought, withMoney = false }: { onBought?: () => vo
             >
               {mine ? `Sumar ${PLAN_DAYS} días` : 'Activar'} por {plan.cost} 💎
             </Button3D>
-            {money && (
-              <>
-                <Button3D
-                  variant="primary"
-                  size="sm"
-                  className="mt-2 w-full"
-                  disabled={!user || paying !== null}
-                  onClick={async () => {
-                    setPaying(tier)
-                    setMsg(null)
-                    const err = await startCheckout(tier)
-                    if (err) {
-                      setMsg(err)
-                      setPaying(null)
-                    }
-                  }}
-                >
-                  {paying === tier ? 'Abriendo el pago…' : `Comprar con dinero · ${formatCop(PAID_PRICES_COP[tier])}`}
-                </Button3D>
-                <p className="mt-1 text-center text-xs font-bold text-[#6B6B6B]">Pase de {PAID_DAYS} días, no se renueva solo</p>
-              </>
-            )}
           </motion.div>
         )
       })}
       <p className="text-center text-xs font-bold text-[#6B6B6B]">
         Con gemas el plan dura {PLAN_DAYS} días (tienes {progress.gems} 💎). Las gemas se ganan con lecciones nuevas, desafíos, partidas y el cofre del día.
       </p>
-      {money && (
-        <p className="text-center text-xs font-bold text-[#6B6B6B]">
-          {!user && 'Para comprar con dinero necesitas una cuenta (en Logros → Tu cuenta). '}
-          Pagas con tarjeta, PSE o Nequi a través de Wompi.{' '}
-          <a href={`${import.meta.env.BASE_URL}terminos.html`} target="_blank" rel="noreferrer" className="text-[#1CB0F6] underline">
-            Términos, precios y reembolsos
-          </a>
-        </p>
-      )}
       {msg && <p className="text-center font-extrabold text-[#58A700]">{msg}</p>}
     </div>
   )

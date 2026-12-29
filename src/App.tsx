@@ -6,7 +6,7 @@ import { LeagueBanner } from './components/league/LeagueBanner'
 import { RolloverModal } from './components/league/RolloverModal'
 import { motion } from 'framer-motion'
 import { Home, Shield, Shirt, Smartphone, Trophy, Video } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { SavedGame } from './components/chess/savedGame'
 import { KikoCard } from './components/chess/KikoCard'
 import { DevTools } from './components/dev/DevTools'
@@ -30,13 +30,12 @@ import { useDailyReminder } from './hooks/useDailyReminder'
 import { usePushReminder } from './hooks/usePushReminder'
 import { DEV_MODE } from './lib/devMode'
 import { shuffle } from './lib/matching'
-import { AD_FUERZA, adsLeft, FUERZA_REVIEW, HEART_REGEN_MS, PLANS, REFILL_COST, useProgress, priceOf } from './store/useProgress'
+import { AD_FUERZA, adsLeft, FUERZA_REVIEW, HEART_REGEN_MS, REFILL_COST, useProgress, priceOf } from './store/useProgress'
 import { FuerzaBattery } from './components/ui/FuerzaBattery'
 import { Zavi } from './components/zavi/Zavi'
 import { PlansCard } from './components/ui/PlansCard'
 import { KikoAd } from './components/ui/KikoAd'
 import { adsEnabled } from './lib/ads'
-import { fetchServerPlan, paymentConfirmed } from './lib/payments'
 import type { Course, Exercise, Lesson, LevelId, Progress, Unit } from './types'
 
 // Pantallas que se descargan al abrirlas (así la app abre antes)
@@ -91,51 +90,6 @@ function buildReview(course: Course, p: Progress): Lesson {
 export default function App() {
   const { progress, refillHearts } = useProgress()
   const account = useAccount()
-  // ── Plan pagado: siempre lo dice el servidor (tabla subscriptions) ──
-  const { setServerPlan } = useProgress()
-  const setServerPlanRef = useRef(setServerPlan)
-  setServerPlanRef.current = setServerPlan
-  const [payMsg, setPayMsg] = useState<{ text: string; busy: boolean } | null>(null)
-  const userId = account.user?.id
-  useEffect(() => {
-    if (!userId) {
-      setServerPlanRef.current(null)
-      return
-    }
-    let stop = false
-    const refresh = async () => {
-      const plan = await fetchServerPlan()
-      if (!stop) setServerPlanRef.current(plan)
-      return plan
-    }
-    void refresh()
-    // Al volver a la app se vuelve a preguntar
-    const onFocus = () => void refresh()
-    window.addEventListener('focus', onFocus)
-    // Vuelta desde Wompi: la dirección trae ?id=<transacción>. No se activa nada hasta que el servidor lo confirme.
-    const params = new URLSearchParams(window.location.search)
-    const txId = params.get('id')
-    if (txId) {
-      params.delete('id')
-      const q = params.toString()
-      window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash)
-      setPayMsg({ text: 'Confirmando tu pago…', busy: true })
-      const started = Date.now()
-      const poll = async () => {
-        if (stop) return
-        if (await paymentConfirmed(txId)) {
-          const plan = await refresh()
-          setPayMsg({ text: plan ? `¡Pago confirmado! Tu pase ${PLANS[plan.tier].name} ya está activo.` : 'Pago confirmado.', busy: false })
-        } else if (Date.now() - started < 2 * 60 * 1000) window.setTimeout(poll, 3000)
-        else setPayMsg({ text: 'Aún no recibimos la confirmación. Si el pago fue rechazado, no se cobró nada; si fue aprobado, el pase aparecerá en unos minutos.', busy: false })
-      }
-      void poll()
-    }
-    return () => {
-      stop = true
-      window.removeEventListener('focus', onFocus)
-    }
-  }, [userId])
   // La liga solo aparece si la app tiene cuentas configuradas
   const tabs = account.enabled ? TABS : TABS.filter((t) => t.id !== 'league')
   const course = COURSES[progress.course]
@@ -239,17 +193,6 @@ export default function App() {
       <TopBar />
       {/* En una lección, partida o historia el aviso espera: así no tapa la pregunta */}
       <AchievementToast paused={!!active || !!chessGame || !!storyId} onOpen={() => setTab('goals')} />
-      {payMsg && (
-        <div role="status" className="fixed inset-x-0 top-20 z-50 mx-auto flex w-[min(92vw,26rem)] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#1CB0F6] bg-white p-3 font-extrabold text-[#1679A8] shadow-lg">
-          {payMsg.busy && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#1CB0F6] border-t-transparent" aria-hidden />}
-          <span className="flex-1 text-center">{payMsg.text}</span>
-          {!payMsg.busy && (
-            <button type="button" className="text-[#6B6B6B]" aria-label="Cerrar" onClick={() => setPayMsg(null)}>
-              ✕
-            </button>
-          )}
-        </div>
-      )}
       <ConflictModal />
       <RolloverModal />
 
