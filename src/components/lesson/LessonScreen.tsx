@@ -9,6 +9,7 @@ import { sounds } from '../../lib/sounds'
 import { AD_FUERZA, adsLeft, COMBO_EVERY, comboGain, FUERZA_REVIEW, HEART_REGEN_MS, maxFuerza, planOf, REFILL_COST, REVIEW_XP, useProgress, priceOf } from '../../store/useProgress'
 import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
 import { Zavi, ZaviSays, zaviCheer, zaviComfort } from '../zavi/Zavi'
+import { Pabli } from '../pabli/Pabli'
 import { PlansCard } from '../ui/PlansCard'
 import { KikoAd } from '../ui/KikoAd'
 import { adsEnabled } from '../../lib/ads'
@@ -400,7 +401,10 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
                 <p className="text-xs font-extrabold uppercase text-[#58A700]">¡Combo de {COMBO_EVERY}!</p>
                 <p className="text-xl font-extrabold text-[#4B4B4B]">+{comboFx.gain} de fuerza ⚡</p>
               </div>
-              <Zavi size={44} pose="happy" outfit={progress.equippedOutfit} />
+              <div className="flex items-end">
+                <Zavi size={44} pose="happy" outfit={progress.equippedOutfit} />
+                <Pabli size={48} pose="happy" className="-ml-2" />
+              </div>
             </div>
           </motion.div>
         )}
@@ -410,7 +414,8 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
       <div className="relative">
         <AnimatePresence>
           {status !== 'idle' && (
-            <div key={`zavi-${pos}`} className="pointer-events-none absolute -top-[76px] right-3 z-10">
+            <div key={`zavi-${pos}`} className="pointer-events-none absolute -top-[76px] right-3 z-10 flex items-end">
+              <Pabli size={50} pose={status === 'correct' ? 'happy' : 'sad'} className="-mr-1 mb-0.5 shrink-0" />
               <ZaviSays
                 outfit={progress.equippedOutfit}
                 size={56}
@@ -447,9 +452,10 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           <div className="flex items-end justify-center">
             <Avatar size={120} slots={slotsForOutfit(progress.equippedOutfit)} pose="sad" />
             <Zavi size={64} outfit={progress.equippedOutfit} pose="sad" className="-ml-4" />
+            <Pabli size={70} pose="sad" className="-ml-3" />
           </div>
           <h2 className="mt-3 flex items-center justify-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
-            <FuerzaBattery value={0} size={26} /> Kiko y Zavi se quedaron sin fuerza
+            <FuerzaBattery value={0} size={26} /> Kiko, Zavi y Pabli se quedaron sin fuerza
           </h2>
           <p className="mt-2 font-bold text-[#6B6B6B]">
             La fuerza se recarga sola: 1 punto cada {HEART_REGEN_MS / 60000} minutos. También ganas {FUERZA_REVIEW} gratis repasando tus
