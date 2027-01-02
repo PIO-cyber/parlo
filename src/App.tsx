@@ -31,7 +31,7 @@ import { shuffle } from './lib/matching'
 import { AD_FUERZA, adsLeft, FUERZA_REVIEW, HEART_REGEN_MS, REFILL_COST, useProgress, priceOf } from './store/useProgress'
 import { FuerzaBattery } from './components/ui/FuerzaBattery'
 import { Zavi } from './components/zavi/Zavi'
-import { Pabli } from './components/pabli/Pabli'
+import { Teo } from './components/teo/Teo'
 import { PlansCard } from './components/ui/PlansCard'
 import { KikoAd } from './components/ui/KikoAd'
 import { adsEnabled } from './lib/ads'
@@ -324,13 +324,13 @@ export default function App() {
           <div className="flex items-end justify-center">
             <Avatar size={110} slots={{}} pose="sad" />
             <Zavi size={60} pose="sad" className="-ml-4" />
-            <Pabli size={66} pose="sad" className="-ml-3" />
+            <Teo size={66} pose="sad" className="-ml-3" />
           </div>
           <h2 className="mt-3 flex items-center justify-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
             <FuerzaBattery value={0} size={26} /> Sin fuerza
           </h2>
           <p className="mt-2 font-bold text-[#6B6B6B]">
-            Kiko, Zavi y Pabli necesitan descansar (Pabli encantado, la verdad). La fuerza se recarga sola: +1 cada {HEART_REGEN_MS / 60000} minutos. O gana {FUERZA_REVIEW} gratis
+            Kiko, Zavi y Teo necesitan descansar (Teo encantado, la verdad). La fuerza se recarga sola: +1 cada {HEART_REGEN_MS / 60000} minutos. O gana {FUERZA_REVIEW} gratis
             repasando tus errores: el repaso no gasta fuerza.
           </p>
           <div className="mt-4 max-h-[40vh] overflow-y-auto">

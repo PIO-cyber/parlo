@@ -1,22 +1,22 @@
 import { motion } from 'framer-motion'
 import { useId } from 'react'
 
-export type PabliPose = 'idle' | 'happy' | 'sad' | 'talk'
+export type TeoPose = 'idle' | 'happy' | 'sad' | 'talk'
 
 /**
- * Pabli, el búho azul que acompaña a Kiko. Siempre está un poco aburrido:
+ * Teo, el búho azul que acompaña a Kiko. Siempre está un poco aburrido:
  * párpados a media asta, boca plana y algún bostezo de vez en cuando.
  * Lleva la misma textura que Kiko (plumaje con degradado, barriga clara,
  * ojos grandes con brillo y mejillas sonrosadas), pero en azul y más pequeño.
  */
-export function Pabli({ size = 60, pose = 'idle', className = '' }: { size?: number; pose?: PabliPose; className?: string }) {
+export function Teo({ size = 60, pose = 'idle', className = '' }: { size?: number; pose?: TeoPose; className?: string }) {
   const uid = useId().replace(/:/g, '')
   const happy = pose === 'happy'
   const sad = pose === 'sad'
   // cuánto tapan los párpados el ojo: aburrido de normal, un poco menos si algo le gusta, más si está triste
   const lid = happy ? 4 : sad ? 9 : 7
-  const feathers = `url(#pabli-feathers-${uid})`
-  const belly = `url(#pabli-belly-${uid})`
+  const feathers = `url(#teo-feathers-${uid})`
+  const belly = `url(#teo-belly-${uid})`
 
   return (
     <motion.svg
@@ -25,17 +25,17 @@ export function Pabli({ size = 60, pose = 'idle', className = '' }: { size?: num
       viewBox="0 -10 100 110"
       className={className}
       role="img"
-      aria-label="Pabli, el búho"
+      aria-label="Teo, el búho"
       // se balancea despacio, sin ganas; cuando está contento da un saltito (uno, no más)
       animate={happy ? { y: [0, -5, 0, 0] } : sad ? { rotate: [0, -2, 0] } : { rotate: [-2, 2, -2] }}
       transition={{ duration: happy ? 1.6 : 4.5, repeat: Infinity, ease: 'easeInOut' }}
     >
       <defs>
-        <radialGradient id={`pabli-feathers-${uid}`} cx="0.5" cy="0.35" r="0.75">
+        <radialGradient id={`teo-feathers-${uid}`} cx="0.5" cy="0.35" r="0.75">
           <stop offset="0" stopColor="#5BB8FF" />
           <stop offset="1" stopColor="#1E6FD9" />
         </radialGradient>
-        <linearGradient id={`pabli-belly-${uid}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`teo-belly-${uid}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#F5FAFF" />
           <stop offset="1" stopColor="#D3E8FF" />
         </linearGradient>
@@ -154,8 +154,8 @@ export function Pabli({ size = 60, pose = 'idle', className = '' }: { size?: num
   )
 }
 
-/** Pabli con un globo de texto */
-export function PabliSays({ text, pose = 'talk', size = 56, className = '' }: { text: string; pose?: PabliPose; size?: number; className?: string }) {
+/** Teo con un globo de texto */
+export function TeoSays({ text, pose = 'talk', size = 56, className = '' }: { text: string; pose?: TeoPose; size?: number; className?: string }) {
   return (
     <motion.div
       className={`flex items-end gap-2 ${className}`}
@@ -163,7 +163,7 @@ export function PabliSays({ text, pose = 'talk', size = 56, className = '' }: { 
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 20 }}
     >
-      <Pabli size={size} pose={pose} className="shrink-0" />
+      <Teo size={size} pose={pose} className="shrink-0" />
       <div className="relative mb-4 rounded-2xl border-2 border-[#E5E5E5] bg-white px-3 py-2 text-left text-sm font-extrabold text-[#4B4B4B] shadow-sm">
         <span className="absolute -left-2 bottom-3 h-3 w-3 rotate-45 border-b-2 border-l-2 border-[#E5E5E5] bg-white" />
         {text}
@@ -172,9 +172,9 @@ export function PabliSays({ text, pose = 'talk', size = 56, className = '' }: { 
   )
 }
 
-/** Frases de Pabli: siempre un poco aburrido, aunque en el fondo se alegra */
+/** Frases de Teo: siempre un poco aburrido, aunque en el fondo se alegra */
 const BORED_WIN = ['Bien. Supongo.', 'Otra lección. Qué emoción… 🥱', 'Mmm, no estuvo mal.', 'Vale, sí, lo hiciste bien. ¿Ya podemos dormir?', 'Aplaudiría, pero me da pereza.']
 const BORED_LOSE = ['Bueno… mañana será.', 'Pasa. A mí me pasa todo el rato.', 'Tranqui, yo tampoco me esfuerzo.', 'Zzz… ¿Ya acabó? Otra vez, anda.']
 const pick = (list: string[], seed: number) => list[Math.abs(seed) % list.length]
-export const pabliWin = (seed: number) => pick(BORED_WIN, seed)
-export const pabliLose = (seed: number) => pick(BORED_LOSE, seed)
+export const teoWin = (seed: number) => pick(BORED_WIN, seed)
+export const teoLose = (seed: number) => pick(BORED_LOSE, seed)

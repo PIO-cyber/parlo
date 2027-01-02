@@ -9,7 +9,7 @@ import { useAccount } from '../../store/useAccount'
 import { AD_FUERZA, adsLeft, COMBO_EVERY, GOALS, maxFuerza, planOf, REFILL_COST, useProgress, xpToday, priceOf } from '../../store/useProgress'
 import { FuerzaBattery, fuerzaColor } from '../ui/FuerzaBattery'
 import { Zavi } from '../zavi/Zavi'
-import { Pabli } from '../pabli/Pabli'
+import { Teo } from '../teo/Teo'
 import { PlansCard } from '../ui/PlansCard'
 import { KikoAd } from '../ui/KikoAd'
 import { adsEnabled } from '../../lib/ads'
@@ -281,7 +281,7 @@ export function TopBar() {
                     </div>
                     <div className="ml-auto flex items-end">
                       <Zavi size={52} outfit={progress.equippedOutfit} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} />
-                      <Pabli size={56} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} className="-ml-2" />
+                      <Teo size={56} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} className="-ml-2" />
                     </div>
                   </div>
                   <p className="mb-3 font-bold text-[#6B6B6B]">
@@ -289,7 +289,7 @@ export function TopBar() {
                       ? '¡Con Diamante ningún ejercicio gasta fuerza!'
                       : `Cada ejercicio gasta 1. Con ${COMBO_EVERY} aciertos seguidos recuperas de 1 a 4. `}
                     {!unlimited &&
-                      (progress.hearts >= fMax ? '¡Kiko, Zavi y Pabli están a tope! (Pabli no lo parece, pero sí)' : `Se recarga sola: +1 cada ${regenMin} min (llena en unos ${fullIn} min).`)}
+                      (progress.hearts >= fMax ? '¡Kiko, Zavi y Teo están a tope! (Teo no lo parece, pero sí)' : `Se recarga sola: +1 cada ${regenMin} min (llena en unos ${fullIn} min).`)}
                   </p>
                   {!unlimited && progress.hearts < fMax && (
                     <Button3D

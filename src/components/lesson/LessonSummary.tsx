@@ -9,7 +9,7 @@ import { sounds } from '../../lib/sounds'
 import { boostActive, CHEST_EVERY, chestDue, nextPiece, pieceDue, REPAIR_TARGET, useProgress } from '../../store/useProgress'
 import type { LessonReward } from '../../types'
 import { Zavi } from '../zavi/Zavi'
-import { Pabli, PabliSays, pabliLose, pabliWin } from '../pabli/Pabli'
+import { Teo, TeoSays, teoLose, teoWin } from '../teo/Teo'
 import { ChestOpener } from './ChestOpener'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import { Button3D } from '../ui/Button3D'
@@ -77,11 +77,11 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         <div className="flex items-end">
           <Avatar size={150} slots={previewSlots} pose={accuracy >= 60 ? 'cheer' : 'idle'} />
           <Zavi size={70} outfit={progress.equippedOutfit} pose={accuracy >= 60 ? 'happy' : 'idle'} className="-ml-6" />
-          <Pabli size={88} pose={accuracy >= 60 ? 'happy' : 'sad'} className="-ml-4" />
+          <Teo size={88} pose={accuracy >= 60 ? 'happy' : 'sad'} className="-ml-4" />
         </div>
       </motion.div>
       <h1 className="mt-4 text-3xl font-extrabold text-[#FFC800]">{reward.practice ? '¡Buena práctica!' : '¡Lección completada!'}</h1>
-      <PabliSays className="mt-3" size={44} text={accuracy >= 60 ? pabliWin(xp + accuracy) : pabliLose(xp + accuracy)} />
+      <TeoSays className="mt-3" size={44} text={accuracy >= 60 ? teoWin(xp + accuracy) : teoLose(xp + accuracy)} />
       {reward.practice && (
         <p className="mt-2 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">Práctica: +{xp} XP</p>
       )}

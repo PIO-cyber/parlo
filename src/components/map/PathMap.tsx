@@ -4,7 +4,7 @@ import { allLessons, COURSES, LEVEL_LABEL } from '../../data/course'
 import { useProgress } from '../../store/useProgress'
 import type { Lesson, LevelId, Unit } from '../../types'
 import { Zavi } from '../zavi/Zavi'
-import { Pabli } from '../pabli/Pabli'
+import { Teo } from '../teo/Teo'
 import { Avatar, slotsForOutfit } from '../wardrobe/Avatar'
 import { SCENARIOS } from '../../data/chessGames'
 import { LessonNode, type NodeState } from './LessonNode'
@@ -101,7 +101,7 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
               {unit.lessons.map((lesson, i) => {
                 const state: NodeState = progress.completed[lesson.id] ? 'completed' : lesson.id === activeId ? 'active' : 'pending'
                 const off = ZIGZAG[(i + ui * 2) % ZIGZAG.length]
-                // Kiko, Zavi y Pabli se asoman junto a la segunda lección, del lado contrario al camino
+                // Kiko, Zavi y Teo se asoman junto a la segunda lección, del lado contrario al camino
                 const mascots = i === 1 && (
                   <div
                     key={`${lesson.id}-mascots`}
@@ -111,7 +111,7 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
                   >
                     <Avatar size={92} slots={slotsForOutfit(progress.equippedOutfit)} />
                     <Zavi size={48} outfit={progress.equippedOutfit} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-4" />
-                    <Pabli size={56} pose={ui % 3 === 1 ? 'happy' : 'idle'} className="-ml-3" />
+                    <Teo size={56} pose={ui % 3 === 1 ? 'happy' : 'idle'} className="-ml-3" />
                   </div>
                 )
                 return (
