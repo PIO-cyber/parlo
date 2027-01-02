@@ -1,6 +1,7 @@
 # 🦊 Kiko - Juega y aprende
 
-App web gamificada para aprender **alemán** y **programación**, con Kiko el zorro como guía.
+App web gamificada para aprender **alemán**, **inglés**, **programación** y **ajedrez**, con Kiko el zorro como guía
+y sus amigos Zavi el guacamayo 🦜 y Teo el búho 🦉 (siempre un poco aburrido).
 Rachas, vidas, gemas, un mapa de lecciones en zigzag, ejercicios de voz, trajes de temporada
 y una "videollamada" con IA para practicar conversación.
 
@@ -9,12 +10,16 @@ y una "videollamada" con IA para practicar conversación.
 Todo el contenido es **gratis y abierto**: puedes saltar de Principiante a Avanzado cuando quieras.
 
 <p align="center">
-  <img src="docs/screenshots/mapa.png" width="220" alt="Mapa de lecciones">
-  <img src="docs/screenshots/tarjeta-voz.png" width="220" alt="Tarjeta oral sin opciones">
-  <img src="docs/screenshots/resumen.png" width="220" alt="Resumen de lección con confeti">
+  <img src="docs/screenshots/bienvenida.png" width="220" alt="Bienvenida con Kiko, Zavi y Teo">
+  <img src="docs/screenshots/mapa.png" width="220" alt="Mapa de lecciones con Kiko, Zavi y Teo">
+  <img src="docs/screenshots/acierto.png" width="220" alt="Zavi y Teo celebran un acierto">
 </p>
 <p align="center">
-  <img src="docs/screenshots/armario.png" width="220" alt="Armario con traje equipado">
+  <img src="docs/screenshots/tarjeta-voz.png" width="220" alt="Tarjeta oral sin opciones">
+  <img src="docs/screenshots/resumen.png" width="220" alt="Resumen de lección con confeti">
+  <img src="docs/screenshots/armario.png" width="220" alt="Armario probando el traje de explorador">
+</p>
+<p align="center">
   <img src="docs/screenshots/videollamada.png" width="220" alt="Videollamada con Kiko">
   <img src="docs/screenshots/programacion.png" width="220" alt="Lección de programación">
 </p>
