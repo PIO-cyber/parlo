@@ -20,7 +20,7 @@ export function SeasonBanner({ onOpen }: { onOpen: () => void }) {
       className="mb-6 flex w-full items-center gap-4 rounded-3xl border-2 border-b-4 border-[#CE82FF] bg-[#F8EEFF] p-4 text-left"
     >
       <span className="text-4xl" aria-hidden>
-        🧭
+        ⛏️
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-extrabold uppercase tracking-wide text-[#8A3FC0]">

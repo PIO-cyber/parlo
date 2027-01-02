@@ -1,9 +1,9 @@
 import type { Outfit, OutfitPiece } from '../types'
 
 export const SEASON = {
-  name: 'Temporada de Invierno 2026: Expediciones',
-  short: 'Expediciones ❄️',
-  /** Fin de la temporada (hora local) */
+  name: 'Evento de Minas 2027',
+  short: 'Minas ⛏️',
+  /** Fin del evento (hora local): dura todo enero de 2027 */
   endsAt: '2027-01-31T23:59:59',
 }
 
