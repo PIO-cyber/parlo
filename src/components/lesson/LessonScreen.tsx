@@ -403,7 +403,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
               </div>
               <div className="flex items-end">
                 <Zavi size={44} pose="happy" outfit={progress.equippedOutfit} />
-                <Teo size={48} pose="happy" className="-ml-2" />
+                <Teo size={48} outfit={progress.equippedOutfit} pose="happy" className="-ml-2" />
               </div>
             </div>
           </motion.div>
@@ -415,7 +415,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
         <AnimatePresence>
           {status !== 'idle' && (
             <div key={`zavi-${pos}`} className="pointer-events-none absolute -top-[76px] right-3 z-10 flex items-end">
-              <Teo size={50} pose={status === 'correct' ? 'happy' : 'sad'} className="-mr-1 mb-0.5 shrink-0" />
+              <Teo size={50} outfit={progress.equippedOutfit} pose={status === 'correct' ? 'happy' : 'sad'} className="-mr-1 mb-0.5 shrink-0" />
               <ZaviSays
                 outfit={progress.equippedOutfit}
                 size={56}
@@ -452,7 +452,7 @@ export function LessonScreen({ lesson, unit, onExit, review = false, onStartRevi
           <div className="flex items-end justify-center">
             <Avatar size={120} slots={slotsForOutfit(progress.equippedOutfit)} pose="sad" />
             <Zavi size={64} outfit={progress.equippedOutfit} pose="sad" className="-ml-4" />
-            <Teo size={70} pose="sad" className="-ml-3" />
+            <Teo size={70} outfit={progress.equippedOutfit} pose="sad" className="-ml-3" />
           </div>
           <h2 className="mt-3 flex items-center justify-center gap-2 text-2xl font-extrabold text-[#4B4B4B]">
             <FuerzaBattery value={0} size={26} /> Kiko, Zavi y Teo se quedaron sin fuerza

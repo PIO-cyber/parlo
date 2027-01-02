@@ -281,7 +281,7 @@ export function TopBar() {
                     </div>
                     <div className="ml-auto flex items-end">
                       <Zavi size={52} outfit={progress.equippedOutfit} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} />
-                      <Teo size={56} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} className="-ml-2" />
+                      <Teo size={56} outfit={progress.equippedOutfit} pose={unlimited || progress.hearts > fMax / 2 ? 'happy' : progress.hearts > fMax / 5 ? 'idle' : 'sad'} className="-ml-2" />
                     </div>
                   </div>
                   <p className="mb-3 font-bold text-[#6B6B6B]">

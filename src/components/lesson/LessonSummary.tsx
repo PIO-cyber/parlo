@@ -77,11 +77,11 @@ export function LessonSummary({ reward, accuracy, onContinue }: Props) {
         <div className="flex items-end">
           <Avatar size={150} slots={previewSlots} pose={accuracy >= 60 ? 'cheer' : 'idle'} />
           <Zavi size={70} outfit={progress.equippedOutfit} pose={accuracy >= 60 ? 'happy' : 'idle'} className="-ml-6" />
-          <Teo size={88} pose={accuracy >= 60 ? 'happy' : 'sad'} className="-ml-4" />
+          <Teo size={88} outfit={progress.equippedOutfit} pose={accuracy >= 60 ? 'happy' : 'sad'} className="-ml-4" />
         </div>
       </motion.div>
       <h1 className="mt-4 text-3xl font-extrabold text-[#FFC800]">{reward.practice ? '¡Buena práctica!' : '¡Lección completada!'}</h1>
-      <TeoSays className="mt-3" size={44} text={accuracy >= 60 ? teoWin(xp + accuracy) : teoLose(xp + accuracy)} />
+      <TeoSays className="mt-3" size={44} outfit={progress.equippedOutfit} text={accuracy >= 60 ? teoWin(xp + accuracy) : teoLose(xp + accuracy)} />
       {reward.practice && (
         <p className="mt-2 rounded-xl bg-[#FFF5D6] px-3 py-1.5 font-extrabold text-[#A07800]">Práctica: +{xp} XP</p>
       )}

@@ -9,7 +9,8 @@ export type TeoPose = 'idle' | 'happy' | 'sad' | 'talk'
  * Lleva la misma textura que Kiko (plumaje con degradado, barriga clara,
  * ojos grandes con brillo y mejillas sonrosadas), pero en azul y más pequeño.
  */
-export function Teo({ size = 60, pose = 'idle', className = '' }: { size?: number; pose?: TeoPose; className?: string }) {
+export function Teo({ size = 60, pose = 'idle', outfit, className = '' }: { size?: number; pose?: TeoPose; outfit?: string | null; className?: string }) {
+  const miner = outfit === 'miner'
   const uid = useId().replace(/:/g, '')
   const happy = pose === 'happy'
   const sad = pose === 'sad'
@@ -53,6 +54,19 @@ export function Teo({ size = 60, pose = 'idle', className = '' }: { size?: numbe
         <path d="M46 71 Q48 73.5 50 71 Q52 73.5 54 71" />
         <path d="M43 78 Q45 80.5 47 78 M53 78 Q55 80.5 57 78" />
       </g>
+
+      {/* overol chiquito del traje de minero */}
+      {miner && (
+        <g>
+          <path d="M31 72 Q50 66 69 72 L72 84 Q50 97 28 84 Z" fill="#2F5D9E" stroke="#24497F" strokeWidth="1.8" strokeLinejoin="round" />
+          <rect x="41" y="62" width="18" height="12" rx="2.5" fill="#2F5D9E" stroke="#24497F" strokeWidth="1.5" />
+          <rect x="46" y="66" width="8" height="4" rx="1" fill="#24497F" />
+          <path d="M42 63 L36 50 M58 63 L64 50" stroke="#2F5D9E" strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M29.5 80 Q50 88 70.5 80" stroke="#FFE066" strokeWidth="2.6" fill="none" />
+          <circle cx="43" cy="64.5" r="1.5" fill="#FFC800" />
+          <circle cx="57" cy="64.5" r="1.5" fill="#FFC800" />
+        </g>
+      )}
 
       {/* alas: cuelgan sin ganas; solo aletea (poquito) cuando está contento */}
       {[false, true].map((right) => (
@@ -148,6 +162,16 @@ export function Teo({ size = 60, pose = 'idle', className = '' }: { size?: numbe
         />
       )}
 
+      {/* casquito de minero, sin ganas de excavar */}
+      {miner && (
+        <g>
+          <path d="M29 17 Q50 -5 71 17 Z" fill="#FFC800" stroke="#D9A400" strokeWidth="2" />
+          <rect x="26" y="14.5" width="48" height="5" rx="2.5" fill="#E5B000" />
+          <rect x="44" y="3" width="12" height="8" rx="2.5" fill="#3C3C3C" />
+          <circle cx="50" cy="7" r="3" fill="#FFF9D6" />
+        </g>
+      )}
+
       {/* patas */}
       <path d="M43 90 L40 95 M43 90 L43 96 M43 90 L46 95 M57 90 L54 95 M57 90 L57 96 M57 90 L60 95" stroke="#E0A000" strokeWidth="2.6" strokeLinecap="round" />
     </motion.svg>
@@ -155,7 +179,7 @@ export function Teo({ size = 60, pose = 'idle', className = '' }: { size?: numbe
 }
 
 /** Teo con un globo de texto */
-export function TeoSays({ text, pose = 'talk', size = 56, className = '' }: { text: string; pose?: TeoPose; size?: number; className?: string }) {
+export function TeoSays({ text, pose = 'talk', size = 56, outfit, className = '' }: { text: string; pose?: TeoPose; size?: number; outfit?: string | null; className?: string }) {
   return (
     <motion.div
       className={`flex items-end gap-2 ${className}`}
@@ -163,7 +187,7 @@ export function TeoSays({ text, pose = 'talk', size = 56, className = '' }: { te
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 20 }}
     >
-      <Teo size={size} pose={pose} className="shrink-0" />
+      <Teo size={size} pose={pose} outfit={outfit} className="shrink-0" />
       <div className="relative mb-4 rounded-2xl border-2 border-[#E5E5E5] bg-white px-3 py-2 text-left text-sm font-extrabold text-[#4B4B4B] shadow-sm">
         <span className="absolute -left-2 bottom-3 h-3 w-3 rotate-45 border-b-2 border-l-2 border-[#E5E5E5] bg-white" />
         {text}

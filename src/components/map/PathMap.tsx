@@ -111,7 +111,7 @@ export function PathMap({ stage = 1, scrollRequest, onVisibleLevel, onStart, onP
                   >
                     <Avatar size={92} slots={slotsForOutfit(progress.equippedOutfit)} />
                     <Zavi size={48} outfit={progress.equippedOutfit} pose={ui % 3 === 0 ? 'happy' : 'idle'} className="-ml-4" />
-                    <Teo size={56} pose={ui % 3 === 1 ? 'happy' : 'idle'} className="-ml-3" />
+                    <Teo size={56} outfit={progress.equippedOutfit} pose={ui % 3 === 1 ? 'happy' : 'idle'} className="-ml-3" />
                   </div>
                 )
                 return (

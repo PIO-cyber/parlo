@@ -109,6 +109,17 @@ export function Zavi({
       {/* cuerpo rojo */}
       <ellipse cx="50" cy="60" rx="21" ry="24" fill="#E8262E" stroke="#A8161C" strokeWidth="2.5" />
       <ellipse cx="50" cy="64" rx="12" ry="15" fill="#FF5A4E" opacity="0.6" />
+      {/* overol chiquito del traje de minero */}
+      {outfit === 'miner' && (
+        <g>
+          <path d="M36 66 Q50 61 64 66 L67 78 Q50 88 33 78 Z" fill="#2F5D9E" stroke="#24497F" strokeWidth="1.6" strokeLinejoin="round" />
+          <rect x="43" y="59" width="14" height="9" rx="2" fill="#2F5D9E" stroke="#24497F" strokeWidth="1.4" />
+          <path d="M44 60 L39 45 M56 60 L61 45" stroke="#2F5D9E" strokeWidth="3" strokeLinecap="round" />
+          <path d="M34.5 74 Q50 80 65.5 74" stroke="#FFE066" strokeWidth="2.2" fill="none" />
+          <circle cx="44.5" cy="61" r="1.3" fill="#FFC800" />
+          <circle cx="55.5" cy="61" r="1.3" fill="#FFC800" />
+        </g>
+      )}
       {/* alas: amarillo, verde y azul */}
       {[false, true].map((right) => (
         <motion.g
