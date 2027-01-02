@@ -9,6 +9,45 @@ const star = (x: number, y: number, r: number, fill = '#FFE066') => (
 
 /** Fondos */
 export const EXTRA_BG: Record<string, ReactNode> = {
+  miner: (
+    <g>
+      <rect width="200" height="200" fill="#4A3426" />
+      <ellipse cx="100" cy="120" rx="76" ry="96" fill="#2A1C14" />
+      {[
+        [18, 30, 14],
+        [170, 24, 12],
+        [186, 120, 14],
+        [10, 150, 12],
+      ].map(([x, y, r], i) => (
+        <ellipse key={i} cx={x} cy={y} rx={r} ry={r * 0.7} fill="#5C4231" />
+      ))}
+      {/* vigas de madera del túnel */}
+      <rect x="22" y="40" width="14" height="160" fill="#8B5E34" stroke="#5C3B1E" strokeWidth="2" />
+      <rect x="164" y="40" width="14" height="160" fill="#8B5E34" stroke="#5C3B1E" strokeWidth="2" />
+      <rect x="14" y="30" width="172" height="14" rx="2" fill="#A0703F" stroke="#5C3B1E" strokeWidth="2" />
+      {/* farolillo colgado */}
+      <path d="M48 44 v10" stroke="#3C3C3C" strokeWidth="2" />
+      <motion.circle cx="48" cy="62" r="14" fill="#FFC800" opacity="0.25" animate={{ opacity: [0.15, 0.35, 0.15] }} transition={{ duration: 2.2, repeat: Infinity }} />
+      <rect x="43" y="54" width="10" height="14" rx="3" fill="#FFE066" stroke="#3C3C3C" strokeWidth="2" />
+      {/* vías de la vagoneta */}
+      <path d="M70 200 L90 150 M130 200 L110 150" stroke="#8A96A3" strokeWidth="4" />
+      {[160, 175, 190].map((y) => (
+        <rect key={y} x={100 - (y - 130) * 0.9} y={y} width={(y - 130) * 1.8} height="4" fill="#6B4423" />
+      ))}
+      {/* gemas en la roca */}
+      {[
+        [150, 70, '#1CB0F6'],
+        [46, 110, '#CE82FF'],
+        [182, 78, '#58CC02'],
+        [12, 86, '#FF4B4B'],
+        [154, 124, '#FFC800'],
+      ].map(([x, y, c], i) => (
+        <motion.g key={i} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.8 + (i % 3) * 0.5, repeat: Infinity, delay: i * 0.3 }}>
+          <path d={`M${x} ${Number(y) - 7} L${Number(x) + 6} ${y} L${x} ${Number(y) + 7} L${Number(x) - 6} ${y} Z`} fill={String(c)} stroke="#fff" strokeWidth="1.2" />
+        </motion.g>
+      ))}
+    </g>
+  ),
   pirate: (
     <g>
       <rect width="200" height="200" fill="#8FDBFF" />
@@ -105,6 +144,17 @@ export const EXTRA_BACK: Record<string, ReactNode> = {
 
 /** Cuerpo */
 export const EXTRA_SHIRT: Record<string, ReactNode> = {
+  miner: (
+    <g>
+      <ellipse cx="100" cy="195" rx="62" ry="52" fill="#F28C28" />
+      <path d="M62 160 Q100 150 138 160 L146 205 L54 205 Z" fill="#2F5D9E" />
+      <path d="M72 150 L80 166 M128 150 L120 166" stroke="#2F5D9E" strokeWidth="9" strokeLinecap="round" />
+      <path d="M56 180 H144 M54 194 H146" stroke="#FFE066" strokeWidth="5" />
+      <rect x="88" y="166" width="24" height="10" rx="2" fill="#24497F" />
+      <circle cx="80" cy="166" r="3" fill="#FFC800" />
+      <circle cx="120" cy="166" r="3" fill="#FFC800" />
+    </g>
+  ),
   pirate: (
     <g>
       <ellipse cx="100" cy="195" rx="62" ry="52" fill="#fff" stroke="#E5E5E5" strokeWidth="2" />
@@ -165,6 +215,7 @@ export const EXTRA_SHIRT: Record<string, ReactNode> = {
 
 /** Color de las mangas: [relleno, borde] */
 export const EXTRA_SLEEVE: Record<string, [string, string]> = {
+  miner: ['#F28C28', '#C96A12'],
   pirate: ['#FFFFFF', '#E5E5E5'],
   wizard: ['#7B3FE4', '#5A2AA8'],
   hero: ['#1CB0F6', '#1899D6'],
@@ -186,6 +237,12 @@ export const EXTRA_CHEST: Record<string, ReactNode> = {
 
 /** Accesorio que flota o va al hombro (encima de todo) */
 export const EXTRA_FLOAT: Record<string, ReactNode> = {
+  miner: (
+    <motion.g animate={{ rotate: [0, -6, 0] }} style={{ transformOrigin: '150px 176px' }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
+      <path d="M150 178 L176 112" stroke="#8B5E34" strokeWidth="7" strokeLinecap="round" />
+      <path d="M150 112 Q176 96 198 116 Q178 108 176 112 Q172 110 150 112 Z" fill="#B8C2CC" stroke="#5C6773" strokeWidth="3" strokeLinejoin="round" />
+    </motion.g>
+  ),
   pirate: (
     <motion.g animate={{ rotate: [-4, 4, -4] }} style={{ transformOrigin: '36px 130px' }} transition={{ duration: 2, repeat: Infinity }}>
       <ellipse cx="36" cy="124" rx="12" ry="16" fill="#58CC02" />
@@ -215,6 +272,16 @@ export const EXTRA_FLOAT: Record<string, ReactNode> = {
 
 /** Sombreros y cascos (encima de la cabeza) */
 export const EXTRA_HAT: Record<string, ReactNode> = {
+  miner: (
+    <g>
+      <path d="M54 56 Q100 -2 146 56 Z" fill="#FFC800" stroke="#D9A400" strokeWidth="3" />
+      <path d="M100 28 V50" stroke="#D9A400" strokeWidth="4" />
+      <rect x="48" y="50" width="104" height="9" rx="4" fill="#E5B000" stroke="#D9A400" strokeWidth="2" />
+      <rect x="88" y="26" width="24" height="16" rx="5" fill="#3C3C3C" />
+      <motion.circle cx="100" cy="34" r="12" fill="#FFF6B0" animate={{ opacity: [0.35, 0.7, 0.35] }} transition={{ duration: 1.6, repeat: Infinity }} />
+      <circle cx="100" cy="34" r="6" fill="#FFF9D6" stroke="#FFE066" strokeWidth="2" />
+    </g>
+  ),
   pirate: (
     <g>
       <path d="M42 54 Q60 40 72 44 Q86 14 100 14 Q114 14 128 44 Q140 40 158 54 Q100 40 42 54 Z" fill="#2B2B2B" />

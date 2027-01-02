@@ -13,6 +13,19 @@ export const seasonDaysLeft = (now = new Date()) =>
 
 export const OUTFITS: Outfit[] = [
   {
+    // Premio del Evento de Minas 2027: va primero para ser el rompecabezas que toca durante el evento
+    id: 'miner',
+    name: 'Traje de Minero',
+    emoji: '⛏️',
+    description: 'Excava hasta encontrar las palabras más brillantes.',
+    pieces: [
+      { id: 'miner-helmet', slot: 'helmet', name: 'Casco con linterna', emoji: '⛑️' },
+      { id: 'miner-shirt', slot: 'shirt', name: 'Peto de minero', emoji: '🦺' },
+      { id: 'miner-accessory', slot: 'accessory', name: 'Pico', emoji: '⛏️' },
+      { id: 'miner-background', slot: 'background', name: 'Mina de gemas', emoji: '💎' },
+    ],
+  },
+  {
     id: 'explorer',
     name: 'Traje de Explorador',
     emoji: '🧭',

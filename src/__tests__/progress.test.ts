@@ -160,9 +160,9 @@ describe('piezas de traje', () => {
     const due = Array.from({ length: 10 }, (_, i) => i + 1).filter(pieceDue)
     expect(due).toEqual([2, 5, 7, 10])
   })
-  it('hay 8 trajes con 4 piezas cada uno', async () => {
+  it('hay 9 trajes con 4 piezas cada uno', async () => {
     const { OUTFITS } = await import('../data/outfits')
-    expect(OUTFITS).toHaveLength(8)
+    expect(OUTFITS).toHaveLength(9)
     for (const o of OUTFITS) expect(o.pieces).toHaveLength(4)
   })
 })

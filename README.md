@@ -17,7 +17,7 @@ Todo el contenido es **gratis y abierto**: puedes saltar de Principiante a Avanz
 <p align="center">
   <img src="docs/screenshots/tarjeta-voz.png" width="220" alt="Tarjeta oral sin opciones">
   <img src="docs/screenshots/resumen.png" width="220" alt="Resumen de lección con confeti">
-  <img src="docs/screenshots/armario.png" width="220" alt="Armario probando el traje de explorador">
+  <img src="docs/screenshots/armario.png" width="220" alt="Armario probando el traje de minero del Evento de Minas">
 </p>
 <p align="center">
   <img src="docs/screenshots/videollamada.png" width="220" alt="Videollamada con Kiko">

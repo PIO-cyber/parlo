@@ -5,6 +5,15 @@ export type ZaviPose = 'idle' | 'happy' | 'sad' | 'talk'
 /** Gorrito de Zavi a juego con el traje de Kiko */
 function ZaviHat({ outfit }: { outfit?: string | null }) {
   switch (outfit) {
+    case 'miner':
+      return (
+        <g>
+          <path d="M31 21 Q50 1 69 21 Z" fill="#FFC800" stroke="#D9A400" strokeWidth="1.8" />
+          <rect x="29" y="19" width="42" height="4" rx="2" fill="#E5B000" />
+          <rect x="45" y="8" width="10" height="7" rx="2" fill="#3C3C3C" />
+          <circle cx="50" cy="11.5" r="2.6" fill="#FFF9D6" />
+        </g>
+      )
     case 'explorer':
       return (
         <g>
