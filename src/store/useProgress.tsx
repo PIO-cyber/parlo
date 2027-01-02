@@ -368,7 +368,18 @@ function fromSaved(data: unknown): Progress {
       // Partidas anteriores a los logros: se estiman los contadores a partir de lo ya hecho
       if (!saved.stats) base.stats = { ...emptyStats(), lessons: Object.keys(base.completed).length }
       if (saved.bestStreak === undefined) base.bestStreak = base.streak
-      return checkStreak(regenHearts(base))
+      return checkStreak(regenHearts(withPlanOutfits(base)))
+}
+
+/**
+ * Con un plan que da todos los trajes (Diamante) activo, se tienen también los trajes
+ * que salieron después de activarlo (por ejemplo, el de minero del Evento de Minas).
+ */
+export function withPlanOutfits(p: Progress, now = Date.now()): Progress {
+  const tier = planTierOf(p, now)
+  if (!tier || !PLANS[tier].allOutfits) return p
+  if (EVERYTHING.every((id) => p.pieces.includes(id))) return p
+  return { ...p, pieces: [...new Set([...p.pieces, ...EVERYTHING])] }
 }
 
 function load(): Progress {

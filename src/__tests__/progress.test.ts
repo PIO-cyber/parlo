@@ -299,3 +299,19 @@ describe('anuncios de Kiko', () => {
     expect(adsLeft({ ...initialProgress(), planTier: 'diamante', planUntil: Date.now() + 1e9 })).toBe(0)
   })
 })
+
+describe('plan Diamante y trajes nuevos', () => {
+  it('con Diamante activo se reciben los trajes que salieron después de activarlo', async () => {
+    const { progressFromData } = await import('../store/useProgress')
+    const { EVERYTHING } = await import('../data/outfits')
+    const antiguas = EVERYTHING.filter((id) => !id.startsWith('miner-'))
+    const base = { xp: 100, completed: {}, course: 'de', pieces: antiguas }
+    const diamante = progressFromData({ ...base, planTier: 'diamante', planUntil: Date.now() + 86_400_000 })!
+    expect(diamante.pieces).toEqual(expect.arrayContaining(['miner-helmet', 'miner-shirt', 'miner-accessory', 'miner-background', 'miner-tile1']))
+    // Sin plan, o con el plan ya vencido, no se regala nada
+    const vencido = progressFromData({ ...base, planTier: 'diamante', planUntil: Date.now() - 1000 })!
+    expect(vencido.pieces).not.toContain('miner-helmet')
+    const oro = progressFromData({ ...base, planTier: 'oro', planUntil: Date.now() + 86_400_000 })!
+    expect(oro.pieces).not.toContain('miner-helmet')
+  })
+})
